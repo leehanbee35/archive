@@ -8,7 +8,7 @@
 <title>틈틈 영수증 프린터</title>
 <style>
   :root{--bg:#efe8dc;--ink:#211e1a;--mute:#857d72;--line:rgba(33,30,26,.12);--red:#cf3a2b;--paper:#fffcf5;
-    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%}
   body{min-height:100vh;background:radial-gradient(90% 70% at 25% 30%,#f7f1e7,var(--bg) 70%);color:var(--ink);overflow-x:hidden;
@@ -200,7 +200,7 @@
     '<g filter="url(#ink)"><rect x="3" y="3" width="114" height="56" rx="9" fill="none" stroke="#cf3a2b" stroke-width="3.6"/>' +
     '<rect x="9.5" y="9.5" width="101" height="43" rx="5" fill="none" stroke="#cf3a2b" stroke-width="1.3"/>' +
     '<text x="60" y="36" text-anchor="middle" fill="#cf3a2b" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="900" font-size="21" letter-spacing="1">정산 완료</text>' +
-    '<text x="60" y="47.5" text-anchor="middle" fill="#cf3a2b" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="7">2026.11.30 · TEUMTEUM</text></g></svg>';
+    '<text x="60" y="47.5" text-anchor="middle" fill="#cf3a2b" font-family="ui-monospace,Menlo,Consolas,Pretendard Variable,Pretendard,monospace" font-weight="700" font-size="7">2026.11.30 · TEUMTEUM</text></g></svg>';
 
   function build(n) {
     const list = ENTRIES.slice(0, n);

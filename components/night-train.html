@@ -7,15 +7,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>야간열차 창밖</title>
 <style>
-  :root{--bg:#0d0e12;--card:#16171c;--line:rgba(255,255,255,.08);--ink:#f2f0ea;--mute:#7d7d86;--amber:#f4b860;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  :root{--bg:#0d0e12;--card:#16171c;--line:rgba(255,255,255,.08);--ink:#f2f0ea;--mute:#7d7d86;--amber:#f4b860;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%}
-  body{background:radial-gradient(80% 60% at 50% 0%,#1a1b22,var(--bg));color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:16px;
+  body{background:radial-gradient(80% 60% at 50% 0%,#1a1b22,var(--bg));color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:16px;overflow-x:hidden;
     font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
   .card{width:min(980px,100%);background:linear-gradient(180deg,#191a20,#141519);border:1px solid var(--line);border-radius:22px;
     padding:clamp(14px,2.4vw,26px);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04)}
-  .top{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(16px,2.6vw,30px)}
-  @media (max-width:720px){.top{grid-template-columns:1fr}}
+  .top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(16px,2.6vw,30px)}
+  @media (max-width:720px){.top{grid-template-columns:minmax(0,1fr)}}
 
   /* 창문 */
   .win{position:relative;aspect-ratio:16/11;border-radius:26px;padding:10px;
@@ -77,7 +77,7 @@
   .st:last-of-type{transform:translateX(-100%);align-items:flex-end}.st:last-of-type i{margin-right:-4px}
   .now{position:absolute;top:30px;transform:translateX(-50%);pointer-events:none}
   .now i{display:block;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;border:2px solid var(--amber);background:var(--card)}
-  .now span{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font:700 9.5px var(--mono);letter-spacing:.12em;color:var(--amber)}
+  .now span{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px var(--mono);letter-spacing:.12em;color:var(--amber)}
   .pin{position:absolute;top:30px;transform:translate(-50%,-50%);pointer-events:none;display:flex;align-items:center;gap:5px;
     background:var(--amber);color:#1a1408;font:700 11px var(--mono);padding:4px 9px;border-radius:999px;box-shadow:0 4px 14px rgba(244,184,96,.35);
     transition:opacity .25s}
@@ -183,7 +183,7 @@
     const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  new ResizeObserver(resize).observe(cv); resize();
+  new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - W) > .5 || Math.abs(r.height - H) > .5) resize(); }).observe(cv); resize();
 
   const ridge = (x, seed, a) => Math.sin(x * .0031 + seed) * a + Math.sin(x * .0077 + seed * 2.1) * a * .45 + Math.sin(x * .019 + seed * 3.7) * a * .16;
   const mix = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], t))).join(',')})`;
@@ -275,27 +275,35 @@
     if (lv > 0) { const v = g.createRadialGradient(W * .3, hz, 0, W * .3, hz, W * .8); v.addColorStop(0, `rgba(255,190,130,${.2 * lv * L.warm})`); v.addColorStop(1, 'rgba(255,190,130,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
   }
 
+  // 바뀐 값만 DOM에 쓰기 (매 프레임 레이아웃 계산 줄이기)
+  const memo = {};
+  const set = (id, prop, v) => { const k = id + prop; if (memo[k] === v) return; memo[k] = v; const e = $(id); if (prop === 'text') e.textContent = v; else if (prop === 'html') e.innerHTML = v; else e.style[prop] = v; };
   function ui(t) {
-    $('clock').textContent = hhmm(t);
-    $('lab').textContent = preview ? '미리 보는 창밖' : '지금 창밖';
-    $('lab').classList.toggle('pv', preview);
-    $('live').classList.toggle('on', !preview);
+    set('clock', 'text', hhmm(t));
+    if (memo.pv !== preview) {
+      memo.pv = preview;
+      $('lab').textContent = preview ? '미리 보는 창밖' : '지금 창밖';
+      $('lab').classList.toggle('pv', preview);
+      $('live').classList.toggle('on', !preview);
+      $('pin').classList.toggle('off', !preview);
+    }
     const km = kmAt(t), sp = speedAt(t);
-    $('where').textContent = `${whereAt(t)} · ${Math.round(km)}km 지점`;
-    $('spd').innerHTML = `${Math.round(sp)}<em>km/h</em>`;
-    $('sbar').style.width = clamp(sp / 260 * 100, 0, 100) + '%';
-    $('left').innerHTML = `${Math.round(KM - km)}<em>km</em>`;
+    set('where', 'text', `${whereAt(t)} · ${Math.round(km)}km 지점`);
+    set('spd', 'html', `${Math.round(sp)}<em>km/h</em>`);
+    set('sbar', 'width', clamp(sp / 260 * 100, 0, 100).toFixed(1) + '%');
+    set('left', 'html', `${Math.round(KM - km)}<em>km</em>`);
     const rest = Math.max(0, TOTAL - t);
-    $('eta').textContent = rest < 1 ? '도착했어요' : `${Math.floor(rest / 60)}시간 ${Math.round(rest % 60)}분 남음`;
+    set('eta', 'text', rest < 1 ? '도착했어요' : `${Math.floor(rest / 60)}시간 ${Math.round(rest % 60)}분 남음`);
     const bk = 685;                                            // 06:15
-    $('noteT').textContent = t < bk - 30 ? '침대로 아침 식사가 와요' : t < bk ? '곧 아침 식사가 와요' : '아침 식사가 도착했어요';
-    $('done').style.width = (liveT / TOTAL * 100) + '%';
-    $('now').style.left = (liveT / TOTAL * 100) + '%';
-    $('pin').style.left = (t / TOTAL * 100) + '%';
-    $('pin').classList.toggle('off', !preview);
-    $('pinT').textContent = hhmm(t);
-    stEls.forEach((el, i) => el.classList.toggle('past', ST[i][1] <= liveT));
-    tl.setAttribute('aria-valuenow', Math.round(t)); tl.setAttribute('aria-valuetext', hhmm(t));
+    set('noteT', 'text', t < bk - 30 ? '침대로 아침 식사가 와요' : t < bk ? '곧 아침 식사가 와요' : '아침 식사가 도착했어요');
+    set('done', 'width', (liveT / TOTAL * 100).toFixed(2) + '%');
+    set('now', 'left', (liveT / TOTAL * 100).toFixed(2) + '%');
+    set('pin', 'left', (t / TOTAL * 100).toFixed(2) + '%');
+    set('pinT', 'text', hhmm(t));
+    const lt = Math.floor(liveT);
+    if (memo.lt !== lt) { memo.lt = lt; stEls.forEach((el, i) => el.classList.toggle('past', ST[i][1] <= liveT)); }
+    const vt = Math.round(t);
+    if (memo.vt !== vt) { memo.vt = vt; tl.setAttribute('aria-valuenow', vt); tl.setAttribute('aria-valuetext', hhmm(t)); }
   }
 
   function tick(now) {

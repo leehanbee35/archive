@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>심해 해파리</title>
 <style>
-  :root{--cream:#f3ece2;--ink:#2a1a2e;--plum:#3b1f45;--plum2:#5a2b55;--peach:#f4a98a;--rose:#d9788a;--glow:#ffd6c4;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  :root{--cream:#f3ece2;--ink:#2a1a2e;--plum:#3b1f45;--plum2:#5a2b55;--peach:#f4a98a;--rose:#d9788a;--glow:#ffd6c4;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%}
   body{background:var(--cream);color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:clamp(14px,2.6vw,36px) 16px;overflow-x:hidden;
@@ -23,7 +23,7 @@
   .dusk{color:#fbeee6;background:linear-gradient(160deg,#4a2450 0%,#7a3a5e 55%,#d98a7c 120%)}
   .dusk2{color:#fbeee6;background:linear-gradient(200deg,#2f1838 0%,#5b2b55 70%,#a5566a 130%)}
   .lite{background:#fbf6ef;border:1px solid rgba(42,26,46,.08)}
-  .lab{font:600 10px var(--mono);letter-spacing:.16em;opacity:.65}
+  .lab{font:600 11px "Pretendard Variable",Pretendard,sans-serif;letter-spacing:.04em;opacity:.65}
 
   .jelly{grid-area:jelly;min-height:clamp(320px,52vw,560px);padding:0;background:radial-gradient(90% 70% at 50% 30%,#4d2350,#26122d 70%,#170a1c);cursor:pointer;outline:none;
     transition:box-shadow .5s}
@@ -68,7 +68,7 @@
   .fact p{font-size:12.5px;line-height:1.55;opacity:.82}
   .fact2 h3{color:var(--plum)}
   .fact2 p{color:#5b4a5c;opacity:1}
-  .pill{display:inline-flex;align-items:center;gap:6px;font:600 10.5px var(--mono);letter-spacing:.08em;padding:6px 10px;border-radius:999px;background:rgba(59,31,69,.08);color:var(--plum)}
+  .pill{display:inline-flex;align-items:center;gap:6px;font:600 11px "Pretendard Variable",Pretendard,sans-serif;letter-spacing:.02em;padding:6px 10px;border-radius:999px;background:rgba(59,31,69,.08);color:var(--plum)}
   .pill i{width:6px;height:6px;border-radius:50%;background:var(--rose)}
 </style>
 </head>
@@ -77,7 +77,7 @@
   <section class="c jelly" tabindex="0" aria-label="빛나는 해파리. 마우스를 올리거나 누르면 더 밝아져요">
     <canvas id="jc"></canvas>
     <span class="lab">관측 기록 · 07</span>
-    <div class="cap"><div><b>노을등불해파리</b><small>수심 720m에서 만났어요</small></div><small>올려 보세요</small></div>
+    <div class="cap"><div><b>노을등불해파리</b><small>수심 720m에서 만났어요</small></div><small>마우스를 올리거나 눌러 보세요</small></div>
   </section>
 
   <section class="c head">
