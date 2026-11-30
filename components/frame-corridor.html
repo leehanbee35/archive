@@ -49,7 +49,7 @@
   const stage = document.getElementById('stage'), world = document.getElementById('world'), meter = document.getElementById('meter');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LEN = 5200;                          // 복도 길이
-  let NEAR = 300, HW, HH, FS, frames = [], surfaces = [];
+  let NEAR = 300, HW, HH, FS, frames = [], surfaces = [], surfZ = 0;
 
   const neon = [
     ['#ff3df2', 'rgba(255,61,242,.35)'], ['#3df5ff', 'rgba(61,245,255,.32)'], ['#b48cff', 'rgba(180,140,255,.38)'],
@@ -78,12 +78,16 @@
     NEAR = persp * .55;                      // 카메라 뒤로 넘어가지 않는 경계
     FS = Math.max(56, Math.min(HW, HH) * .5);
     const zc = -LEN / 2;
-    const add = (cls, width, height, t, bg) => surfaces.push({ el: el('surf ' + cls, {
-      width: width + 'px', height: height + 'px', left: -width / 2 + 'px', top: -height / 2 + 'px', transform: t }), bg });
-    add('wall', LEN, HH * 2, `translate3d(${-HW}px,0,${zc}px) rotateY(90deg)`, 'x-');
-    add('wall', LEN, HH * 2, `translate3d(${HW}px,0,${zc}px) rotateY(-90deg)`, 'x+');
-    add('flat floor', HW * 2, LEN, `translate3d(0,${HH}px,${zc}px) rotateX(90deg)`, 'y+');
-    add('flat', HW * 2, LEN, `translate3d(0,${-HH}px,${zc}px) rotateX(-90deg)`, 'y-');
+    // 면은 한 번만 그리고, 줄무늬 이동은 면 자체를 z로 밀어서 표현 (다시 그리기 없음)
+    const add = (cls, width, height, x, y, rot) => {
+      const d = el('surf ' + cls, { width: width + 'px', height: height + 'px', left: -width / 2 + 'px', top: -height / 2 + 'px', willChange: 'transform' });
+      surfaces.push({ el: d, x, y, rot });
+    };
+    add('wall', LEN, HH * 2, -HW, 0, 'rotateY(90deg)');
+    add('wall', LEN, HH * 2, HW, 0, 'rotateY(-90deg)');
+    add('flat floor', HW * 2, LEN, 0, HH, 'rotateX(90deg)');
+    add('flat', HW * 2, LEN, 0, -HH, 'rotateX(-90deg)');
+    surfZ = zc;
 
     // 액자 배치: 벽마다 일정 간격 + 약간의 흔들림
     const gap = Math.max(FS * 1.9, LEN / 24);
@@ -113,12 +117,7 @@
   let dist = 0, vel = 0, target = reduce ? 0 : 60;
   function place() {
     const m = ((dist % 260) + 260) % 260;
-    for (const s of surfaces) {
-      if (s.bg === 'x-') s.el.style.backgroundPosition = `${-m}px 0`;
-      if (s.bg === 'x+') s.el.style.backgroundPosition = `${m}px 0`;
-      if (s.bg === 'y+') s.el.style.backgroundPosition = `0 ${m}px`;
-      if (s.bg === 'y-') s.el.style.backgroundPosition = `0 ${-m}px`;
-    }
+    for (const s of surfaces) s.el.style.transform = `translate3d(${s.x}px,${s.y}px,${surfZ + m}px) ${s.rot}`;
     for (const f of frames) {
       // z: 멀리(-LEN+NEAR)에서 카메라 쪽(NEAR)까지 순환
       const z = ((f.z0 + dist) % LEN + LEN) % LEN - (LEN - NEAR);
@@ -127,6 +126,9 @@
       if (far < 900) o = far / 900;
       const fadeN = NEAR * .6;
       if (z > NEAR - fadeN) o = Math.min(o, Math.max(0, (NEAR - z) / fadeN));
+      const vis = o > .005;
+      if (vis !== f.vis) { f.vis = vis; f.el.style.visibility = vis ? '' : 'hidden'; }
+      if (!vis) continue;
       f.el.style.opacity = o.toFixed(3);
       f.el.style.transform = `translate3d(${f.x}px,${f.y}px,${z}px) ${f.rot}`;
     }
