@@ -1,13 +1,13 @@
 <!doctype html>
-<!-- meta: {"name":"수동 손목시계 Configurator","cat":"화면","desc":"다이얼 아래 작은 창으로 밸런스 휠이 흔들리는 시계를 그려 두었고, 색 견본을 누르면 다이얼과 줄, 배경이 천천히 바뀌어요","added":"2026-11-30"} -->
+<!-- meta: {"name":"수동 손목시계 Configurator","cat":"화면","desc":"용두를 당겨 끌면 바늘이 돌아가며 시간이 맞춰지고, 색 견본을 누르면 다이얼과 줄, 배경이 천천히 바뀌어요","added":"2026-11-30"} -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<title>한결 공방 수동 시계</title>
+<title>Halden 수동 시계</title>
 <style>
-  :root{--serif:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo","Batang",serif}
+  :root{--serif:Georgia,"Times New Roman",serif}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%}
   body{min-height:100vh;display:grid;place-items:center;padding:16px;overflow-x:hidden;background-color:#f6eee9;color:#3a2b26;
@@ -29,7 +29,7 @@
 
   .info{display:flex;flex-direction:column;align-items:flex-start;max-width:420px}
   .eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.16em;opacity:.6}
-  .title{position:relative;display:grid;margin-top:14px;font-family:var(--serif);font-weight:700;font-size:clamp(44px,7vw,80px);line-height:1;letter-spacing:-.02em}
+  .title{position:relative;display:grid;margin-top:14px;font-family:var(--serif);font-weight:400;font-size:clamp(44px,7vw,80px);line-height:1;letter-spacing:-.01em}
   .title span{grid-area:1/1;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease}
   .title span.out{opacity:0;transform:translateY(10px);filter:blur(6px)}
   .sub{font-size:12.5px;opacity:.6;margin-top:12px;letter-spacing:.01em}
@@ -53,7 +53,22 @@
     transition:background-color .3s,color .3s}
   .cta:hover,.cta.done{background:var(--ink,#3a2b26);color:var(--bgc,#fff);border-color:transparent}
   .cta:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-  @media (prefers-reduced-motion:reduce){#bal,#spring{animation:none}.title span{transition:opacity .2s}}
+  #crown{cursor:grab;outline:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+  #crown:focus-visible .cr{stroke:currentColor;stroke-width:1.5}
+  .setting #crown{transform:translateX(9px);cursor:ns-resize}
+  #crown:hover .cr{filter:brightness(1.12)}
+  #cue{pointer-events:none;transition:opacity .5s}
+  .used #cue{opacity:0}
+  #cue .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}
+  #cue .pulse.b{animation-delay:.9s}
+  #cue .arr{animation:nudgeR 1.8s ease-in-out infinite}
+  @keyframes pulse{from{transform:scale(.6);opacity:.7}to{transform:scale(1.5);opacity:0}}
+  @keyframes nudgeR{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+  @media (prefers-reduced-motion:reduce){#cue .pulse,#cue .arr{animation:none}}
+  .setting #bal,.setting #spring{animation-play-state:paused}
+  .hint{font-size:12px;opacity:.55;margin-top:14px;transition:opacity .3s}
+  .hint b{font-weight:600;font-variant-numeric:tabular-nums}
+  @media (prefers-reduced-motion:reduce){#bal,#spring{animation:none}.title span{transition:opacity .2s}#crown{transition:none}}
 </style>
 </head>
 <body>
@@ -100,10 +115,20 @@
       <g fill="url(#steel)">
         <rect x="110" y="160" width="22" height="50" rx="8"/><rect x="188" y="160" width="22" height="50" rx="8"/>
         <rect x="110" y="350" width="22" height="50" rx="8"/><rect x="188" y="350" width="22" height="50" rx="8"/>
-        <rect x="272" y="270" width="12" height="20" rx="2"/>
-        <rect x="281" y="262" width="15" height="36" rx="4"/>
       </g>
-      <g stroke="#7e8183" stroke-width=".8" opacity=".6" id="ridges"></g>
+      <g id="crown" tabindex="0" role="slider" aria-label="용두: 당겨서 시간 맞추기">
+        <rect x="262" y="250" width="44" height="60" fill="transparent"/>
+        <rect x="272" y="270" width="12" height="20" rx="2" fill="url(#steel)"/>
+        <rect class="cr" x="281" y="262" width="15" height="36" rx="4" fill="url(#steel)"/>
+        <g stroke="#7e8183" stroke-width=".8" opacity=".6" id="ridges"></g>
+      </g>
+      <g id="cue" fill="none" stroke="currentColor">
+        <circle class="pulse" cx="289" cy="280" r="17" stroke-width="1.4"/>
+        <circle class="pulse b" cx="289" cy="280" r="17" stroke-width="1.4"/>
+        <path class="arr" d="M300 244 h10 m-4 -4 l4 4 l-4 4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="296" y="230" text-anchor="middle" fill="currentColor" stroke="none" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="9.5" font-weight="700">당겨서</text>
+        <text x="296" y="322" text-anchor="middle" fill="currentColor" stroke="none" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="8.5" font-weight="600" opacity=".8">시간 맞추기</text>
+      </g>
       <!-- 케이스 -->
       <circle cx="160" cy="280" r="120" fill="url(#steel)"/>
       <circle cx="160" cy="280" r="112" fill="url(#steel2)"/>
@@ -113,8 +138,8 @@
       <g id="burst" clip-path="url(#dialClip)"></g>
       <g id="ticks"></g>
       <g id="idx"></g>
-      <text id="brand" x="160" y="228" text-anchor="middle" font-family="Nanum Myeongjo,Noto Serif KR,Batang,serif" font-size="12" font-weight="700" letter-spacing="4" fill="#3a2b26">한결</text>
-      <text id="brand2" x="160" y="241" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="5.6" letter-spacing="1.6" fill="#3a2b26" opacity=".7">손으로 감는 시계</text>
+      <text id="brand" x="160" y="228" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-size="11" letter-spacing="3" fill="#3a2b26">HALDEN</text>
+      <text id="brand2" x="160" y="240" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="4.6" font-weight="600" letter-spacing="1.8" fill="#3a2b26" opacity=".7">HAND-WOUND</text>
       <!-- 오픈 하트 -->
       <g clip-path="url(#win)">
         <circle cx="160" cy="338" r="22" fill="url(#mv)"/>
@@ -151,22 +176,23 @@
   </div>
 
   <section class="info">
-    <p class="eyebrow">한결 공방 · 38밀리 수동 감기</p>
-    <h1 class="title" aria-live="polite"><span id="t1">연어빛</span><span id="t2" class="out" aria-hidden="true"></span></h1>
-    <p class="sub" id="sub">결 38 · 연어빛 다이얼</p>
+    <p class="eyebrow">HALDEN · 38mm 수동 시계</p>
+    <h1 class="title" aria-live="polite"><span id="t1">Salmon</span><span id="t2" class="out" aria-hidden="true"></span></h1>
+    <p class="sub" id="sub">Halden 38 · 연어빛 다이얼</p>
     <p class="desc" id="desc"></p>
     <div class="sw" id="sw" role="radiogroup" aria-label="색 고르기"></div>
     <p class="swname" id="swname"></p>
+    <p class="hint" id="hint">오른쪽 용두를 당긴 채 위아래로 끌면 시간을 맞출 수 있어요</p>
     <div class="specs">
-      <div><small>지름과 두께</small><b>38mm · 10.4mm</b></div>
-      <div><small>무브먼트</small><b>손으로 감는 HK-21</b></div>
-      <div><small>태엽 지속</small><b>약 46시간</b></div>
-      <div><small>방수</small><b>50m 생활 방수</b></div>
+      <div><small>크기</small><b>지름 38mm · 두께 10.4mm</b></div>
+      <div><small>무브먼트</small><b>수동 HK-21</b></div>
+      <div><small>파워 리저브</small><b>약 46시간</b></div>
+      <div><small>방수</small><b>50m</b></div>
     </div>
     <div class="buy">
       <div>
         <p class="price" id="price"></p>
-        <p class="stock">이번 달 남은 수량 <b id="stock">0</b>점</p>
+        <p class="stock">이번 달 <b id="stock">0</b>개 남았어요</p>
       </div>
       <button class="cta" id="cta" type="button">예약하기</button>
     </div>
@@ -179,16 +205,16 @@
   const $=id=>document.getElementById(id);
   const ns='http://www.w3.org/2000/svg';
   const C=[
-    {name:'연어빛',sw:'은은한 분홍빛 다이얼에 짙은 밤색 가죽줄',desc:'아침 햇살에 비치면 살구색, 저녁에는 연한 장밋빛으로 보여요. 손목 위에서 가장 부드러운 얼굴이에요.',
+    {name:'Salmon',ko:'연어빛',sw:'연한 분홍 다이얼 · 밤색 가죽 줄',desc:'빛에 따라 살구색에서 장밋빛까지 달라 보여요. 어떤 옷에도 부드럽게 어울려요.',
      d:['#f7c6b1','#eca48b','#d68670'],strap:'#3b2a24',stitch:'#c9a68f',bg:'#f6eee9',ink:'#3a2b26',hand:'#3a2b26',sec:'#1f3a5a',
      c:['#f4f4f2','#b9bbbc','#8c8f91'],price:'1,280,000원',stock:18},
-    {name:'빙하',sw:'얼음처럼 맑은 하늘색 다이얼에 회청색 스웨이드',desc:'빛을 받으면 결이 얼음 속처럼 깊어져요. 맑은 날 셔츠 소매 밑에서 특히 잘 어울려요.',
+    {name:'Glacier',ko:'하늘색',sw:'하늘색 다이얼 · 회청색 스웨이드 줄',desc:'맑은 하늘색 다이얼에 햇살 무늬가 은은하게 비쳐요. 셔츠나 니트와 잘 어울려요.',
      d:['#e4f2f6','#b6d6e2','#86b3c6'],strap:'#5b6c75',stitch:'#dbe6ea',bg:'#ebf1f3',ink:'#1f3440',hand:'#1f3440',sec:'#c8553d',
      c:['#f7f8f9','#bfc6ca','#8a959b'],price:'1,280,000원',stock:9},
-    {name:'숲 래커',sw:'깊은 초록 래커 다이얼에 황동빛 바늘',desc:'여러 번 칠하고 갈아 낸 래커라 숲속 웅덩이처럼 깊게 비쳐요. 바늘과 눈금은 황동빛으로 맞췄어요.',
+    {name:'Forest',ko:'초록',sw:'짙은 초록 다이얼 · 황동색 바늘',desc:'래커를 여러 번 칠하고 갈아 내서 색이 깊어요. 바늘과 눈금은 황동색으로 맞췄어요.',
      d:['#3f7258','#24503b','#112b20'],strap:'#8a5f3a',stitch:'#e8cfa6',bg:'#e9ede5',ink:'#22302a',hand:'#e6c88f',sec:'#e6c88f',
      c:['#f3eee2','#c4b48e','#8f7c55'],price:'1,460,000원',stock:24},
-    {name:'흑칠',sw:'옻칠한 검은 다이얼에 짙은 와인색 가죽',desc:'옻을 일곱 번 올려 거울처럼 매끈해요. 어두운 곳에서는 바늘만 떠 있는 것처럼 보여요.',
+    {name:'Onyx',ko:'검정',sw:'검은 옻칠 다이얼 · 와인색 가죽 줄',desc:'옻칠을 일곱 번 올려 거울처럼 매끈해요. 어두운 곳에서는 바늘만 떠 보여요.',
      d:['#3a3a3d','#18181a','#060607'],strap:'#4a1d22',stitch:'#a56b6f',bg:'#19191a',ink:'#ece7dc',hand:'#ece4d2',sec:'#d6a85c',
      c:['#e8e8e6','#8e9194','#4f5255'],price:'1,620,000원',stock:6}
   ];
@@ -243,7 +269,7 @@
     // 제목 교차
     if(first){front.textContent=c.name}
     else{back.textContent=c.name;back.classList.remove('out');back.removeAttribute('aria-hidden');front.classList.add('out');front.setAttribute('aria-hidden','true');[front,back]=[back,front]}
-    $('sub').textContent='결 38 · '+c.name+' 다이얼';
+    $('sub').textContent='Halden 38 · '+c.ko+' 다이얼';
     const d=$('desc');d.classList.add('fade');setTimeout(()=>{d.textContent=c.desc;d.classList.remove('fade')},first?0:300);
     $('swname').textContent=c.sw;$('price').textContent=c.price;
     $('cta').classList.remove('done');$('cta').textContent='예약하기';
@@ -254,19 +280,41 @@
     const f=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);stockV=s+(n-s)*e;$('stock').textContent=Math.round(stockV);if(t<1)stockRaf=requestAnimationFrame(f);else stockV=n};
     stockRaf=requestAnimationFrame(f);
   }
-  $('cta').onclick=()=>{const b=$('cta');const on=!b.classList.contains('done');b.classList.toggle('done',on);b.textContent=on?'예약해 두었어요':'예약하기'};
+  $('cta').onclick=()=>{const b=$('cta');const on=!b.classList.contains('done');b.classList.toggle('done',on);b.textContent=on?'예약했어요':'예약하기'};
 
-  // 바늘
-  const hH=$('hH'),hM=$('hM'),hS=$('hS');
-  function tick(){
-    const d=new Date(),ms=d.getMilliseconds();
-    const s=d.getSeconds()+(RM?0:Math.floor(ms/125)*.125),m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+  // 바늘 (용두를 당기면 초침이 멈추고, 끌어서 시간을 맞춤)
+  const hH=$('hH'),hM=$('hM'),hS=$('hS'),svg=document.querySelector('svg.watch'),crown=$('crown'),hint=$('hint');
+  let offset=0,setting=false,frozen=0,shown=null;
+  const fmt=t=>{const d=new Date(t);return String(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')};
+  function draw(t){
+    const d=new Date(t),ms=d.getMilliseconds();
+    const s=d.getSeconds()+(RM||setting?0:Math.floor(ms/125)*.125),m=d.getMinutes()+s/60+(setting?ms/60000:0),h=d.getHours()%12+m/60;
     hS.setAttribute('transform','rotate('+(s*6)+' 160 280)');
     hM.setAttribute('transform','rotate('+(m*6)+' 160 280)');
     hH.setAttribute('transform','rotate('+(h*30)+' 160 280)');
   }
-  if(RM){tick();setInterval(tick,1000)}
-  else{let last=-1;const f=now=>{const q=Math.floor(now/125);if(q!==last){last=q;tick()}requestAnimationFrame(f)};requestAnimationFrame(f)}
+  const now=()=>setting?frozen:Date.now()+offset;
+  let last=-1;
+  const loop=p=>{const q=Math.floor(p/125);if(setting||q!==last){last=q;draw(now())}requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+
+  function pull(){if(setting)return;setting=true;svg.classList.add('used');frozen=Date.now()+offset;frozen-=frozen%1000;svg.classList.add('setting');showTime()}
+  function push(){if(!setting)return;setting=false;offset=frozen-Date.now();svg.classList.remove('setting');
+    hint.innerHTML='시간을 <b>'+fmt(frozen)+'</b>에 맞췄어요. 다시 당기면 또 바꿀 수 있어요'}
+  function nudge(min){frozen+=min*60000;showTime()}
+  function showTime(){hint.innerHTML='지금 <b>'+fmt(frozen)+'</b> · 위아래로 끌어서 맞춘 뒤 손을 떼세요';crown.setAttribute('aria-valuetext',fmt(frozen))}
+  let py=null;
+  crown.addEventListener('pointerdown',e=>{e.preventDefault();crown.setPointerCapture(e.pointerId);py=e.clientY;pull()});
+  crown.addEventListener('pointermove',e=>{if(py===null)return;const dy=py-e.clientY;if(Math.abs(dy)>=1){nudge(Math.round(dy)*.75);py=e.clientY}});
+  const up=()=>{if(py===null)return;py=null;push()};
+  crown.addEventListener('pointerup',up);crown.addEventListener('pointercancel',up);
+  crown.addEventListener('wheel',e=>{e.preventDefault();pull();nudge(e.deltaY<0?5:-5);clearTimeout(crown._t);crown._t=setTimeout(push,900)},{passive:false});
+  crown.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();pull();nudge(5)}
+    else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();pull();nudge(-5)}
+    else if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();setting?push():pull()}
+  });
+  crown.addEventListener('blur',push);
 
   apply(0);
 })();

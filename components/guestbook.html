@@ -38,13 +38,14 @@
   .body{position:absolute;left:0;top:0;width:var(--ow,600px);height:100%;padding:clamp(20px,3.4vw,40px);
     display:flex;flex-direction:column;opacity:0;transform:translateX(-14px);transition:opacity .3s,transform .3s;pointer-events:none}
   .g.on .body{opacity:1;transform:none;transition:opacity .5s .3s,transform .6s .25s var(--ease);pointer-events:auto}
-  .ridge{position:absolute;right:0;bottom:0;width:min(100%,560px);height:auto;pointer-events:none;opacity:.5}
+  .ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:48%;pointer-events:none;opacity:.5;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
   .q{font-size:clamp(60px,9vw,96px);line-height:.8;font-weight:800;opacity:.28;height:.6em}
   .txt{font-size:clamp(17px,2.2vw,24px);font-weight:500;line-height:1.55;letter-spacing:-.025em;max-width:30em;margin-top:clamp(10px,2vh,20px);word-break:keep-all;text-wrap:pretty}
   .who{margin-top:auto;display:flex;align-items:center;gap:12px;position:relative;z-index:1}
   .who .av{width:40px;height:40px;font-size:14px}
   .who b{display:block;font-size:14px;font-weight:700;letter-spacing:-.02em}
-  .who span{display:block;font-size:12px;opacity:.7;margin-top:3px}
+  .who div span{display:block;font-size:12px;opacity:.7;margin-top:3px}
   .rate{margin-left:auto;display:flex;gap:5px;align-items:center}
   .rate i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
   .rate i.f{background:var(--ink);box-shadow:0 0 6px rgba(255,255,255,.35)}
@@ -90,7 +91,7 @@
     { n: '순자', c: '#3e5c5a', a: '#bfe1dc', t: '결혼 마흔 해 기념으로 남편이랑 왔어요. 내년 이맘때도 같은 방으로 벌써 예약해 두고 가요.', d: '2026년 4월 · 별채 2박', r: 5 }
   ];
   const gb = document.getElementById('gb');
-  const ridge = c => `<svg class="ridge" viewBox="0 0 560 200" aria-hidden="true"><path d="M0 200 L0 150 L70 110 L120 135 L190 70 L250 120 L300 95 L370 40 L440 105 L500 80 L560 120 L560 200Z" fill="rgba(0,0,0,.18)"/><path d="M0 200 L0 175 L90 140 L160 165 L240 120 L320 160 L400 125 L470 150 L560 135 L560 200Z" fill="rgba(0,0,0,.22)"/><circle cx="455" cy="40" r="14" fill="rgba(255,255,255,.18)"/></svg>`;
+  const ridge = c => `<svg class="ridge" viewBox="0 0 560 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M0 200 L0 150 L70 110 L120 135 L190 70 L250 120 L300 95 L370 40 L440 105 L500 80 L560 120 L560 200Z" fill="rgba(0,0,0,.18)"/><path d="M0 200 L0 175 L90 140 L160 165 L240 120 L320 160 L400 125 L470 150 L560 135 L560 200Z" fill="rgba(0,0,0,.22)"/><circle cx="455" cy="40" r="14" fill="rgba(255,255,255,.18)"/></svg>`;
   gb.innerHTML = guests.map((g, i) => `
     <div class="g" style="--c:${g.c};--a:${g.a}" data-i="${i}">
       <button class="face" role="tab" id="tab${i}" aria-controls="p${i}" aria-label="${g.n} 님 후기">

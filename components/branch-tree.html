@@ -7,30 +7,30 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>나뭇가지 파일 트리</title>
 <style>
-  :root{--page:#efe9da;--win:#fbf8ef;--line:#e2dac6;--ink:#2a241d;--mute:#8a8070;--bark:#7b5c45;--bud:#d4566c;--ease:cubic-bezier(.55,0,.2,1)}
+  :root{--page:#e4eae3;--win:#f8faf7;--line:#d8e0d6;--ink:#1f2620;--mute:#76837a;--bark:#7b5c45;--bud:#d4566c;--ease:cubic-bezier(.55,0,.2,1)}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:radial-gradient(80% 70% at 50% 40%,#f4efe2,var(--page));color:var(--ink);overflow:hidden;
+  body{background:radial-gradient(80% 70% at 50% 40%,#eef3ec,var(--page));color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;
     font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.01em}
   .win{position:fixed;inset:clamp(8px,3vw,28px);display:grid;grid-template-rows:auto 1fr auto;border-radius:16px;overflow:hidden;
-    background:var(--win);border:1px solid var(--line);box-shadow:0 20px 50px rgba(80,64,40,.1),0 2px 6px rgba(80,64,40,.06)}
-  .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #eee7d6}
+    background:var(--win);border:1px solid var(--line);box-shadow:0 20px 50px rgba(40,60,45,.1),0 2px 6px rgba(40,60,45,.06)}
+  .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #e6ece4}
   .dots{display:flex;gap:7px}
   .dots i{width:11px;height:11px;border-radius:50%;background:#e9a097;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
   .dots i:nth-child(2){background:#ecc983}.dots i:nth-child(3){background:#a9c48c}
   .crumbs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}
   .crumbs button{font:inherit;color:var(--mute);background:none;border:0;cursor:pointer;padding:3px 6px;border-radius:6px}
-  .crumbs button:hover{color:var(--ink);background:#f1ebdc}
+  .crumbs button:hover{color:var(--ink);background:#ecf1ea}
   .crumbs [aria-current]{color:var(--ink);font-weight:600;padding:3px 6px}
   .count{justify-self:end;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-  .stage{position:relative;min-height:0;background:radial-gradient(#e9e1cd 1px,transparent 1.2px) 0 0/22px 22px}
+  .stage{position:relative;min-height:0;background:radial-gradient(#d9e1d6 1px,transparent 1.2px) 0 0/22px 22px}
   .stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
-  .cap{position:absolute;left:18px;top:14px;font-family:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;font-style:normal;
-    font-size:14px;color:#6c604e;pointer-events:none}
+  .cap{position:absolute;left:18px;top:14px;
+    font-size:13px;color:#5d6a60;pointer-events:none}
   .cap b{font-weight:600}
-  .foot{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid #eee7d6;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-  .up{font:inherit;font-size:13px;color:var(--ink);background:#f1ebdc;border:1px solid #e4dbc5;border-radius:8px;padding:4px 10px;cursor:pointer}
-  .up:hover{background:#ebe2cd}
+  .foot{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid #e6ece4;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .up{font:inherit;font-size:13px;color:var(--ink);background:#ecf1ea;border:1px solid #d6dfd3;border-radius:8px;padding:4px 10px;cursor:pointer}
+  .up:hover{background:#e2e9df}
   .up:disabled{opacity:.4;cursor:default}
   button:focus-visible{outline:2px solid var(--bud);outline-offset:2px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -49,7 +49,7 @@
   .folder.far>.own{opacity:0;pointer-events:none}
   .item{cursor:default;outline:none}
   .item.dir{cursor:pointer}
-  .item text{font-size:12.5px;fill:#857a68;transition:fill .2s}
+  .item text{font-size:12.5px;fill:#6c786f;transition:fill .2s}
   .item.dir text{font-size:13.5px;font-weight:650;fill:#7c4a43}
   .item:hover text,.item:focus-visible text{fill:var(--ink)}
   .item:hover .wig,.item:focus-visible .wig{animation:wig .75s ease}
@@ -109,7 +109,7 @@ function build(node,parent){
   const own=mk('g',{class:'own'},g),kids=mk('g',{class:'kids'},g);
   node.el=g;node.own=own;node.kids=kids;
   const f=node.depth%2?-1:1;
-  if(!parent){mk('ellipse',{cx:0,cy:4,rx:70,ry:6,fill:'#e3d9c1'},own)}
+  if(!parent){mk('ellipse',{cx:0,cy:4,rx:70,ry:6,fill:'#d8e0d4'},own)}
   const br=mk('path',{class:'branch',d:`M0 0C${26*f} -90 ${-34*f} -190 ${6*f} -340`,'stroke-width':7},own);
   const L=br.getTotalLength();br.style.strokeDasharray=L;br.style.strokeDashoffset=L;node.br=br;node.L=L;
   // 덩굴손
