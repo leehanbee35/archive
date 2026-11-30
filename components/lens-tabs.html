@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- meta: {"name":"유리 렌즈 Tabs","cat":"버튼","desc":"탭 위를 유리 렌즈가 미끄러지며 글자를 확대하고, 멈추면 알약 모양으로 퍼져요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>유리 렌즈 탭</title>
+<style>
+  :root{--bg:#d9d9d9;--ink:#1b1b1d;--mute:#8b8b8f;--pad:8px}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{display:grid;place-items:center;background:var(--bg);color:var(--ink);padding:16px;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+  .wrap{width:min(640px,100%);display:flex;flex-direction:column;align-items:center;gap:18px}
+
+  .track{position:relative;width:100%;height:clamp(56px,11vw,74px);border-radius:999px;background:var(--bg);
+    box-shadow:inset 6px 6px 12px rgba(0,0,0,.16),inset -6px -6px 12px rgba(255,255,255,.75),
+               inset 0 0 0 1px rgba(0,0,0,.03);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .row{position:absolute;inset:var(--pad);display:flex}
+  .copy span,.tab{flex:1;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(14px,2.8vw,18px);font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+  .tab{border:0;background:none;color:var(--mute);cursor:pointer;font-family:inherit;border-radius:999px;transition:color .25s}
+  .tab:hover{color:#5d5d62}
+  .tab:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+
+  .lens{position:absolute;left:0;top:0;border-radius:999px;overflow:hidden;cursor:grab;z-index:2;
+    background:linear-gradient(180deg,#ececec,#dedede);
+    box-shadow:0 8px 18px rgba(0,0,0,.16),0 2px 4px rgba(0,0,0,.1)}
+  .lens.drag{cursor:grabbing}
+  .track:has(.tab:focus-visible) .lens{outline:2px solid var(--ink);outline-offset:3px}
+  .copy{position:absolute;display:flex;pointer-events:none;will-change:transform}
+  .copy span{color:var(--ink)}
+  /* 유리 테두리, 반사, 색수차 */
+  .glass{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 30% 12%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),
+      radial-gradient(50% 40% at 75% 100%,rgba(255,255,255,.35),rgba(255,255,255,0) 70%),
+      linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 50%,rgba(0,0,0,.04));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 2px 2px rgba(255,255,255,.95),
+      inset 0 -3px 6px rgba(0,0,0,.12),inset 2px 0 0 rgba(255,60,120,.18),inset -2px 0 0 rgba(40,160,255,.2),
+      inset 0 0 14px rgba(255,255,255,.5)}
+  .glass::after{content:"";position:absolute;left:14%;top:9%;width:22%;height:14%;border-radius:50%;
+    background:rgba(255,255,255,.9);filter:blur(1.5px);transform:rotate(-12deg)}
+
+  .panel{font-size:15px;color:#4d4d52;min-height:1.5em;text-align:center}
+  .hint{font-size:13px;color:var(--mute);text-align:center}
+  kbd{font-family:inherit;font-size:12px;padding:1px 6px;border-radius:5px;background:#e6e6e6;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="track" id="track">
+      <div class="row" id="row" role="tablist" aria-label="섹션">
+        <button class="tab" role="tab" id="t0" aria-controls="panel">작업</button>
+        <button class="tab" role="tab" id="t1" aria-controls="panel">스튜디오</button>
+        <button class="tab" role="tab" id="t2" aria-controls="panel">기록</button>
+        <button class="tab" role="tab" id="t3" aria-controls="panel">연락</button>
+      </div>
+      <div class="lens" id="lens" aria-hidden="true">
+        <div class="copy" id="copy"><span>작업</span><span>스튜디오</span><span>기록</span><span>연락</span></div>
+        <div class="glass"></div>
+      </div>
+    </div>
+    <p class="panel" id="panel" role="tabpanel" aria-live="polite"></p>
+    <p class="hint">탭을 누르거나, 렌즈를 끌거나, <kbd>←</kbd> <kbd>→</kbd> 를 눌러 보세요</p>
+  </div>
+<script>
+  const track = document.getElementById('track'), row = document.getElementById('row');
+  const lens = document.getElementById('lens'), copy = document.getElementById('copy'), panel = document.getElementById('panel');
+  const tabs = [...row.querySelectorAll('.tab')];
+  const texts = ['진행 중인 작업 네 건을 모아 봤어요.', '스튜디오는 망원동 골목 2층에 있어요.', '지난 기록을 해마다 정리해 두었어요.', '편하게 연락 주세요. 하루 안에 답할게요.'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let idx = 0, centers = [], tabW = 0, H = 0, rowL = 0, rowT = 0;
+  const S = { x: 0, vx: 0, w: 0, vw: 0, tx: 0 };
+  let dragging = false, dragOff = 0, last = 0, running = false;
+
+  function measure() {
+    rowL = row.offsetLeft; rowT = row.offsetTop; H = row.offsetHeight;
+    centers = tabs.map(t => rowL + t.offsetLeft + t.offsetWidth / 2);
+    tabW = tabs[0].offsetWidth;
+    copy.style.width = row.offsetWidth + 'px'; copy.style.height = H + 'px';
+  }
+
+  function select(i, focus) {
+    idx = Math.max(0, Math.min(tabs.length - 1, i));
+    tabs.forEach((t, k) => { const on = k === idx; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+    panel.setAttribute('aria-labelledby', tabs[idx].id);
+    panel.textContent = texts[idx];
+    if (focus) tabs[idx].focus();
+    S.tx = centers[idx];
+    kick();
+  }
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function render() {
+    // 움직이는 속도만큼 늘어나고 납작해짐
+    const s = clamp(Math.abs(S.vx) / 2600, 0, .32);
+    const w = S.w * (1 + s), h = H * (1 - s * .38);
+    const left = S.x - w / 2, top = rowT + (H - h) / 2;
+    lens.style.width = w + 'px'; lens.style.height = h + 'px';
+    lens.style.transform = `translate(${left}px,${top}px)`;
+    // 원일수록 크게 확대
+    const round = clamp((tabW - S.w) / Math.max(1, tabW - H), 0, 1);
+    const M = 1 + .5 * round;
+    copy.style.left = (rowL - left) + 'px'; copy.style.top = (rowT - top) + 'px';
+    copy.style.transformOrigin = `${S.x - rowL}px ${H / 2}px`;
+    copy.style.transform = `scale(${M})`;
+  }
+
+  function step(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60); last = now;
+    const moving = dragging || Math.abs(S.tx - S.x) > 1.5 || Math.abs(S.vx) > 40;
+    const tw = moving ? H : tabW;
+    if (!dragging) {
+      const ax = 160 * (S.tx - S.x) - 19 * S.vx;
+      S.vx += ax * dt; S.x += S.vx * dt;
+    } else S.vx *= Math.pow(.02, dt);
+    const aw = (moving ? 380 : 170) * (tw - S.w) - (moving ? 34 : 17) * S.vw;
+    S.vw += aw * dt; S.w += S.vw * dt;
+    S.w = Math.max(H * .8, S.w);
+    render();
+    const settled = !dragging && Math.abs(S.tx - S.x) < .3 && Math.abs(S.vx) < 2 && Math.abs(tabW - S.w) < .3 && Math.abs(S.vw) < 2;
+    if (settled) { S.x = S.tx; S.vx = 0; S.w = tabW; S.vw = 0; render(); running = false; return; }
+    requestAnimationFrame(step);
+  }
+
+  function kick() {
+    if (reduce.matches && !dragging) { S.x = S.tx; S.vx = 0; S.w = tabW; S.vw = 0; render(); return; }
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+
+  tabs.forEach((t, i) => t.addEventListener('click', () => select(i)));
+  row.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowRight') select(idx + 1, true);
+    else if (k === 'ArrowLeft') select(idx - 1, true);
+    else if (k === 'Home') select(0, true);
+    else if (k === 'End') select(tabs.length - 1, true);
+    else return;
+    e.preventDefault();
+  });
+
+  // 렌즈 끌기
+  let px = 0, pt = 0;
+  lens.addEventListener('pointerdown', e => {
+    dragging = true; lens.classList.add('drag'); lens.setPointerCapture(e.pointerId);
+    const r = track.getBoundingClientRect();
+    dragOff = e.clientX - r.left - S.x; px = e.clientX; pt = performance.now();
+    kick();
+  });
+  lens.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const r = track.getBoundingClientRect(), now = performance.now();
+    const nx = clamp(e.clientX - r.left - dragOff, centers[0], centers[centers.length - 1]);
+    const dtt = Math.max(8, now - pt);
+    S.vx = S.vx * .6 + ((nx - S.x) / dtt * 1000) * .4;
+    S.x = nx; px = e.clientX; pt = now;
+    if (reduce.matches) render();
+  });
+  const drop = () => {
+    if (!dragging) return;
+    dragging = false; lens.classList.remove('drag');
+    let best = 0;
+    centers.forEach((c, i) => { if (Math.abs(c - S.x) < Math.abs(centers[best] - S.x)) best = i; });
+    select(best, true);
+  };
+  lens.addEventListener('pointerup', drop);
+  lens.addEventListener('pointercancel', drop);
+
+  function init() { measure(); S.x = S.tx = centers[idx]; S.w = tabW; render(); }
+  addEventListener('resize', () => { measure(); S.tx = centers[idx]; if (!running) { S.x = S.tx; S.w = tabW; render(); } });
+  init(); select(0);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); S.x = S.tx = centers[idx]; S.w = tabW; render(); });
+</script>
+</body>
+</html>

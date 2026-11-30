@@ -92,7 +92,8 @@
     { n:'청자 결',     bg:SV(agate(67, ['#11302e', '#d9efe6'], ['#6fa79b', '#a8d4c5', '#2f6d67', '#e5f4ee'])) },
     { n:'노을 궤도',   bg:SV(orbit(79, ['#f7cdb6', '#c6a6d8'], ['#ff9f7a', '#ffd88c', '#e87fa0'])) }
   ];
-  const NP = 12, NS = 10;
+  // 패널을 세로 조각으로 나눠 휘게 만든다: 조각을 잘게(36) 나눠야 꺾인 줄이 안 보이고 곡면처럼 부드럽다
+  const NP = 12, NS = 36;
   const row = document.getElementById('row'), scene = document.getElementById('scene');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -118,7 +119,7 @@
     GAP = Math.max(10, PW * .045); S = PW + GAP; SW = PW / NS; L = NP * S;
     A = PW * .17; LAM = PW * 1.8;
     const st = document.body.style;
-    st.setProperty('--pw', PW + 'px'); st.setProperty('--ph', PH + 'px'); st.setProperty('--sw', (SW + .6) + 'px');
+    st.setProperty('--pw', PW + 'px'); st.setProperty('--ph', PH + 'px'); st.setProperty('--sw', (SW + 1.4) + 'px'); /* 이웃 조각과 살짝 겹쳐 이음새 틈을 없앤다 */
     panels.forEach(p => p.slices.forEach((el, k) => el.style.backgroundPosition = `${-k * SW}px 0`));
   }
   addEventListener('resize', size);
@@ -138,14 +139,13 @@
         el.style.visibility = '';
         const x = left + (k + .5) * SW, s = slope(x), ry = -Math.atan(s);
         el.style.transform = `translate3d(${x}px,0,${wz(x)}px) rotateY(${ry}rad) scaleX(${1 / Math.cos(ry)})`;
-        el.style.setProperty('--lo', Math.max(0, s * .5).toFixed(3));
-        el.style.setProperty('--hi', Math.max(0, -s * .22).toFixed(3));
+        // 조각별 명암은 겹치는 이음새에서 세로줄로 보여서 넣지 않는다 (같은 그림이 겹치면 이음새가 안 보인다)
       });
       p.lab.style.visibility = p.go.style.visibility = hidden ? 'hidden' : '';
       if (hidden) return;
       const lx = left + PW * .05, rx = left + PW * .95, y = PH / 2 - PH * .07;
-      p.lab.style.transform = `translate3d(${lx}px,${y}px,${wz(lx) + 1}px) rotateY(${-Math.atan(slope(lx))}rad) translateY(-100%)`;
-      p.go.style.transform = `translate3d(${rx}px,${y}px,${wz(rx) + 1}px) rotateY(${-Math.atan(slope(rx))}rad) translate(-100%,-100%)`;
+      p.lab.style.transform = `translate3d(${lx}px,${y}px,${wz(lx) + 8}px) rotateY(${-Math.atan(slope(lx))}rad) translateY(-100%)`;
+      p.go.style.transform = `translate3d(${rx}px,${y}px,${wz(rx) + 8}px) rotateY(${-Math.atan(slope(rx))}rad) translate(-100%,-100%)`;
       p.go.classList.toggle('on', hover === i);
     });
   }

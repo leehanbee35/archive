@@ -141,20 +141,21 @@
       // 빛은 왼쪽 위에서
       const light = Math.max(0, x * -.35 + y * .4 + z * .85);
       if (z < 0) {
-        const a = (land ? .1 : .04) * (1 + z * .6);
+        const a = (land ? .18 : .07) * (1 + z * .6);
         if (a <= .01) continue;
         ctx.fillStyle = `rgba(120,160,220,${a})`;
         ctx.fillRect(X, Y, s, s);
         continue;
       }
+      // 원본처럼 하얗고 또렷한 점으로 (어두운 쪽도 너무 꺼지지 않게)
       if (land) {
-        const a = .35 + light * .65;
-        ctx.fillStyle = `rgba(${170 + light * 85 | 0},${210 + light * 45 | 0},255,${a})`;
-        const sz = s * (1.2 + z * .9);
+        const a = .6 + light * .4;
+        ctx.fillStyle = `rgba(${215 + light * 40 | 0},${228 + light * 27 | 0},255,${a})`;
+        const sz = s * (1.4 + z * 1.0);
         ctx.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
       } else {
-        ctx.fillStyle = `rgba(70,110,180,${.12 + light * .25})`;
-        ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+        ctx.fillStyle = `rgba(150,180,235,${.2 + light * .3})`;
+        ctx.fillRect(X - s / 2, Y - s / 2, s * 1.1, s * 1.1);
       }
     }
 

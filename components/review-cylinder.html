@@ -19,7 +19,7 @@
   .ring{left:0;top:0}
   .card{position:absolute;left:0;top:0;padding:1.3em 1.4em;border-radius:1em;
     background:var(--card);color:var(--ink);border:1px solid var(--line);
-    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    /* 뒷면도 보이게: 원통 뒤쪽 카드가 어둡게 비쳐 한 바퀴가 이어져 보인다 (글자는 어둡게 눌러 거의 안 읽힘) */
     display:flex;flex-direction:column;gap:.9em;
     transition:background .45s,color .45s,border-color .45s,box-shadow .45s}
   .card.on{background:#fff;color:#151515;border-color:#fff;box-shadow:0 1.6em 3.5em rgba(0,0,0,.55)}
@@ -85,7 +85,7 @@ const clamp=(v,a)=>Math.max(-a,Math.min(a,v));
 const snap=a=>Math.round(a/STEP)*STEP;
 function render(){
   ring.style.transform=`rotateY(${(-ang).toFixed(3)}deg)`;
-  cards.forEach((c,i)=>{const rel=(i*STEP-ang)*Math.PI/180;c.dim.style.opacity=Math.min(.85,(1-Math.cos(rel))*.9).toFixed(3)});
+  cards.forEach((c,i)=>{const rel=(i*STEP-ang)*Math.PI/180;c.dim.style.opacity=Math.min(.78,(1-Math.cos(rel))*.6).toFixed(3)});
   const f=((Math.round(ang/STEP)%N)+N)%N;
   if(f!==front){
     if(front>=0)cards[front].el.classList.remove('on');

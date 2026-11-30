@@ -1,0 +1,385 @@
+<!doctype html>
+<!-- meta: {"name":"천문대 Mega Menu","cat":"화면","desc":"별이 가득한 밤하늘 위 메뉴에 마우스를 올리면 유리 드롭다운이 열리고, 항목마다 오른쪽 그림이 바뀌어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>천문대 메가 메뉴</title>
+<style>
+  :root{--e:cubic-bezier(.22,.8,.2,1);--ink:#eef1fb;--mute:#8e96b4;--line:rgba(255,255,255,.12)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:#03050c;color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.01em}
+  #sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  :focus-visible{outline:2px solid rgba(190,205,255,.85);outline-offset:2px}
+
+  header{position:fixed;top:0;left:0;right:0;height:60px;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 clamp(14px,3vw,34px)}
+  .logo{display:flex;align-items:center;gap:9px;width:max-content;border-radius:10px;padding:4px}
+  .logo span{font-size:14px;font-weight:600;letter-spacing:.02em;color:#e9e6d8}
+  .menu{display:flex;gap:2px;list-style:none}
+  .trg{display:flex;align-items:center;gap:5px;padding:8px 14px;border-radius:99px;font-size:14.5px;font-weight:500;color:#d6dbee;transition:background .2s,color .2s}
+  .trg:hover,.trg[aria-expanded="true"]{color:#fff;background:rgba(255,255,255,.08)}
+  .trg .cv{font-size:10px;opacity:.7;transition:transform .3s var(--e)}
+  .trg[aria-expanded="true"] .cv{transform:rotate(180deg)}
+  .right{justify-self:end;display:flex;align-items:center;gap:8px}
+  .cta{height:38px;padding:0 18px;border-radius:99px;background:#f3f4fa;color:#0a0e1f;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 20px rgba(160,180,255,.18);transition:transform .2s var(--e),box-shadow .2s}
+  .cta:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(160,180,255,.28)}
+  .cta:active{transform:scale(.97)}
+  .burger{display:none;place-items:center;width:38px;height:38px;border-radius:12px;font-size:18px;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+
+  .glass{background:rgba(13,17,36,.56);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+    border:1px solid var(--line);border-radius:18px;box-shadow:0 26px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+  #dd{position:fixed;top:52px;left:0;padding-top:8px;z-index:25;visibility:hidden;pointer-events:none;
+    transition:transform .4s var(--e),visibility 0s .3s}
+  #dd.open{visibility:visible;pointer-events:auto;transition:transform .4s var(--e),visibility 0s}
+  #glass{position:relative;overflow:hidden;opacity:0;transform:translateY(-8px) scale(.96);transform-origin:50% 0;
+    transition:width .4s var(--e),height .4s var(--e),opacity .22s,transform .32s var(--e)}
+  #dd.open #glass{opacity:1;transform:none}
+  .snap,.snap *{transition:none!important}
+  .pane{position:absolute;top:0;left:0;padding:10px;opacity:0;visibility:hidden;transform:translateX(var(--dx,24px));
+    transition:opacity .2s,transform .4s var(--e),visibility 0s .4s}
+  .pane.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s .06s,transform .4s var(--e),visibility 0s}
+  .p0{width:min(600px,calc(100vw - 24px));display:grid;grid-template-columns:1fr 240px;gap:10px;align-items:start}
+  .p1{width:min(360px,calc(100vw - 24px))}.p2{width:min(390px,calc(100vw - 24px))}
+  .ph{font-size:11.5px;font-weight:600;letter-spacing:.14em;color:#7d86a8;padding:8px 12px 6px}
+  .it{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;transition:background .2s}
+  .it:hover,.it.on{background:rgba(255,255,255,.07)}
+  .it b{display:block;font-size:14.5px;font-weight:600;color:#f2f4fc}
+  .it small{display:block;font-size:12.5px;color:var(--mute);margin-top:3px;line-height:1.45}
+  .it .tx{flex:1;min-width:0}
+  .alt{font-size:12.5px;color:#b9c0dc;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mo{width:26px;height:26px;flex:none}
+  .th{width:48px;height:34px;flex:none;border-radius:8px;overflow:hidden;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .th svg{display:block}
+  .pv{position:relative;width:240px;height:260px;border-radius:13px;overflow:hidden;background:#05070f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .pv canvas{width:100%;height:100%;display:block}
+  #pvcap{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:#c9cfe6;letter-spacing:.02em;transition:opacity .25s}
+
+  #mob{display:none;position:fixed;top:58px;left:12px;right:12px;max-height:calc(100% - 70px);overflow:auto;padding:6px;z-index:25;
+    opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:100% 0;transition:opacity .2s,transform .3s var(--e),visibility 0s .3s}
+  #mob.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--e),visibility 0s}
+  #mob .it{padding:8px 10px}
+  #mob .it small{margin-top:1px}
+
+  .cap{position:fixed;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none;
+    font-size:12px;letter-spacing:.42em;padding-left:.42em;color:rgba(222,228,246,.72);white-space:nowrap}
+  .cap .ln{width:clamp(24px,6vw,64px);height:1px;background:linear-gradient(90deg,transparent,rgba(222,228,246,.55))}
+  .cap .ln:last-child{background:linear-gradient(270deg,transparent,rgba(222,228,246,.55))}
+  #toast{position:fixed;left:50%;bottom:22px;z-index:40;padding:10px 18px;border-radius:99px;font-size:13.5px;opacity:0;pointer-events:none;
+    transform:translate(-50%,10px);transition:opacity .25s,transform .35s var(--e)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:760px){
+    header{grid-template-columns:1fr auto;height:56px}
+    .menu,#dd{display:none}.burger{display:grid}#mob{display:block}
+    .cta{height:36px;padding:0 14px;font-size:13px}
+  }
+  @media (max-height:330px){.cap{bottom:24%}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+  <a class="logo" href="#" aria-label="천문대 처음으로" onclick="return false">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><mask id="lm"><rect width="28" height="28" fill="#fff"/><circle cx="18.5" cy="10" r="8.6" fill="#000"/></mask>
+      <circle cx="13" cy="14.5" r="10" fill="#efe9d4" mask="url(#lm)"/><circle cx="22.5" cy="6" r="1.2" fill="#fff"/></svg>
+    <span>별마루</span>
+  </a>
+  <nav aria-label="주 메뉴"><ul class="menu" id="menu">
+    <li><button class="trg" data-p="0" aria-expanded="false" aria-controls="dd">관측 <span class="cv" aria-hidden="true">▾</span></button></li>
+    <li><button class="trg" data-p="1" aria-expanded="false" aria-controls="dd">밤 <span class="cv" aria-hidden="true">▾</span></button></li>
+    <li><button class="trg" data-p="2" aria-expanded="false" aria-controls="dd">장소 <span class="cv" aria-hidden="true">▾</span></button></li>
+    <li><button class="trg">일지</button></li>
+  </ul></nav>
+  <div class="right">
+    <button class="cta" id="cta">하룻밤 예약</button>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="mob" aria-label="메뉴 열기">☰</button>
+  </div>
+</header>
+<div id="dd"><div id="glass" class="glass"></div></div>
+<div id="mob" class="glass" role="region" aria-label="전체 메뉴"></div>
+<p class="cap"><span class="ln"></span>고개를 들어 보세요<span class="ln"></span></p>
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = Math.random, g = () => (rnd() + rnd() + rnd() + rnd() - 2) * .87; // 대략 정규분포
+const TAU = Math.PI * 2;
+
+/* ───────── 밤하늘 ───────── */
+const cv = $('#sky'), cx = cv.getContext('2d');
+let W, H, D, bg, mw, hills, stars = [], spr = [];
+const COL = ['#ffffff', '#d4e0ff', '#ffe8c6', '#a9c2ff'];
+const LAY = [
+  { b: .78, a: [.04, .018, .008], f: [1.1, 2.7, 6.5], p: [.5, 2, 1], c: '#0b1124' },
+  { b: .855, a: [.05, .02, .009], f: [.8, 2.3, 5.1], p: [2.4, .3, 1.7], c: '#070b18' },
+  { b: .935, a: [.04, .022, .008], f: [1.4, 3.3, 8], p: [1, 2.5, .2], c: '#020309' }];
+const hy = (L, x) => { let y = L.b; for (let i = 0; i < 3; i++) y -= L.a[i] * Math.sin(x / W * L.f[i] * TAU + L.p[i]); return y * H; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const glow = (c, x, y, r, col, a) => { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); };
+function band(w, h) { const x0 = -.1 * w, y0 = h * .95, dx = w * 1.15, dy = -h * 1.05, l = Math.hypot(dx, dy); return { x0, y0, dx, dy, nx: -dy / l, ny: dx / l, bw: Math.min(w, h) * .17 + w * .02 }; }
+
+function build() {
+  W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * D; cv.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0);
+  // 하늘 바탕 + 지평선 빛
+  bg = mk(W * D, H * D); let c = bg.getContext('2d'); c.scale(D, D);
+  const lg = c.createLinearGradient(0, 0, 0, H);
+  lg.addColorStop(0, '#010209'); lg.addColorStop(.5, '#050919'); lg.addColorStop(.8, '#0c1330'); lg.addColorStop(1, '#111a3c');
+  c.fillStyle = lg; c.fillRect(0, 0, W, H);
+  c.save(); c.translate(W / 2, H * .82); c.scale(1, .28); glow(c, 0, 0, W * .7, '80,104,185', .34); c.restore();
+  c.save(); c.translate(W * .84, H * .8); c.scale(1, .2); glow(c, 0, 0, W * .3, '255,160,110', .09); c.restore();
+  // 은하수: 저해상도로 그린 뒤 확대해 자연스럽게 번지게
+  const s = 4, w = Math.ceil(W / s), h = Math.ceil(H / s), B = band(w, h);
+  mw = mk(w, h); c = mw.getContext('2d'); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 520; i++) {
+    const t = rnd(), o = g() * B.bw * (.65 + .35 * Math.sin(t * 9)), x = B.x0 + B.dx * t + B.nx * o, y = B.y0 + B.dy * t + B.ny * o;
+    const core = Math.exp(-((t - .52) ** 2) / .025);
+    glow(c, x, y, B.bw * (.25 + rnd() * .8), core > .4 && rnd() < .6 ? '255,212,178' : '158,174,255', .016 + .03 * core);
+  }
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 170; i++) {
+    const t = rnd(), o = (Math.sin(t * 13) * .22 + g() * .12) * B.bw, x = B.x0 + B.dx * t + B.nx * o, y = B.y0 + B.dy * t + B.ny * o;
+    glow(c, x, y, B.bw * (.06 + rnd() * .2), '0,0,0', .4);
+  }
+  // 작게 그린 은하수를 한 번만 크게 늘리면서 흐리게 번지게 해 둔다 (그대로 늘리면 바둑판 무늬가 보임)
+  {
+    const big = mk(W + 80, H + 80), bc = big.getContext('2d');
+    bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
+    bc.filter = 'blur(' + Math.max(4, Math.round(W / 220)) + 'px)';
+    bc.drawImage(mw, 0, 0, W + 80, H + 80);
+    mw = big;
+  }
+  // 별
+  const N = Math.round(Math.min(1500, Math.max(600, W * H / 800))), Bp = band(W, H); stars = [];
+  for (let i = 0; i < N; i++) {
+    let x, y;
+    if (rnd() < .35) { const t = rnd(), o = g() * Bp.bw * .7; x = Bp.x0 + Bp.dx * t + Bp.nx * o; y = Bp.y0 + Bp.dy * t + Bp.ny * o; }
+    else { x = rnd() * W; y = rnd() ** 1.15 * H * .92; }
+    const r = .4 + rnd() ** 7 * 2.1;
+    stars.push({ x, y, r, a: .35 + rnd() * .65, tw: rnd() < .25 ? .6 : .18, sp: .6 + rnd() * 2.4, ph: rnd() * TAU, c: rnd() < .6 ? 0 : 1 + (rnd() * 3 | 0) });
+  }
+  stars.sort((p, q) => p.c - q.c);
+  spr = COL.map(col => { const k = mk(32, 32), q = k.getContext('2d'), gr = q.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, col); gr.addColorStop(.12, col); gr.addColorStop(.3, col + '44'); gr.addColorStop(1, col + '00');
+    q.fillStyle = gr; q.fillRect(0, 0, 32, 32); return k; });
+  // 언덕, 천문대 돔, 먼 불빛
+  hills = mk(W * D, H * D); c = hills.getContext('2d'); c.scale(D, D);
+  const ridge = (L, i) => {
+    c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 4; x += 4) c.lineTo(x, hy(L, x)); c.lineTo(W, H); c.closePath();
+    c.fillStyle = L.c; c.fill(); if (!i) { c.strokeStyle = 'rgba(130,150,220,.09)'; c.lineWidth = 1; c.stroke(); }
+  };
+  ridge(LAY[0], 0);
+  for (let i = 0; i < 9; i++) {
+    const x = W * (.05 + rnd() * .9), y = hy(LAY[0], x) + 3 + rnd() * H * .02;
+    if (y > hy(LAY[1], x) - 3) continue;
+    c.globalCompositeOperation = 'lighter'; glow(c, x, y, 5, '255,190,130', .35); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgba(255,214,160,.9)'; c.fillRect(x - .6, y - .6, 1.2, 1.2);
+  }
+  ridge(LAY[1], 1);
+  const sz = Math.max(6, Math.min(W, H) * .017);
+  [[.70, 1, 1], [.765, .78, 0]].forEach(([u, k, lit]) => {
+    const x = W * u, r = sz * k, y = Math.min(hy(LAY[1], x - r), hy(LAY[1], x), hy(LAY[1], x + r)) + 1;
+    c.fillStyle = LAY[1].c; c.fillRect(x - r, y - r * .8, r * 2, r * 2.5);
+    c.beginPath(); c.arc(x, y - r * .8, r, Math.PI, 0); c.fill();
+    c.strokeStyle = 'rgba(150,170,230,.16)'; c.lineWidth = .8; c.beginPath(); c.arc(x, y - r * .8, r, Math.PI, 0); c.stroke();
+    if (lit) {
+      c.save(); c.translate(x, y - r * .8); c.rotate(-.28);
+      const sg = c.createLinearGradient(0, -r, 0, 0); sg.addColorStop(0, '#ffd99a'); sg.addColorStop(1, '#e8903e');
+      c.fillStyle = sg; c.fillRect(-r * .11, -r * .97, r * .22, r * .97); c.restore();
+      c.globalCompositeOperation = 'lighter'; glow(c, x, y - r * 1.2, r * 2.6, '255,180,110', .16); c.globalCompositeOperation = 'source-over';
+      c.fillStyle = 'rgba(255,200,130,.75)'; c.fillRect(x + r * .45, y + r * .1, r * .2, r * .22);
+    }
+  });
+  ridge(LAY[2], 2);
+}
+function frame(now) {
+  const t = now / 1000, ox = RM ? 0 : Math.sin(t * .013) * 26, oy = RM ? 0 : Math.cos(t * .009) * 8;
+  cx.globalAlpha = 1; cx.drawImage(bg, 0, 0, W, H);
+  cx.globalAlpha = .95; cx.drawImage(mw, ox - 40, oy - 40, W + 80, H + 80);
+  let last = -1;
+  for (const s of stars) {
+    const a = RM ? s.a : s.a * (1 - s.tw * (.5 + .5 * Math.sin(t * s.sp + s.ph))), x = s.x + ox, y = s.y + oy;
+    cx.globalAlpha = a;
+    if (s.r > 1.15) cx.drawImage(spr[s.c], x - s.r * 3.5, y - s.r * 3.5, s.r * 7, s.r * 7);
+    else { if (s.c !== last) { cx.fillStyle = COL[s.c]; last = s.c; } cx.fillRect(x, y, s.r, s.r); }
+  }
+  cx.globalAlpha = 1; cx.drawImage(hills, 0, 0, W, H);
+  if (!RM) requestAnimationFrame(frame);
+}
+build(); RM ? frame(0) : requestAnimationFrame(frame);
+let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { build(); if (RM) frame(0); }, 120); closeAll(); });
+
+/* ───────── 미리보기 그림 ───────── */
+const PW = 240, PH = 260;
+function base(c, n) {
+  const gr = c.createRadialGradient(PW / 2, PH / 2, 0, PW / 2, PH / 2, PH * .75); gr.addColorStop(0, '#0b1030'); gr.addColorStop(1, '#03040b');
+  c.fillStyle = gr; c.fillRect(0, 0, PW, PH);
+  for (let i = 0; i < n; i++) { c.fillStyle = `rgba(230,236,255,${(.2 + rnd() * .6).toFixed(2)})`; const r = rnd() < .9 ? .8 : 1.5; c.fillRect(rnd() * PW, rnd() * PH, r, r); }
+}
+function planet(c) {
+  base(c, 70); const R = 52, ring = () => { for (let i = 0; i < 34; i++) { if (i > 15 && i < 19) continue; const rr = R * 1.32 + i * 1.6;
+    c.strokeStyle = `rgba(228,206,170,${(.12 + .3 * Math.abs(Math.sin(i * .7))).toFixed(2)})`; c.lineWidth = 1.7; c.beginPath(); c.ellipse(0, 0, rr, rr * .24, 0, 0, TAU); c.stroke(); } };
+  c.save(); c.translate(PW / 2, PH / 2); c.rotate(-.4); ring();
+  c.save(); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.clip();
+  for (let y = -R; y < R; y += 2.5) { const l = 52 + 13 * Math.sin(y * .19) + 6 * Math.sin(y * .57 + 1), h = 30 + 7 * Math.sin(y * .11);
+    c.fillStyle = `hsl(${h},${45 + 10 * Math.sin(y * .3)}%,${l}%)`; c.fillRect(-R, y, R * 2, 2.8); }
+  const sh = c.createRadialGradient(-R * .45, -R * .5, R * .1, -R * .2, -R * .2, R * 1.35); sh.addColorStop(0, 'rgba(255,245,225,.18)'); sh.addColorStop(.55, 'rgba(5,6,15,0)'); sh.addColorStop(1, 'rgba(4,5,12,.92)');
+  c.fillStyle = sh; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+  c.save(); c.beginPath(); c.rect(-PW, 0, PW * 2, PH); c.clip(); ring(); c.restore(); c.restore();
+}
+function nebula(c) {
+  base(c, 90); c.globalCompositeOperation = 'lighter';
+  const pal = ['225,60,95', '175,50,150', '120,60,205', '255,120,110'];
+  for (let i = 0; i < 240; i++) { const a = rnd() * TAU, d = Math.abs(g()) * 70, x = PW / 2 + Math.cos(a) * d * 1.1 + Math.sin(i) * 12, y = PH / 2 + Math.sin(a) * d * .85;
+    glow(c, x, y, 10 + rnd() * 42, pal[((d / 22 + rnd()) | 0) % 4], .05 + rnd() * .06); }
+  glow(c, PW / 2, PH / 2, 40, '255,170,190', .18);
+  c.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 40; i++) { const t = rnd(); glow(c, PW * (.2 + t * .6), PH * (.62 - t * .3) + g() * 10, 6 + rnd() * 16, '4,3,12', .35); }
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 9; i++) glow(c, PW * (.25 + rnd() * .5), PH * (.25 + rnd() * .5), 5, '220,230,255', .8);
+  c.globalCompositeOperation = 'source-over';
+}
+function cluster(c) {
+  base(c, 60); c.globalCompositeOperation = 'lighter'; glow(c, PW / 2, PH / 2, 80, '255,236,205', .3);
+  for (let i = 0; i < 1200; i++) { const a = rnd() * TAU, d = Math.pow(rnd(), 1.9) * 95, s = .5 + rnd() * .9;
+    c.fillStyle = ['rgba(255,255,255,', 'rgba(200,215,255,', 'rgba(255,220,170,'][i % 3] + (.35 + rnd() * .6).toFixed(2) + ')';
+    c.fillRect(PW / 2 + Math.cos(a) * d, PH / 2 + Math.sin(a) * d, s, s); }
+  for (let i = 0; i < 12; i++) { const x = PW / 2 + g() * 60, y = PH / 2 + g() * 60, L = 5 + rnd() * 9; glow(c, x, y, 6, '230,235,255', .7);
+    c.strokeStyle = 'rgba(220,228,255,.45)'; c.lineWidth = .6; c.beginPath(); c.moveTo(x - L, y); c.lineTo(x + L, y); c.moveTo(x, y - L); c.lineTo(x, y + L); c.stroke(); }
+  c.globalCompositeOperation = 'source-over';
+}
+function comet(c) {
+  base(c, 80); const hx = PW * .74, hy0 = PH * .27, a = Math.PI * .74, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, L = Math.hypot(PW, PH) * .85;
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 14; i++) { const aa = a - .07 + i * .004, ex = hx + Math.cos(aa) * L, ey = hy0 + Math.sin(aa) * L, lg = c.createLinearGradient(hx, hy0, ex, ey);
+    lg.addColorStop(0, 'rgba(120,190,255,.16)'); lg.addColorStop(1, 'rgba(120,190,255,0)'); c.strokeStyle = lg; c.lineWidth = 1.3; c.beginPath(); c.moveTo(hx, hy0); c.lineTo(ex, ey); c.stroke(); }
+  for (let i = 0; i < 2400; i++) { const t = rnd() ** .8 * L * .8, sp = 3 + t * .15, cu = t * t / L * .35;
+    c.fillStyle = `rgba(255,236,208,${(.3 * (1 - t / (L * .8))).toFixed(3)})`; c.fillRect(hx + dx * t + nx * (g() * sp + cu), hy0 + dy * t + ny * (g() * sp + cu), 1.1, 1.1); }
+  glow(c, hx, hy0, 22, '150,220,255', .5); glow(c, hx, hy0, 8, '255,255,255', .9);
+  c.globalCompositeOperation = 'source-over';
+}
+
+/* ───────── 메뉴 데이터 ───────── */
+const OBS = [['행성', '줄무늬 거인과 고리 행성, 위성까지 셀 수 있을 만큼 가까이', '고리 행성 · 저녁 남서쪽 하늘'],
+  ['성운', '겨울 하늘을 붉게 물들이는 별의 요람', '장미 성운 · 외뿔소자리'],
+  ['성단', '망원경 한 번에 담기는 수십만 개의 별', 'M13 · 헤르쿨레스자리'],
+  ['혜성', '하늘 절반을 가로지르는 꼬리', '긴 꼬리 혜성 · 새벽 동쪽']];
+const NIGHTS = [['12월 13일', '쌍둥이자리 유성우', '맑음', .14, 1], ['12월 21일', '동지', '가장 긴 밤', .55, 1],
+  ['1월 3일', '사분의자리 유성우', '구름 조금', .97, 0], ['1월 18일', '그믐', '은하수 찍기 좋은 밤', .03, 0]];
+const PLACES = [['보현산', '경북 영천', '1,124m'], ['소백산', '충북 단양', '1,394m'], ['화천 조경철 천문대', '강원 화천', '1,010m'], ['제주 별빛누리공원', '제주시', '해발 150m']];
+const moon = (f, wax) => { const r = 8, rx = (r * Math.abs(1 - 2 * f)).toFixed(2), sw = f > .5 ? 1 : 0;
+  return `<svg class="mo" viewBox="-10 -10 20 20" aria-hidden="true"><circle r="${r}" fill="#262c48"/><path d="M0 -${r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${sw} 0 -${r}Z" fill="#efe8cf"${wax ? '' : ' transform="scale(-1 1)"'}/></svg>`; };
+const mtn = (k, id) => { const p = [[14, 12, 30], [10, 20, 34], [16, 8, 24], [20, 26, 38]][k];
+  return `<span class="th" aria-hidden="true"><svg width="48" height="34" viewBox="0 0 48 34"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a38"/><stop offset="1" stop-color="#2c3566"/></linearGradient></defs>
+  <rect width="48" height="34" fill="url(#${id})"/><circle cx="${9 + k * 8}" cy="7" r=".9" fill="#fff"/><circle cx="${38 - k * 5}" cy="5" r=".6" fill="#cfd8ff"/>
+  <path d="M0 34V${p[0] + 8}L${p[1]} ${p[0]}L${p[1] + 9} ${p[0] + 6}L${p[2]} ${p[0] - 3}L48 ${p[0] + 9}V34Z" fill="#1b2244"/><path d="M0 34V28L13 23L25 27L37 21L48 26V34Z" fill="#090c1a"/></svg></span>`; };
+const itO = (o, k) => `<button class="it${k ? '' : ' on'}" data-k="${k}"><span class="tx"><b>${o[0]}</b><small>${o[1]}</small></span></button>`;
+const itN = n => `<button class="it" data-t="${n[1]}">${moon(n[3], n[4])}<span class="tx"><b>${n[1]}</b><small>${n[0]} · ${n[2]}</small></span></button>`;
+const itP = (p, k, pre) => `<button class="it" data-t="${p[0]}">${mtn(k, pre + k)}<span class="tx"><b>${p[0]}</b><small>${p[1]}</small></span><span class="alt">${p[2]}</span></button>`;
+$('#glass').innerHTML = `<div class="pane p0" style="--dx:-24px"><div>${OBS.map(itO).join('')}</div><div class="pv"><canvas id="prev" aria-hidden="true"></canvas><span id="pvcap">${OBS[0][2]}</span></div></div>
+  <div class="pane p1"><p class="ph">다가오는 밤</p>${NIGHTS.map(itN).join('')}</div>
+  <div class="pane p2"><p class="ph">관측소 네 곳</p>${PLACES.map((p, k) => itP(p, k, 'dm')).join('')}</div>`;
+$('#mob').innerHTML = `<p class="ph">관측</p>${OBS.map((o, k) => itO(o, 9).replace('data-k="9"', `data-t="${o[0]}"`)).join('')}
+  <p class="ph">다가오는 밤</p>${NIGHTS.map(itN).join('')}<p class="ph">관측소</p>${PLACES.map((p, k) => itP(p, k, 'mm')).join('')}
+  <p class="ph">기록</p><button class="it" data-t="일지"><span class="tx"><b>일지</b><small>관측한 밤을 차곡차곡 모아 두는 곳</small></span></button>`;
+
+/* ───────── 미리보기 전환 ───────── */
+const pc = $('#prev'), px = pc.getContext('2d'), cap = $('#pvcap');
+pc.width = PW * D; pc.height = PH * D; px.scale(D, D);
+const imgs = [planet, nebula, cluster, comet].map(f => { const k = mk(PW * D, PH * D), q = k.getContext('2d'); q.scale(D, D); f(q); return k; });
+let pi = 0, pp = 0, pt = 0, pRun = false;
+function drawPrev(now) {
+  const k = RM ? 1 : Math.min(1, (now - pt) / 420), e = 1 - (1 - k) ** 3;
+  px.globalAlpha = 1; px.clearRect(0, 0, PW, PH);
+  if (k < 1) { px.globalAlpha = 1 - e; px.drawImage(imgs[pp], 0, 0, PW, PH); }
+  px.globalAlpha = k < 1 ? e : 1; px.drawImage(imgs[pi], 0, 0, PW, PH);
+  if (k < 1) requestAnimationFrame(drawPrev); else pRun = false;
+}
+function setPrev(k) {
+  $$('.p0 .it').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  if (k === pi) return; pp = pi; pi = k; pt = performance.now(); cap.style.opacity = 0;
+  setTimeout(() => { cap.textContent = OBS[k][2]; cap.style.opacity = 1; }, RM ? 0 : 160);
+  if (!pRun) { pRun = true; requestAnimationFrame(drawPrev); }
+}
+drawPrev(performance.now() + 1e4);
+$$('.p0 .it').forEach(b => { const k = +b.dataset.k; b.addEventListener('mouseenter', () => setPrev(k)); b.addEventListener('focus', () => setPrev(k)); });
+
+/* ───────── 드롭다운 ───────── */
+const dd = $('#dd'), glass = $('#glass'), panes = $$('.pane'), trig = $$('.trg'), menu = $('#menu');
+let cur = -1, tClose, openedAt = 0;
+const items = () => cur < 0 ? [] : $$('.it', panes[cur]);
+function place(i, snap) {
+  const p = panes[i], b = trig[i].getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  const x = Math.max(12, Math.min(innerWidth - w - 12, b.left + b.width / 2 - w / 2));
+  if (snap) dd.classList.add('snap');
+  dd.style.transform = `translateX(${x}px)`; glass.style.width = w + 'px'; glass.style.height = h + 'px';
+  if (snap) { dd.offsetWidth; dd.classList.remove('snap'); }
+}
+function open(i) {
+  clearTimeout(tClose); if (i === cur) return;
+  const was = cur; cur = i; openedAt = performance.now();
+  if (was < 0) dd.classList.add('snap');
+  panes.forEach((p, k) => { p.classList.toggle('on', k === i); if (k !== i) p.style.setProperty('--dx', k < i ? '-24px' : '24px'); });
+  if (was < 0) { dd.offsetWidth; dd.classList.remove('snap'); }
+  place(i, was < 0); dd.classList.add('open');
+  trig.forEach((t, k) => t.dataset.p && t.setAttribute('aria-expanded', k === i ? 'true' : 'false'));
+}
+function close() {
+  clearTimeout(tClose); if (cur < 0) return; cur = -1; dd.classList.remove('open');
+  trig.forEach(t => t.dataset.p && t.setAttribute('aria-expanded', 'false'));
+}
+const later = () => { clearTimeout(tClose); tClose = setTimeout(close, 220); };
+menu.addEventListener('mouseleave', later); dd.addEventListener('mouseleave', later); dd.addEventListener('mouseenter', () => clearTimeout(tClose));
+trig.forEach((b, i) => {
+  const has = b.dataset.p != null;
+  b.addEventListener('mouseenter', () => { clearTimeout(tClose); has ? open(+b.dataset.p) : later(); });
+  b.addEventListener('click', () => {
+    if (!has) { close(); return toast('관측 일지는 곧 공개돼요'); }
+    const p = +b.dataset.p; (cur === p && performance.now() - openedAt > 450) ? close() : open(p);
+  });
+  b.addEventListener('keydown', e => {
+    const k = e.key;
+    if (has && (k === 'Enter' || k === ' ' || k === 'ArrowDown')) { e.preventDefault(); open(+b.dataset.p); items()[0].focus(); }
+    else if (k === 'ArrowRight' || k === 'ArrowLeft') {
+      e.preventDefault(); const n = trig[(i + (k === 'ArrowRight' ? 1 : trig.length - 1)) % trig.length]; n.focus();
+      if (cur >= 0) n.dataset.p != null ? open(+n.dataset.p) : close();
+    } else if (k === 'Escape') close();
+  });
+});
+dd.addEventListener('keydown', e => {
+  const L = items(), i = L.indexOf(document.activeElement), k = e.key;
+  if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); L[i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus(); }
+  else if (k === 'Home' || k === 'End') { e.preventDefault(); L[k === 'Home' ? 0 : L.length - 1].focus(); }
+  else if (k === 'Escape') { const t = trig[cur]; close(); t.focus(); }
+  else if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); open((cur + (k === 'ArrowRight' ? 1 : 2)) % 3); items()[0].focus(); }
+});
+dd.addEventListener('focusout', e => { if (e.relatedTarget && !dd.contains(e.relatedTarget) && !trig.includes(e.relatedTarget)) close(); });
+$$('.it[data-t]', dd).forEach(b => b.addEventListener('click', () => { close(); toast(`${b.dataset.t} 안내를 준비하고 있어요`); }));
+$$('.p0 .it').forEach(b => b.addEventListener('click', () => { close(); toast(`${OBS[+b.dataset.k][0]} 관측 프로그램을 골랐어요`); }));
+
+/* ───────── 좁은 화면 메뉴 ───────── */
+const mob = $('#mob'), burger = $('#burger');
+function setMob(on) { mob.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); burger.setAttribute('aria-label', on ? '메뉴 닫기' : '메뉴 열기'); burger.textContent = on ? '✕' : '☰'; }
+burger.addEventListener('click', () => { const on = !mob.classList.contains('open'); setMob(on); if (on) $('.it', mob).focus({ preventScroll: true }); });
+mob.addEventListener('keydown', e => {
+  const L = $$('.it', mob), i = L.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length]; n.focus(); }
+  else if (e.key === 'Escape') { setMob(false); burger.focus(); }
+});
+$$('.it', mob).forEach(b => b.addEventListener('click', () => { setMob(false); toast(`${b.dataset.t} 안내를 준비하고 있어요`); }));
+
+function closeAll() { close(); setMob(false); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('header,#dd,#mob')) closeAll(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mob.classList.contains('open')) { setMob(false); burger.focus(); } });
+
+/* ───────── 토스트 ───────── */
+const tEl = $('#toast'); let tT;
+function toast(m) { tEl.textContent = m; tEl.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => tEl.classList.remove('show'), 2200); }
+$('#cta').addEventListener('click', () => { closeAll(); toast('예약 문의를 남겼어요'); });
+</script>
+</body>
+</html>

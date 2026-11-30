@@ -1,0 +1,210 @@
+<!doctype html>
+<!-- meta: {"name":"채소 가게 Footer","cat":"화면","desc":"아주 큰 둥근 글자 위에 손그림 채소들이 걸터앉아 있고, 마우스를 올리면 통통 튀는 가게 푸터","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>채소 가게 푸터</title>
+<style>
+  :root{--bg:#2f4f3c;--cream:#f4ecd3;--cream2:#e3d9bb;--ink:#1d3527;--pink:#f3a5c0;--ease:cubic-bezier(.65,0,.25,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:var(--bg);color:var(--cream);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    display:flex;flex-direction:column;justify-content:flex-end;min-height:100vh;overflow-x:hidden}
+  a,button,input{font:inherit;color:inherit}
+  a{text-decoration:none}
+  :focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:6px}
+
+  footer{padding:clamp(18px,4vw,48px) clamp(16px,4vw,56px) clamp(14px,2.4vw,26px)}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:clamp(16px,3vw,40px);align-items:start}
+  .cols h3{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--pink);margin-bottom:10px}
+  .cols ul{list-style:none;display:grid;gap:6px;font-size:clamp(14px,1.4vw,16px);font-weight:500}
+  .cols a{display:inline-block;padding:1px 0;background:linear-gradient(var(--cream),var(--cream)) 0 100%/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
+  .cols a:hover{background-size:100% 1.5px}
+  .cols li.t{color:var(--cream2);font-weight:400}
+  .news{grid-column:span 2;min-width:0}
+  @media (max-width:560px){.news{grid-column:1/-1}}
+  .news p{font-size:clamp(17px,2vw,22px);font-weight:700;letter-spacing:-.02em;margin-bottom:12px}
+  .news form{display:flex;gap:8px;max-width:380px}
+  .news input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1.5px solid rgba(244,236,211,.5);padding:8px 2px;font-size:15px;outline:none;transition:border-color .2s}
+  .news input::placeholder{color:rgba(244,236,211,.55)}
+  .news input:focus{border-color:var(--cream)}
+  .news input:focus-visible{outline:none}
+  .btn{border:0;cursor:pointer;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px;
+    transition:transform .2s var(--ease),filter .2s}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}
+  .btn:active{transform:translateY(1px) scale(.97)}
+  .sub{background:var(--cream);color:var(--ink)}
+
+  /* 큰 글자 + 채소 */
+  .mark{position:relative;margin-top:clamp(40px,9vw,120px)}
+  .mark>svg.word{display:block;width:100%;height:auto;overflow:visible}
+  .veg{position:absolute;transform-origin:50% 100%;--r:0deg;
+    animation:sway 3.4s ease-in-out var(--d,0s) infinite alternate;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .veg .b{transform-origin:50% 100%}
+  .veg svg{display:block;width:100%;height:auto;overflow:visible}
+  .veg.hop .b{animation:hop .75s cubic-bezier(.3,.7,.4,1)}
+  @keyframes sway{from{transform:rotate(calc(var(--r) - 3deg))}to{transform:rotate(calc(var(--r) + 3deg))}}
+  @keyframes hop{
+    0%{transform:none}
+    14%{transform:scale(1.14,.84)}
+    42%{transform:translateY(-42%) scale(.9,1.12) rotate(-9deg)}
+    66%{transform:translateY(0) scale(1.12,.88) rotate(4deg)}
+    82%{transform:scale(.96,1.05) rotate(-1deg)}
+    100%{transform:none}}
+  .badge{position:absolute;left:58%;bottom:16%;width:12.5%;min-width:64px;transform:rotate(-8deg)}
+  .badge svg{display:block;width:100%;height:auto}
+  .ring{transform-origin:60px 60px;animation:spin 18s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .bottom{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;
+    margin-top:clamp(14px,2.4vw,26px);padding-top:clamp(12px,1.8vw,18px);border-top:1px solid rgba(244,236,211,.18);font-size:14px}
+  .bottom .copy{color:var(--cream2)}
+  .bottom nav{display:flex;gap:18px}
+  .bottom nav a:hover{text-decoration:underline;text-underline-offset:3px}
+  .pill{background:var(--pink);color:var(--ink);padding:11px 22px}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    background:var(--cream);color:var(--ink);font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;
+    box-shadow:0 10px 26px rgba(0,0,0,.25);transition:opacity .25s,transform .35s var(--ease)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  @media (prefers-reduced-motion:reduce){
+    .veg,.ring{animation:none!important}.veg.hop .b{animation:none}
+    *{transition:none!important}}
+</style>
+</head>
+<body>
+<footer>
+  <div class="cols">
+    <div><h3>가게</h3><ul><li><a href="#">채소 상자</a></li><li><a href="#">과일 그릇</a></li><li><a href="#">식료품</a></li></ul></div>
+    <div><h3>인사</h3><ul><li><a href="#">이메일</a></li><li><a href="#">인스타그램</a></li><li><a href="#">전화하기</a></li></ul></div>
+    <div><h3>찾아오기</h3><ul><li class="t">서울 마포구 텃밭로 42</li><li class="t">월–토 8시–7시</li><li class="t">일 9시–2시</li></ul></div>
+    <div class="news">
+      <h3>소식지</h3>
+      <p>금요일 수확 소식 받기</p>
+      <form id="form" novalidate>
+        <label class="sr" for="mail">이메일 주소</label>
+        <input id="mail" type="email" placeholder="이메일 주소" autocomplete="off">
+        <button class="btn sub" type="submit">구독</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="mark" id="mark">
+    <svg class="word" viewBox="0 0 1000 290" role="img" aria-label="텃밭상회">
+      <text x="500" y="262" text-anchor="middle" textLength="968" lengthAdjust="spacingAndGlyphs"
+        font-family='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif' font-size="282" font-weight="900"
+        fill="#f4ecd3" stroke="#f4ecd3" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke">텃밭상회</text>
+    </svg>
+
+    <!-- 무 -->
+    <div class="veg" style="left:7%;bottom:79%;width:7.5%;--r:-6deg;--d:-.4s" aria-hidden="true"><div class="b">
+      <svg viewBox="0 0 80 120" fill="none" stroke="#1d3527" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40 48C30 30 16 30 12 12c15 1 26 14 28 34" fill="#c9dfa6"/>
+        <path d="M41 47c3-19 11-29 26-33-2 16-14 25-26 33" fill="#c9dfa6"/>
+        <path d="M40 48c-3-15-1-30 2-42 7 13 5 29-1 42" fill="#b4d18b"/>
+        <path d="M24 26l6 6M58 24l-6 6" opacity=".6"/>
+        <path d="M40 46c18 0 26 16 20 34-4 12-14 20-20 36-6-16-16-24-20-36-6-18 2-34 20-34z" fill="#f6dbe0"/>
+        <path d="M41 47c17 1 24 17 18 33" opacity=".35" transform="translate(1.5 1)"/>
+        <path d="M28 68q4 3 8 1M46 82q4 2 7-1M36 96q3 2 5 0" opacity=".7"/>
+      </svg></div></div>
+
+    <!-- 토마토 두 알 -->
+    <div class="veg" style="left:29%;bottom:80%;width:11.5%;--r:3deg;--d:-1.2s" aria-hidden="true"><div class="b">
+      <svg viewBox="0 0 130 110" fill="none" stroke="#1d3527" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 16C40 4 84 6 122 18"/><path d="M10 18C42 7 82 9 120 21" opacity=".35"/>
+        <path d="M46 11l2 24M88 12l-2 30"/>
+        <path d="M104 15c4-8 12-8 14-4-4 4-9 5-14 4z" fill="#c9dfa6"/>
+        <circle cx="48" cy="64" r="28" fill="#f28b74"/>
+        <circle cx="88" cy="72" r="24" fill="#f49a82"/>
+        <path d="M37 41c-2 13-2 22 2 29M101 58c4 10 3 18-2 24" opacity=".3"/>
+        <path d="M36 37l12 5 12-5-5 8 8 5-13-1-10 5 2-8z" fill="#c9dfa6"/>
+        <path d="M76 46l10 4 11-4-4 7 7 5-12-1-9 4 2-7z" fill="#c9dfa6"/>
+        <path d="M32 56q4-8 11-10M76 66q3-6 8-8" stroke="#f4ecd3" stroke-width="3"/>
+      </svg></div></div>
+
+    <!-- 완두콩 꼬투리 -->
+    <div class="veg" style="left:52%;bottom:85%;width:12%;--r:-4deg;--d:-2s" aria-hidden="true"><div class="b">
+      <svg viewBox="0 0 140 62" fill="none" stroke="#1d3527" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 36C30 8 100 4 134 20c-24 26-94 34-128 16z" fill="#bcd88f"/>
+        <circle cx="36" cy="29" r="9" fill="#dcedb9"/><circle cx="58" cy="25" r="9.5" fill="#dcedb9"/>
+        <circle cx="81" cy="23" r="9.5" fill="#dcedb9"/><circle cx="103" cy="22" r="8.5" fill="#dcedb9"/>
+        <path d="M10 37c30 12 84 8 122-15" opacity=".5"/>
+        <path d="M134 20c7-6 4-15-3-14" /><path d="M33 26q2-2 5-2M55 22q2-2 5-2" stroke="#fff" opacity=".8"/>
+      </svg></div></div>
+
+    <!-- 당근 -->
+    <div class="veg" style="left:80%;bottom:78%;width:6.2%;--r:14deg;--d:-.8s" aria-hidden="true"><div class="b">
+      <svg viewBox="0 0 70 140" fill="none" stroke="#1d3527" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M34 40C26 24 16 16 18 2c11 7 17 21 17 38" fill="#c9dfa6"/>
+        <path d="M36 40c0-16 6-28 18-34 0 14-7 25-17 34" fill="#b4d18b"/>
+        <path d="M35 40c-1-10 1-20 6-28" opacity=".5"/>
+        <path d="M20 40c10-4 24-4 32 2-4 34-10 66-16 94-6-28-12-60-16-96z" fill="#f3ad72"/>
+        <path d="M24 58h9M38 72h9M27 88h7M37 104h6M31 118h4"/>
+        <path d="M22 42c2 30 8 58 13 86" opacity=".3" transform="translate(2 0)"/>
+      </svg></div></div>
+
+    <!-- 장바구니 종이봉투 -->
+    <div class="veg" style="left:88.5%;bottom:1%;width:10.5%;--r:-3deg;--d:-1.6s" aria-hidden="true"><div class="b">
+      <svg viewBox="0 0 110 132" fill="none" stroke="#1d3527" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M30 46C20 22 28 10 36 2c7 14 6 30 4 44" fill="#b4d18b"/>
+        <path d="M44 46c2-20 14-32 28-36-2 16-10 28-20 36" fill="#c9dfa6"/>
+        <path d="M60 46c8-14 22-18 34-16-6 10-16 16-28 18" fill="#b4d18b"/>
+        <path d="M20 46c-8-10-8-22-2-30 8 8 10 18 8 30" fill="#c9dfa6"/>
+        <path d="M14 44l82-2 4 84-90 2z" fill="#e9d8b0"/>
+        <path d="M14 44l8 7 8-7 8 7 8-7 8 7 8-7 8 7 8-7 8 7 8-7 4 3" fill="#ddc897"/>
+        <path d="M16 50l-3 76" opacity=".35" transform="translate(4 0)"/>
+        <circle cx="55" cy="88" r="15" fill="#f4ecd3"/>
+        <path d="M49 92c2-8 8-12 13-12-1 7-6 11-13 12zM49 92l-3 4"/>
+      </svg></div></div>
+
+    <!-- 신선 클럽 배지 -->
+    <div class="badge" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <defs><path id="c" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
+        <circle cx="60" cy="60" r="57" fill="#f3a5c0" stroke="#1d3527" stroke-width="2.2"/>
+        <circle cx="60" cy="60" r="33" fill="none" stroke="#1d3527" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round"/>
+        <g class="ring"><text font-size="13" font-weight="800" fill="#1d3527" letter-spacing="1"
+          font-family='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif'>
+          <textPath href="#c" textLength="272" lengthAdjust="spacing">· 매주 금요일 · 매주 금요일</textPath></text></g>
+        <text x="60" y="56" text-anchor="middle" font-size="17" font-weight="900" fill="#1d3527" font-family='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif'>신선</text>
+        <text x="60" y="76" text-anchor="middle" font-size="17" font-weight="900" fill="#1d3527" font-family='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif'>클럽</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <span class="copy">© 2026 텃밭상회</span>
+    <button class="btn pill" type="button" id="box">채소 상자 만들기</button>
+    <nav aria-label="약관"><a href="#">개인정보</a><a href="#">이용약관</a></nav>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+  const toast = document.getElementById('toast');
+  let tt;
+  const say = t => { toast.textContent = t; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2200); };
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const m = document.getElementById('mail');
+    if (!/^\S+@\S+\.\S+$/.test(m.value.trim())) { say('이메일 주소를 확인해 주세요'); m.focus(); return; }
+    m.value = ''; say('구독했어요');
+  });
+  document.getElementById('box').addEventListener('click', () => say('채소 상자를 꾸리러 가요'));
+  document.querySelectorAll('a[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+  // 채소 통통
+  document.querySelectorAll('.veg').forEach(v => {
+    const hop = () => { if (!v.classList.contains('hop')) v.classList.add('hop'); };
+    v.addEventListener('pointerenter', hop);
+    v.addEventListener('pointerdown', hop);
+    v.querySelector('.b').addEventListener('animationend', () => v.classList.remove('hop'));
+  });
+</script>
+</body>
+</html>
