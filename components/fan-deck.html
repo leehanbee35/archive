@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- meta: {"name":"그림 카드 부채 Gallery","cat":"갤러리","desc":"여섯 장의 그림 카드가 손에 쥔 패처럼 부채꼴로 펼쳐지고, 한 장을 누르면 위로 올라와 나머지가 다시 펼쳐져요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>그림 카드 부채</title>
+<style>
+  :root{--ink:#f3f1ec;--mute:rgba(243,241,236,.5);--yel:#f4d03f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{min-height:100vh;overflow:hidden;background:#000;color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 50% 70%,rgba(255,255,255,.06),transparent 70%)}
+  .stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+  .stage.drag{cursor:grabbing}
+  .head{position:fixed;left:18px;top:16px;z-index:50;pointer-events:none}
+  .head b{display:block;font-size:13px;font-weight:700;letter-spacing:-.01em}
+  .head span{display:block;font-size:11.5px;color:var(--mute);margin-top:3px}
+  .card{position:absolute;left:0;top:0;border:0;padding:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:14px;
+    transition:transform .65s cubic-bezier(.3,1.25,.45,1),box-shadow .4s;will-change:transform;transform-origin:50% 50%}
+  .stage.drag .card{transition:transform .12s linear}
+  .face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12)}
+  .face svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(125deg,rgba(255,255,255,.22),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.07))}
+  .tag{position:absolute;left:8%;right:8%;bottom:7%;height:clamp(18px,13%,28px);background:var(--yel);color:#171308;border-radius:3px;
+    display:flex;align-items:center;justify-content:space-between;padding:0 7px;font-size:clamp(9.5px,1.1vw,11.5px);font-weight:700;letter-spacing:-.01em;
+    box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .tag em{font-style:normal;font-weight:600;opacity:.6;font-variant-numeric:tabular-nums}
+  .card:focus-visible{outline:2px solid var(--yel);outline-offset:4px}
+  .card.sel .face{box-shadow:0 30px 70px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.2),0 0 60px rgba(244,208,63,.12)}
+  .cap{position:fixed;left:50%;transform:translateX(-50%);z-index:50;text-align:center;pointer-events:none;transition:opacity .3s}
+  .cap b{display:block;font-size:14px;font-weight:700}
+  .cap span{display:block;font-size:12px;color:var(--mute);margin-top:3px;white-space:nowrap}
+  .pager{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;z-index:50}
+  .pager button{width:22px;height:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+  .pager button i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.28);transition:transform .3s,background .3s}
+  .pager button[aria-current="true"] i{background:var(--yel);transform:scale(1.35)}
+  .pager button:focus-visible{outline:2px solid var(--yel)}
+  @media (max-width:520px){.head span{display:none}}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="head"><b>작은 화첩</b><span>카드에 올려 보고, 눌러서 꺼내고, 끌어서 부채를 돌려 보세요</span></div>
+<div class="stage" id="stage" aria-label="그림 카드 여섯 장" role="group"></div>
+<div class="cap" id="cap" aria-live="polite"><b></b><span></span></div>
+<div class="pager" id="pager" role="tablist" aria-label="카드 고르기"></div>
+<script>
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const arts=[
+    {n:'새벽 항구',d:'물안개 사이로 배가 깨어나요',svg:`<defs><linearGradient id="a0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2b5e"/><stop offset=".55" stop-color="#e07a6b"/><stop offset="1" stop-color="#f6c28b"/></linearGradient><radialGradient id="b0" cx=".5" cy=".55" r=".3"><stop offset="0" stop-color="#fff3d6"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></radialGradient></defs><rect width="100" height="145" fill="url(#a0)"/><circle cx="50" cy="80" r="40" fill="url(#b0)"/><circle cx="50" cy="80" r="11" fill="#ffe7b8"/><path d="M0 92h100v53H0z" fill="#27305e"/><path d="M0 92c14 4 28 4 42 0s30-4 58 2v6H0z" fill="#3e4a86" opacity=".8"/><g stroke="#f6c28b" stroke-width=".8" opacity=".55"><path d="M38 100h24M32 108h36M42 116h16"/></g><path d="M18 92l6-14h2v14M70 92V70l10 22" fill="#141a3c"/>`},
+    {n:'여름 정원',d:'잎사귀 그림자가 겹겹이 쌓여요',svg:`<defs><linearGradient id="a1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d3b2e"/><stop offset="1" stop-color="#7dbb5a"/></linearGradient></defs><rect width="100" height="145" fill="url(#a1)"/><g opacity=".9"><ellipse cx="22" cy="40" rx="30" ry="12" transform="rotate(-35 22 40)" fill="#1f6b45"/><ellipse cx="78" cy="58" rx="34" ry="13" transform="rotate(30 78 58)" fill="#2f8a4e"/><ellipse cx="40" cy="92" rx="36" ry="14" transform="rotate(-18 40 92)" fill="#4aa55a"/><ellipse cx="70" cy="118" rx="30" ry="12" transform="rotate(40 70 118)" fill="#18563a"/></g><circle cx="66" cy="30" r="9" fill="#f7e27a"/><circle cx="30" cy="70" r="5" fill="#ff8a6b"/><circle cx="58" cy="86" r="3.5" fill="#ffd1e0"/><path d="M22 40L48 22M78 58L50 72M40 92L72 80" stroke="#d8f5b0" stroke-width=".6" opacity=".5"/>`},
+    {n:'모래 언덕',d:'바람이 지나간 결이 남았어요',svg:`<defs><linearGradient id="a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b45c"/><stop offset=".5" stop-color="#e3743f"/><stop offset="1" stop-color="#7a2f2a"/></linearGradient></defs><rect width="100" height="145" fill="url(#a2)"/><circle cx="70" cy="36" r="14" fill="#fff0c4" opacity=".9"/><path d="M0 78c25-14 45-14 100 6v61H0z" fill="#c85a35"/><path d="M0 96c30-16 60 4 100-8v57H0z" fill="#a8432e"/><path d="M0 116c35 8 60-14 100-4v33H0z" fill="#6e2a25"/><g fill="none" stroke="#ffd6a0" stroke-width=".7" opacity=".45"><path d="M10 88c20-8 40-8 60 0M20 106c25-8 45 2 70-4M8 126c25 4 45-6 70-4"/></g>`},
+    {n:'깊은 숲',d:'나무 사이로 빛줄기가 떨어져요',svg:`<defs><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d26"/><stop offset="1" stop-color="#1e4a3e"/></linearGradient><linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f7c2" stop-opacity=".55"/><stop offset="1" stop-color="#d9f7c2" stop-opacity="0"/></linearGradient></defs><rect width="100" height="145" fill="url(#a3)"/><path d="M30 0h10L70 145H44zM62 0h6l14 145H70z" fill="url(#r3)"/><g fill="#08151b"><path d="M8 145V20h7v125zM80 145V10h9v135zM48 145V40h4v105z"/></g><g fill="#2c6b52"><path d="M11 30l-14 24h28zM84 20l-16 28h32zM50 50l-10 18h20z"/></g><g fill="#c8f0a8"><circle cx="38" cy="60" r="1"/><circle cx="58" cy="90" r="1.3"/><circle cx="26" cy="110" r=".9"/><circle cx="70" cy="70" r="1"/></g>`},
+    {n:'보라 노을',d:'구름이 천천히 물들어 가요',svg:`<defs><linearGradient id="a4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1250"/><stop offset=".5" stop-color="#9b3f8f"/><stop offset="1" stop-color="#ff9f80"/></linearGradient><radialGradient id="g4" cx=".7" cy=".3" r=".5"><stop offset="0" stop-color="#ffd0f0" stop-opacity=".6"/><stop offset="1" stop-color="#ffd0f0" stop-opacity="0"/></radialGradient></defs><rect width="100" height="145" fill="url(#a4)"/><rect width="100" height="145" fill="url(#g4)"/><g fill="#ffc2d4" opacity=".55"><ellipse cx="30" cy="50" rx="34" ry="7"/><ellipse cx="72" cy="66" rx="30" ry="6"/><ellipse cx="40" cy="84" rx="40" ry="8"/></g><g fill="#5a2470" opacity=".7"><ellipse cx="60" cy="54" rx="26" ry="4"/><ellipse cx="22" cy="74" rx="22" ry="4"/></g><path d="M0 118c20-6 30 2 50-4s35-2 50 2v29H0z" fill="#2a1250"/><circle cx="74" cy="104" r="7" fill="#ffe0b0"/>`},
+    {n:'겨울 호수',d:'얼음 아래 물이 조용히 흘러요',svg:`<defs><linearGradient id="a5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8ecf7"/><stop offset=".5" stop-color="#7fb3d6"/><stop offset="1" stop-color="#244d7a"/></linearGradient></defs><rect width="100" height="145" fill="url(#a5)"/><path d="M0 60l25-24 18 16 20-26 37 34z" fill="#f4fbff" opacity=".9"/><path d="M0 60h100v85H0z" fill="#3a6f9c"/><g fill="none" stroke="#e8f6ff" stroke-width=".8" opacity=".7"><path d="M10 80l30 10 20-6 30 14M20 104l24-8 26 12M6 124l40 6 30-12"/></g><g fill="#fff"><circle cx="20" cy="20" r="1.2"/><circle cx="64" cy="14" r="1"/><circle cx="84" cy="30" r="1.4"/><circle cx="40" cy="28" r=".8"/></g>`}
+  ];
+  const N=arts.length;
+  const stage=document.getElementById('stage'),pager=document.getElementById('pager'),cap=document.getElementById('cap');
+  let sel=2,hover=-1,offset=0;
+  const cards=arts.map((a,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='card';b.setAttribute('aria-label',a.n+' 카드 꺼내기');
+    b.innerHTML=`<span class="face"><svg viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${a.svg}</svg><span class="tag">${a.n}<em>${String(i+1).padStart(2,'0')}</em></span></span>`;
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!dragging){hover=i;place()}});
+    b.addEventListener('pointerleave',()=>{if(hover===i){hover=-1;place()}});
+    b.addEventListener('focus',()=>{hover=i;place()});
+    b.addEventListener('blur',()=>{if(hover===i){hover=-1;place()}});
+    b.addEventListener('click',()=>{if(moved)return;pick(i===sel?-1:i)});
+    stage.appendChild(b);
+    const p=document.createElement('button');p.type='button';p.setAttribute('role','tab');p.setAttribute('aria-label',a.n);p.innerHTML='<i></i>';
+    p.addEventListener('click',()=>pick(i));pager.appendChild(p);
+    return b;
+  });
+  const dots=[...pager.children];
+
+  let W,H,cw,ch,R,pivotY,topY;
+  function measure(){
+    W=innerWidth;H=innerHeight;
+    topY=Math.max(48,H*.08);
+    ch=Math.max(70,Math.min((H-topY-92)/2.35,W*.27*1.45,270));cw=ch/1.45;
+    cards.forEach(c=>{c.style.width=cw+'px';c.style.height=ch+'px'});
+    R=ch*1.55;
+    const fanTop=topY+ch*1.12+ch*.14+38;
+    pivotY=fanTop+R+ch*.5;
+    cap.style.top=(topY+ch*1.12+8)+'px';
+  }
+  function place(){
+    const rest=[];for(let i=0;i<N;i++)if(i!==sel)rest.push(i);
+    const n=rest.length,spread=Math.min(14,64/(n-1||1))*(Math.PI/180);
+    const sh=sel<0?0:1;
+    rest.forEach((i,j)=>{
+      const a=(j-(n-1)/2)*spread+offset;
+      const lift=(i===hover?ch*.2:0);
+      const rr=R+lift;
+      const py=pivotY-(sel<0?ch*.8:0);
+      const x=W/2+Math.sin(a)*rr-cw/2,y=py-Math.cos(a)*rr-ch/2;
+      const sc=i===hover?1.06:1;
+      cards[i].style.transform=`translate(${x}px,${y}px) rotate(${a}rad) scale(${sc})`;
+      cards[i].style.zIndex=10+j+(i===hover?20:0);
+      cards[i].classList.remove('sel');cards[i].setAttribute('aria-pressed','false');
+    });
+    if(sel>=0){
+      const c=cards[sel],sc=1.12;
+      c.style.transform=`translate(${W/2-cw/2}px,${topY+ch*(sc-1)/2}px) rotate(0rad) scale(${sc})`;
+      c.style.zIndex=40;c.classList.add('sel');c.setAttribute('aria-pressed','true');
+    }
+    dots.forEach((d,i)=>{d.setAttribute('aria-current',i===sel?'true':'false');d.setAttribute('aria-selected',i===sel)});
+    cap.style.opacity=sel<0?0:1;
+    if(sel>=0){cap.querySelector('b').textContent=arts[sel].n;cap.querySelector('span').textContent=arts[sel].d}
+  }
+  function pick(i){sel=i;hover=-1;offset=0;place()}
+
+  // 끌어서 부채 돌리기
+  let dragging=false,moved=false,sx=0,so=0,pid=null;
+  stage.addEventListener('pointerdown',e=>{dragging=true;moved=false;sx=e.clientX;so=offset;pid=e.pointerId});
+  addEventListener('pointermove',e=>{
+    if(!dragging||e.pointerId!==pid)return;const dx=e.clientX-sx;
+    if(!moved&&Math.abs(dx)>6){moved=true;stage.classList.add('drag');hover=-1;try{stage.setPointerCapture(pid)}catch(_){}}
+    if(moved){const lim=.6;let o=so+dx/R;if(o>lim)o=lim+(o-lim)*.25;if(o<-lim)o=-lim+(o+lim)*.25;offset=o;place()}
+  });
+  const end=()=>{if(!dragging)return;dragging=false;stage.classList.remove('drag');
+    offset=Math.max(-.6,Math.min(.6,offset));place();setTimeout(()=>{moved=false},0)};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+
+  addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      const d=e.key==='ArrowRight'?1:-1;pick(((sel<0?(d>0?-1:0):sel)+d+N)%N);cards[sel].focus({preventScroll:true});
+    }else if(e.key==='Escape')pick(-1);
+  });
+  addEventListener('resize',()=>{measure();place()});
+  measure();
+  if(!reduce){
+    // 처음엔 모아 두었다가 펼치기
+    cards.forEach(c=>{c.style.transition='none';c.style.transform=`translate(${W/2-cw/2}px,${pivotY-R-ch/2}px) rotate(0rad)`});
+    void stage.offsetWidth;cards.forEach(c=>c.style.transition='');
+    requestAnimationFrame(()=>place());
+  }else place();
+})();
+</script>
+</body>
+</html>

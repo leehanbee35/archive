@@ -1,0 +1,252 @@
+<!doctype html>
+<!-- meta: {"name":"젤리 봉지 Unboxing","cat":"화면","desc":"분홍 젤리 봉지 윗부분을 쭉 뜯으면 다섯 가지 맛 카드가 색종이와 함께 튀어나와 부채처럼 자리 잡아요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>봉봉 젤리</title>
+<style>
+  :root{--ink:#5a2a3a;--mute:#b48a92;--ph:min(56vh,420px)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+    background:radial-gradient(55% 50% at 50% 50%,#fffaf0,rgba(255,250,240,0) 75%),radial-gradient(40% 40% at 10% 90%,rgba(255,200,210,.4),transparent 70%),#fbefdc}
+  .head{position:fixed;left:18px;top:16px;display:flex;gap:8px;align-items:baseline;z-index:5}
+  .head b{font-size:14px;font-weight:750;letter-spacing:-.02em}
+  .head span{font-size:11.5px;color:var(--mute)}
+  .again{position:fixed;right:16px;top:12px;z-index:6;border:1px solid rgba(90,42,58,.2);background:#fffaf2;color:var(--ink);font:650 12.5px "Pretendard Variable",Pretendard,sans-serif;
+    padding:8px 14px;border-radius:999px;cursor:pointer;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .3s,transform .3s,background .2s}
+  .again.show{opacity:1;transform:none;pointer-events:auto}
+  .again:hover{background:#fff}
+  .again:focus-visible,.pouch:focus-visible,.card:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+  .pouch{position:fixed;left:50%;top:50%;height:var(--ph);aspect-ratio:240/320;border:0;background:none;cursor:pointer;z-index:2;padding:0;
+    transform:translate(-50%,-50%);transition:transform .8s cubic-bezier(.5,0,.2,1.2);-webkit-tap-highlight-color:transparent}
+  .pouch svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 18px 22px rgba(150,40,80,.22)) drop-shadow(0 4px 5px rgba(150,40,80,.18))}
+  .pouch svg{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+  .pouch:not(.open):hover svg{transform:rotate(-2deg) translateY(-4px)}
+  .bodyg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .35s}
+  .pouch.open{transform:translate(-50%,calc(-50% + 26vh)) scale(.6);cursor:default}
+  .pouch.shake .bodyg{animation:sq .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes sq{0%{transform:scale(1,1)}30%{transform:scale(1.06,.92)}60%{transform:scale(.97,1.04)}100%{transform:scale(1,1)}}
+  .strip{transform-box:fill-box;transform-origin:100% 100%;transition:transform .8s cubic-bezier(.3,.6,.3,1),opacity .7s}
+  .pouch.open .strip{transform:translate(80px,-180px) rotate(34deg);opacity:0}
+  .tearhint{transition:opacity .3s}
+  .pouch.open .tearhint{opacity:0}
+  .hint{position:fixed;left:0;right:0;bottom:calc(50% - var(--ph) / 2 - 34px);text-align:center;font-size:12.5px;color:var(--mute);transition:opacity .3s;pointer-events:none}
+  .hint.hide{opacity:0}
+
+  .card{position:fixed;left:0;top:0;width:var(--cw);height:calc(var(--cw) * 1.38);border-radius:16px;z-index:4;opacity:0;cursor:pointer;
+    background:var(--bg);color:var(--fg);padding:calc(var(--cw) * .1);display:flex;flex-direction:column;will-change:transform;
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 24px rgba(90,30,50,.18),0 2px 4px rgba(90,30,50,.12)}
+  .card{pointer-events:none}
+  body.isopen .card{pointer-events:auto}
+  .card::before{content:"";position:absolute;inset:6px;border-radius:11px;border:1.5px dashed rgba(255,255,255,.55);pointer-events:none}
+  .card svg{width:62%;aspect-ratio:1;margin:0 auto;display:block;filter:drop-shadow(0 4px 4px rgba(0,0,0,.12))}
+  .card h3{font-size:clamp(13px,1.5vw,16px);font-weight:800;letter-spacing:-.03em;margin-top:auto}
+  .card p{font-size:clamp(11px,1.1vw,12.5px);opacity:.8;margin-top:3px;line-height:1.35}
+  .card small{position:absolute;right:12px;top:10px;font:700 10px ui-monospace,Menlo,Consolas,monospace;opacity:.6}
+  @media (prefers-reduced-motion:reduce){.pouch,.strip,.bodyg{transition:none}.pouch.shake .bodyg{animation:none}}
+</style>
+</head>
+<body>
+<div class="head"><b>봉봉 젤리</b><span>한 봉지에 다섯 가지 맛</span></div>
+<button class="again" id="again">다시 담기</button>
+<canvas id="fx"></canvas>
+
+<button class="pouch" id="pouch" aria-label="젤리 봉지 뜯기">
+<svg viewBox="0 0 240 320" aria-hidden="true">
+  <defs>
+    <linearGradient id="pk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8457f"/><stop offset=".22" stop-color="#ff86b2"/><stop offset=".5" stop-color="#ff6fa1"/><stop offset=".85" stop-color="#f04f88"/><stop offset="1" stop-color="#d63a72"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="seal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#e95a8e"/></linearGradient>
+  </defs>
+  <g class="bodyg">
+    <path id="bodyP" fill="url(#pk)"/>
+    <rect x="30" y="284" width="180" height="20" rx="2" fill="url(#seal)"/>
+    <g stroke="#d04277" stroke-width="1.2" opacity=".55" id="crB"></g>
+    <path d="M44 80 C36 140 36 220 46 276" stroke="url(#sh)" stroke-width="10" stroke-linecap="round" fill="none" opacity=".8"/>
+    <path d="M58 84 C54 110 54 130 56 150" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55"/>
+    <path d="M196 90 C204 150 204 220 194 270" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".3"/>
+    <g transform="translate(120 178)">
+      <rect x="-62" y="-62" width="124" height="124" rx="26" fill="#fffaf2"/>
+      <rect x="-62" y="-62" width="124" height="124" rx="26" fill="none" stroke="#ffd0de" stroke-width="2"/>
+      <text y="-20" text-anchor="middle" font-family="Pretendard Variable,sans-serif" font-weight="900" font-size="30" fill="#e8457f" letter-spacing="-1.5">봉봉</text>
+      <text y="-2" text-anchor="middle" font-family="Pretendard Variable,sans-serif" font-weight="700" font-size="10" fill="#8a4a5c">새콤달콤 과일 젤리</text>
+      <g transform="translate(0 28)">
+        <circle cx="-22" cy="0" r="11" fill="#ff6b6b"/><circle cx="0" cy="-3" r="11" fill="#ffd23f"/><circle cx="22" cy="0" r="11" fill="#7cc66a"/>
+        <circle cx="-25" cy="-4" r="3" fill="#fff" opacity=".7"/><circle cx="-3" cy="-7" r="3" fill="#fff" opacity=".7"/><circle cx="19" cy="-4" r="3" fill="#fff" opacity=".7"/>
+      </g>
+      <text y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="7.5" fill="#c08a98">5가지 맛 · 80g</text>
+    </g>
+    <path class="tearhint" id="dashP" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8"/>
+    <g class="tearhint"><path d="M214 58 l8 -4 v12 z" fill="#d63a72"/><text x="214" y="82" font-family="Pretendard Variable,sans-serif" font-size="8" font-weight="700" fill="#fff" text-anchor="end">뜯는 곳</text></g>
+  </g>
+  <g class="strip">
+    <path id="stripP" fill="url(#seal)"/>
+    <g stroke="#d04277" stroke-width="1.2" opacity=".55" id="crT"></g>
+    <path d="M34 26 H206" stroke="#fff" stroke-width="2" opacity=".5"/>
+  </g>
+</svg>
+</button>
+<p class="hint" id="hint">봉지를 눌러서 뜯어 보세요</p>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const pouch = $('pouch'), again = $('again'), hint = $('hint'), cv = $('fx'), ctx = cv.getContext('2d');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 지그재그 절취선
+  let zz = []; for (let x = 30, k = 0; x <= 210; x += 7.5, k++) zz.push([x, k % 2 ? 66 : 58]);
+  const zzs = zz.map(p => p.join(' ')).join(' L');
+  const zzr = zz.slice().reverse().map(p => p.join(' ')).join(' L');
+  $('bodyP').setAttribute('d', `M${zzs} C222 120 222 240 210 290 L30 290 C18 240 18 120 30 62 Z`);
+  $('stripP').setAttribute('d', `M30 16 L210 16 L${zzr} Z`);
+  $('dashP').setAttribute('d', 'M' + zz.map(p => p[0] + ' ' + (p[1] + 4)).join(' L'));
+  let cr = ''; for (let x = 36; x < 210; x += 6) cr += `<line x1="${x}" y1="18" x2="${x}" y2="44"/>`; $('crT').innerHTML = cr;
+  cr = ''; for (let x = 36; x < 210; x += 6) cr += `<line x1="${x}" y1="286" x2="${x}" y2="302"/>`; $('crB').innerHTML = cr;
+
+  const F = [
+    { n: '딸기 우유', m: '부드럽고 달콤해요', bg: '#ffd3de', fg: '#7a2340', c: ['#ff5f7a', '#ffd3de'],
+      i: `<path d="M50 88 C24 74 16 50 22 36 C30 20 70 20 78 36 C84 50 76 74 50 88Z" fill="#ff4f6d"/><path d="M30 22 Q40 30 50 22 Q60 30 70 22 Q62 12 50 16 Q38 12 30 22Z" fill="#5aa84a"/>
+         ${[[38,42],[52,40],[64,46],[44,56],[58,60],[50,72]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.8" ry="2.6" fill="#ffe7a0"/>`).join('')}<ellipse cx="34" cy="40" rx="5" ry="9" fill="#fff" opacity=".35" transform="rotate(20 34 40)"/>` },
+    { n: '청포도', m: '톡 쏘는 첫맛이에요', bg: '#dff3c4', fg: '#2f5a1c', c: ['#8fd15a', '#dff3c4'],
+      i: `<path d="M50 14 Q54 6 60 4" stroke="#6b5030" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 14 C62 6 76 10 80 18 C70 22 58 20 52 14Z" fill="#5aa84a"/>
+         ${[[38,28],[52,26],[66,30],[32,44],[46,42],[60,44],[72,46],[40,58],[54,58],[66,60],[46,72],[60,72],[52,84]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#a6dd6a"/><circle cx="${x - 3}" cy="${y - 3}" r="2.4" fill="#fff" opacity=".6"/>`).join('')}` },
+    { n: '복숭아', m: '말랑하고 향이 진해요', bg: '#ffe0c8', fg: '#7a3a1c', c: ['#ff9f7a', '#ffe0c8'],
+      i: `<circle cx="50" cy="56" r="32" fill="#ffab8a"/><circle cx="50" cy="56" r="32" fill="#ff7a6a" opacity=".45" style="mix-blend-mode:multiply;clip-path:inset(0 0 0 50%)"/>
+         <path d="M50 26 C44 40 44 70 50 88" stroke="#e8735a" stroke-width="2" fill="none"/><path d="M50 26 C56 14 70 10 80 14 C74 24 62 28 50 26Z" fill="#6bb04f"/><ellipse cx="36" cy="44" rx="6" ry="9" fill="#fff" opacity=".4" transform="rotate(25 36 44)"/>` },
+    { n: '레몬 소다', m: '입안이 시원해져요', bg: '#fff1a6', fg: '#6a5200', c: ['#ffd23f', '#fff1a6'],
+      i: `<ellipse cx="50" cy="52" rx="34" ry="26" fill="#ffd23f" transform="rotate(-20 50 52)"/><path d="M18 64 l-6 4 M82 40 l6 -4" stroke="#f0b81e" stroke-width="5" stroke-linecap="round"/>
+         <ellipse cx="38" cy="44" rx="9" ry="4" fill="#fff" opacity=".55" transform="rotate(-20 38 44)"/>
+         ${[[70,78,3],[80,70,2.2],[62,86,2],[24,26,2.6],[16,36,1.8]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.6"/>`).join('')}` },
+    { n: '블루베리', m: '살짝 새콤해요', bg: '#d8dcff', fg: '#2a2d70', c: ['#6b74e8', '#d8dcff'],
+      i: `${[[36,58,20],[64,52,18],[50,34,15]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#5a63d8"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#bb)"/>
+         <path d="M${x - 4} ${y - r + 6} l4 3 l4 -3" stroke="#2a2d70" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="${x - r * .4}" cy="${y - r * .2}" r="${r * .18}" fill="#fff" opacity=".5"/>`).join('')}
+         <path d="M66 30 C74 18 88 18 92 24 C84 32 74 34 66 30Z" fill="#6bb04f"/>` }
+  ];
+  const cards = F.map((f, i) => {
+    const el = document.createElement('div');
+    el.className = 'card'; el.tabIndex = -1;
+    el.setAttribute('role', 'group'); el.setAttribute('aria-label', `${f.n}, ${f.m}`);
+    el.style.setProperty('--bg', f.bg); el.style.setProperty('--fg', f.fg);
+    el.innerHTML = `<small>0${i + 1}</small><svg viewBox="0 0 100 100" aria-hidden="true">${i === 4 ? '<defs><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8f98ff" stop-opacity=".9"/><stop offset="1" stop-color="#3a3fa8" stop-opacity=".2"/></radialGradient></defs>' : ''}${f.i}</svg><h3>${f.n}</h3><p>${f.m}</p>`;
+    document.body.appendChild(el);
+    const s = { el, x: 0, y: 0, r: 0, k: .2, vx: 0, vy: 0, vr: 0, vk: 0, tx: 0, ty: 0, tr: 0, tk: 1, o: 0, hov: 0, delay: 0 };
+    el.addEventListener('pointerenter', () => { s.hov = 1; wake(); });
+    el.addEventListener('pointerleave', () => { s.hov = 0; wake(); });
+    el.addEventListener('focus', () => { s.hov = 1; wake(); });
+    el.addEventListener('blur', () => { s.hov = 0; wake(); });
+    return s;
+  });
+
+  let open = false, busy = false, cw = 120, W = 0, H = 0, dpr = 1, raf = 0, last = 0, parts = [], mouth = { x: 0, y: 0 };
+  function size() {
+    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cw = Math.max(92, Math.min(150, W * .15, H * .26));
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+    targets();
+    if (open) wake();
+  }
+  function targets() {
+    const sp = Math.min(cw * 1.08, (W - cw - 32) / 4);
+    const cy = H * .5 - H * .14;
+    cards.forEach((c, i) => {
+      const o = i - 2;
+      if (open) { c.tx = W / 2 + o * sp; c.ty = cy + o * o * cw * .06; c.tr = o * 7; c.tk = 1; }
+      else { c.tx = mouth.x; c.ty = mouth.y + 10; c.tr = 0; c.tk = .15; }
+    });
+  }
+  function getMouth() {
+    const r = pouch.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * .2 };
+  }
+  function burst() {
+    if (RM) return;
+    const cols = ['#ff5f7a', '#ffd23f', '#8fd15a', '#ff9f7a', '#6b74e8', '#ffffff', '#ff86b2'];
+    for (let i = 0; i < 90; i++) {
+      const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 260 + Math.random() * 520;
+      parts.push({ x: mouth.x + (Math.random() - .5) * 60, y: mouth.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * 14,
+        w: 4 + Math.random() * 6, h: 3 + Math.random() * 4, c: cols[i % cols.length], life: 1.4 + Math.random() * 1, t: 0, round: Math.random() < .3 });
+    }
+  }
+  function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    let dt = Math.min(.033, (now - last) / 1000); last = now;
+    let active = false;
+    cards.forEach(c => {
+      if (c.delay > 0) { c.delay -= dt; active = true; return; }
+      const K = open ? 170 : 260, Dm = open ? 13 : 22;
+      const ty = c.ty - c.hov * 14, tk = c.tk * (1 + c.hov * .06), tr = c.tr * (1 - c.hov * .6);
+      c.vx += ((c.tx - c.x) * K - c.vx * Dm) * dt; c.x += c.vx * dt;
+      c.vy += ((ty - c.y) * K - c.vy * Dm) * dt; c.y += c.vy * dt;
+      c.vr += ((tr - c.r) * K - c.vr * Dm) * dt; c.r += c.vr * dt;
+      c.vk += ((tk - c.k) * K - c.vk * Dm) * dt; c.k += c.vk * dt;
+      const to = open ? 1 : 0; c.o += (to - c.o) * Math.min(1, dt * (open ? 14 : 6));
+      if (Math.abs(c.vx) + Math.abs(c.vy) + Math.abs(c.vr) + Math.abs(c.vk) * 100 > .5 || Math.abs(c.x - c.tx) + Math.abs(c.y - ty) > .5 || Math.abs(c.o - to) > .01) active = true;
+      draw(c);
+    });
+    ctx.clearRect(0, 0, W, H);
+    parts = parts.filter(p => (p.t += dt) < p.life);
+    parts.forEach(p => {
+      p.vy += 900 * dt; p.vx *= .985; p.vy *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      ctx.save(); ctx.globalAlpha = Math.min(1, (p.life - p.t) * 2.5); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h * .7, 0, 7); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.r * 2)), p.w, p.h * Math.abs(Math.cos(p.r * 2)) + .5);
+      ctx.restore();
+    });
+    if (parts.length) active = true;
+    raf = active ? requestAnimationFrame(tick) : 0;
+  }
+  function draw(c) {
+    const h = cw * 1.38;
+    c.el.style.transform = `translate(${(c.x - cw / 2).toFixed(1)}px,${(c.y - h / 2).toFixed(1)}px) rotate(${c.r.toFixed(2)}deg) scale(${Math.max(.05, c.k).toFixed(3)})`;
+    c.el.style.opacity = c.o.toFixed(3);
+  }
+
+  function doOpen() {
+    if (open || busy) return;
+    busy = true; open = true; document.body.classList.add('isopen');
+    mouth = getMouth();
+    pouch.classList.add('open', 'shake'); pouch.setAttribute('aria-label', '젤리 봉지를 뜯었어요');
+    hint.classList.add('hide');
+    setTimeout(() => {
+      mouth = getMouth();
+      cards.forEach((c, i) => {
+        c.x = mouth.x; c.y = mouth.y; c.k = .2; c.r = (Math.random() - .5) * 60; c.o = 0;
+        c.vx = (i - 2) * 300; c.vy = -900 - Math.random() * 200; c.vr = (Math.random() - .5) * 600; c.vk = 0;
+        c.delay = RM ? 0 : i * .06; c.el.tabIndex = 0;
+        if (RM) { c.o = 1; }
+      });
+      targets();
+      if (RM) { cards.forEach(c => { c.x = c.tx; c.y = c.ty; c.r = c.tr; c.k = 1; c.vx = c.vy = c.vr = 0; draw(c); }); }
+      burst(); wake();
+      again.classList.add('show'); busy = false;
+      pouch.classList.remove('shake');
+    }, RM ? 0 : 380);
+  }
+  function doClose() {
+    if (!open || busy) return;
+    busy = true; open = false; document.body.classList.remove('isopen');
+    mouth = getMouth(); targets();
+    cards.forEach((c, i) => { c.delay = RM ? 0 : (4 - i) * .04; c.el.tabIndex = -1; c.hov = 0; });
+    again.classList.remove('show');
+    if (RM) cards.forEach(c => { c.o = 0; draw(c); });
+    wake();
+    setTimeout(() => {
+      pouch.classList.remove('open'); pouch.setAttribute('aria-label', '젤리 봉지 뜯기');
+      hint.classList.remove('hide'); busy = false; pouch.focus({ preventScroll: true });
+    }, RM ? 0 : 520);
+  }
+  pouch.addEventListener('click', doOpen);
+  again.addEventListener('click', doClose);
+  addEventListener('keydown', e => { if (e.key === 'Escape') doClose(); });
+  addEventListener('resize', size);
+  size();
+})();
+</script>
+</body>
+</html>

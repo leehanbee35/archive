@@ -1,0 +1,249 @@
+<!doctype html>
+<!-- meta: {"name":"도자기 공방 Expanding Panels","cat":"갤러리","desc":"네 개의 길쭉한 패널 중 하나에 손을 올리면 넓게 펼쳐지며 공방이 하는 일을 그림과 함께 소개해요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>흙손 공방</title>
+<style>
+  :root{--bg:#f6f1ea;--ink:#2b2420;--mute:#8b7e72;--gap:10px;--ease:cubic-bezier(.6,.05,.2,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);overflow-x:hidden;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(1180px,100%);display:flex;flex-direction:column;gap:clamp(12px,2.4vh,22px)}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 20px;flex-wrap:wrap}
+  header h1{font-size:clamp(18px,2.4vw,24px);font-weight:800;letter-spacing:-.04em}
+  header h1 em{font-style:normal;color:#b0643f}
+  header p{font-size:12.5px;color:var(--mute)}
+  .row{display:flex;gap:var(--gap);height:clamp(340px,72vh,600px)}
+  .p{position:relative;flex:1 1 0;min-width:0;border-radius:26px;overflow:hidden;cursor:pointer;outline:none;
+    background:var(--bgc);transition:flex-grow .7s var(--ease);
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px -22px rgba(70,40,20,.45)}
+  .p.on{flex-grow:4.2;cursor:default}
+  .p:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .p svg.art{position:absolute;inset:0;width:100%;height:100%;transition:transform .9s var(--ease)}
+  .p:not(.on) svg.art{transform:scale(1.08)}
+  .p::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,0) 45%,var(--shade) 100%)}
+  .t{position:absolute;left:clamp(12px,1.8vw,24px);right:12px;bottom:clamp(14px,2vw,24px);z-index:2;color:var(--fg);pointer-events:none}
+  .t small{display:block;font:600 10px ui-monospace,Consolas,monospace;letter-spacing:.14em;opacity:.7}
+  .t h2{font-size:14px;font-weight:700;letter-spacing:-.03em;margin-top:5px;word-break:keep-all;line-height:1.3;transition:font-size .5s var(--ease)}
+  .p.on .t h2{font-size:clamp(20px,2.4vw,28px)}
+  .more{width:min(340px,calc(var(--ow,400px) - 48px));overflow:hidden;max-height:0;opacity:0;transition:max-height .5s var(--ease),opacity .3s}
+  .p.on .more{max-height:180px;opacity:1;transition:max-height .7s .2s var(--ease),opacity .5s .35s}
+  .more p{font-size:13px;line-height:1.6;margin-top:8px;opacity:.88;word-break:keep-all}
+  .pill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;margin-top:14px;border:0;border-radius:999px;padding:9px 15px 9px 16px;
+    background:var(--fg);color:var(--bgc0);font:700 12.5px inherit;letter-spacing:-.01em;cursor:pointer;transition:transform .2s,box-shadow .2s}
+  .pill:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+  .pill:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+  .pill svg{width:12px;height:12px}
+  .pill.done{opacity:.8}
+  .spin{transform-origin:200px 318px;animation:spin 2.4s linear infinite}
+  @keyframes spin{to{stroke-dashoffset:-60}}
+  .swirl{stroke-dasharray:22 8;animation:spin 1.6s linear infinite}
+  @media (max-width:640px){
+    .row{flex-direction:column;height:auto;min-height:600px}
+    .p{flex:1 1 64px}
+    .p.on{flex-grow:6}
+    .t h2{font-size:15px}
+    .more{width:calc(100% - 8px)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .p,.p svg.art,.more,.p.on .more,.t h2{transition:none}
+    .swirl{animation:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>흙손 <em>공방</em></h1>
+      <p>골목 끝, 작은 가마가 있는 작업실이에요</p>
+    </header>
+    <div class="row" id="row">
+
+      <article class="p" tabindex="0" style="--bgc:#e7cfb6;--bgc0:#6b3a24;--fg:#3a2117;--shade:rgba(120,62,34,.45)" aria-label="수업">
+        <svg class="art" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="a1" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#f6e3cc"/><stop offset="1" stop-color="#cf9a73"/></radialGradient>
+            <linearGradient id="clay" x1="0" x2="1"><stop offset="0" stop-color="#8e4f31"/><stop offset=".35" stop-color="#c47a52"/><stop offset=".6" stop-color="#b56a44"/><stop offset="1" stop-color="#7a3f26"/></linearGradient>
+            <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c4a1"/><stop offset="1" stop-color="#c98962"/></linearGradient>
+            <linearGradient id="wheel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6d6460"/><stop offset="1" stop-color="#2f2a28"/></linearGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#a1)"/>
+          <circle cx="320" cy="90" r="70" fill="#f8e7d2" opacity=".6"/>
+          <ellipse cx="200" cy="350" rx="170" ry="46" fill="#3b3330" opacity=".25"/>
+          <ellipse cx="200" cy="336" rx="150" ry="38" fill="url(#wheel)"/>
+          <ellipse cx="200" cy="330" rx="150" ry="36" fill="#8b817b"/>
+          <ellipse cx="200" cy="330" rx="118" ry="27" fill="#a09690" opacity=".6"/>
+          <ellipse class="swirl" cx="200" cy="330" rx="132" ry="31" fill="none" stroke="#c9beb5" stroke-width="2" opacity=".6"/>
+          <path d="M140 326 C138 290 132 262 146 236 C156 218 244 218 254 236 C268 262 262 290 260 326 C240 340 160 340 140 326Z" fill="url(#clay)"/>
+          <ellipse cx="200" cy="232" rx="54" ry="13" fill="#9c5a3a"/>
+          <ellipse cx="200" cy="233" rx="40" ry="9" fill="#5e2f1c"/>
+          <path class="swirl" d="M146 262 C170 272 230 272 254 262" fill="none" stroke="#d99670" stroke-width="2" opacity=".7"/>
+          <path class="swirl" d="M142 292 C170 304 230 304 258 292" fill="none" stroke="#d99670" stroke-width="2" opacity=".55"/>
+          <path d="M34 300 C40 262 92 240 132 246 C150 249 160 262 158 280 C156 296 146 306 128 312 C98 322 66 330 44 334 C30 336 30 316 34 300Z" fill="url(#skin)"/>
+          <path d="M120 256 C134 262 140 276 136 292" fill="none" stroke="#b87553" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+          <path d="M104 262 C116 270 120 284 116 298" fill="none" stroke="#b87553" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+          <path d="M366 296 C360 258 312 238 272 244 C254 247 244 262 246 278 C248 294 258 304 274 310 C304 320 336 328 358 332 C372 334 370 314 366 296Z" fill="url(#skin)"/>
+          <path d="M282 254 C268 262 262 276 266 292" fill="none" stroke="#b87553" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+          <path d="M298 260 C286 268 282 282 286 296" fill="none" stroke="#b87553" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+          <path d="M150 300 C156 304 160 312 158 318" stroke="#e7b089" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+          <circle cx="92" cy="420" r="3" fill="#a5643f" opacity=".5"/><circle cx="300" cy="440" r="4" fill="#a5643f" opacity=".4"/>
+        </svg>
+        <div class="t"><small>01 · CLASS</small><h2>수업</h2>
+          <div class="more"><p>물레 앞에 처음 앉는 분도 괜찮아요. 두 시간이면 흙을 가운데 세우고 작은 컵 하나를 끝까지 빚어요.</p>
+          <button class="pill" type="button" tabindex="-1">시간표 보기 <svg viewBox="0 0 12 12"><path d="M3 6h6M6.5 3.5 9 6l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>
+      </article>
+
+      <article class="p" tabindex="0" style="--bgc:#dfe1cd;--bgc0:#3d4430;--fg:#262b1d;--shade:rgba(80,92,60,.42)" aria-label="식기">
+        <svg class="art" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="b0" cx="45%" cy="25%" r="85%"><stop offset="0" stop-color="#f1f1e4"/><stop offset="1" stop-color="#aab18f"/></radialGradient>
+            <linearGradient id="bw1" x1="0" x2="1"><stop offset="0" stop-color="#d9d2bd"/><stop offset=".4" stop-color="#f4eedd"/><stop offset="1" stop-color="#b8ae95"/></linearGradient>
+            <linearGradient id="bw2" x1="0" x2="1"><stop offset="0" stop-color="#6f9a8a"/><stop offset=".4" stop-color="#a8cfc0"/><stop offset="1" stop-color="#557d70"/></linearGradient>
+            <linearGradient id="bw3" x1="0" x2="1"><stop offset="0" stop-color="#2e2c2a"/><stop offset=".4" stop-color="#5a5550"/><stop offset="1" stop-color="#22201f"/></linearGradient>
+            <linearGradient id="bw4" x1="0" x2="1"><stop offset="0" stop-color="#b7895e"/><stop offset=".4" stop-color="#e0b98c"/><stop offset="1" stop-color="#946944"/></linearGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#b0)"/>
+          <rect x="0" y="372" width="400" height="128" fill="#c4b79c"/>
+          <rect x="0" y="372" width="400" height="6" fill="#d8ccb2"/>
+          <ellipse cx="200" cy="384" rx="168" ry="12" fill="#6b5d45" opacity=".3"/>
+          <g>
+            <path d="M48 316 C52 360 92 380 130 380 C168 380 208 360 212 316Z" fill="url(#bw2)"/>
+            <ellipse cx="130" cy="316" rx="82" ry="14" fill="#cde4da"/><ellipse cx="130" cy="317" rx="72" ry="10" fill="#6f9a8a"/>
+            <path d="M54 330 C90 340 170 340 206 330" stroke="#e8f3ee" stroke-width="2" fill="none" opacity=".5"/>
+          </g>
+          <g>
+            <path d="M196 322 C200 362 236 380 270 380 C304 380 340 362 344 322Z" fill="url(#bw1)"/>
+            <ellipse cx="270" cy="322" rx="74" ry="13" fill="#fbf7ec"/><ellipse cx="270" cy="323" rx="65" ry="9" fill="#d6ceb6"/>
+            <g fill="#7d6a52" opacity=".55"><circle cx="230" cy="345" r="1.4"/><circle cx="258" cy="360" r="1.1"/><circle cx="290" cy="350" r="1.6"/><circle cx="312" cy="364" r="1.1"/><circle cx="246" cy="368" r="1"/><circle cx="322" cy="340" r="1.3"/></g>
+          </g>
+          <g>
+            <path d="M104 246 C108 290 150 312 196 312 C242 312 284 290 288 246Z" fill="url(#bw3)"/>
+            <ellipse cx="196" cy="246" rx="92" ry="16" fill="#77706a"/><ellipse cx="196" cy="247" rx="82" ry="11" fill="#2b2826"/>
+            <path d="M108 268 C140 280 252 280 284 268" stroke="#a49a90" stroke-width="2.4" fill="none" opacity=".4"/>
+          </g>
+          <g>
+            <path d="M150 192 C152 222 174 238 200 238 C226 238 248 222 250 192Z" fill="url(#bw4)"/>
+            <ellipse cx="200" cy="192" rx="50" ry="9" fill="#f2d4ad"/><ellipse cx="200" cy="193" rx="43" ry="6" fill="#a87a4f"/>
+            <path d="M154 206 C176 214 224 214 246 206" stroke="#7b5333" stroke-width="5" fill="none" opacity=".35"/>
+          </g>
+        </svg>
+        <div class="t"><small>02 · TABLEWARE</small><h2>식기</h2>
+          <div class="more"><p>밥그릇, 국그릇, 작은 종지까지 매일 손에 쥐는 그릇을 구워요. 한 번에 서른 점씩만 만들어서 모양이 조금씩 달라요.</p>
+          <button class="pill" type="button" tabindex="-1">그릇 둘러보기 <svg viewBox="0 0 12 12"><path d="M3 6h6M6.5 3.5 9 6l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>
+      </article>
+
+      <article class="p" tabindex="0" style="--bgc:#3c3430;--bgc0:#3c3430;--fg:#f4ece2;--shade:rgba(20,15,12,.6)" aria-label="레스토랑 납품">
+        <svg class="art" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="c0" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#5e4f46"/><stop offset="1" stop-color="#2a2421"/></radialGradient>
+            <linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#cfc4b4"/><stop offset=".45" stop-color="#f3ece1"/><stop offset="1" stop-color="#a89c8b"/></linearGradient>
+            <radialGradient id="top" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#e9dccb"/><stop offset=".62" stop-color="#d8c7b0"/><stop offset=".64" stop-color="#7c5a43"/><stop offset=".8" stop-color="#9c7558"/><stop offset="1" stop-color="#6b4a35"/></radialGradient>
+            <radialGradient id="lamp" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".45"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#c0)"/>
+          <rect width="400" height="360" fill="url(#lamp)"/>
+          <path d="M200 0 V60" stroke="#1d1917" stroke-width="2"/><path d="M176 60 h48 l14 26 h-76z" fill="#1d1917"/>
+          <rect x="0" y="380" width="400" height="120" fill="#5a3f2e"/><rect x="0" y="380" width="400" height="4" fill="#7a5843"/>
+          <ellipse cx="200" cy="386" rx="150" ry="14" fill="#000" opacity=".3"/>
+          <g id="stack">
+            <rect x="72" y="352" width="256" height="18" rx="9" fill="url(#pl)"/>
+            <rect x="76" y="334" width="248" height="18" rx="9" fill="url(#pl)"/>
+            <rect x="72" y="316" width="256" height="18" rx="9" fill="url(#pl)"/>
+            <rect x="78" y="298" width="244" height="18" rx="9" fill="url(#pl)"/>
+            <rect x="74" y="280" width="252" height="18" rx="9" fill="url(#pl)"/>
+            <g stroke="#8a7c6a" stroke-width="1" opacity=".5"><path d="M84 352h232M86 334h228M84 316h232M88 298h224"/></g>
+          </g>
+          <ellipse cx="200" cy="280" rx="126" ry="30" fill="url(#top)"/>
+          <ellipse cx="200" cy="278" rx="60" ry="13" fill="#c7b49a" opacity=".7"/>
+          <path d="M120 270 C150 262 250 262 280 270" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
+          <g fill="#fff" opacity=".16"><path d="M180 200 C170 180 196 170 186 150" stroke="#fff" stroke-width="3" fill="none"/><path d="M214 206 C204 186 230 176 220 156" stroke="#fff" stroke-width="3" fill="none"/></g>
+        </svg>
+        <div class="t"><small>03 · RESTAURANT</small><h2>레스토랑 납품</h2>
+          <div class="more"><p>메뉴와 주방 동선을 먼저 듣고, 접시 크기와 무게, 유약 색을 함께 정해요. 깨진 접시는 같은 모양으로 다시 구워 드려요.</p>
+          <button class="pill" type="button" tabindex="-1">납품 상담하기 <svg viewBox="0 0 12 12"><path d="M3 6h6M6.5 3.5 9 6l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>
+      </article>
+
+      <article class="p" tabindex="0" style="--bgc:#d4dcdf;--bgc0:#24333b;--fg:#1d2a31;--shade:rgba(50,74,88,.42)" aria-label="주문 제작">
+        <svg class="art" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="d0" cx="40%" cy="25%" r="90%"><stop offset="0" stop-color="#eef1f0"/><stop offset="1" stop-color="#93a7b1"/></radialGradient>
+            <linearGradient id="vase" x1="0" x2="1"><stop offset="0" stop-color="#2c4e63"/><stop offset=".38" stop-color="#5f8ea6"/><stop offset=".55" stop-color="#4b7891"/><stop offset="1" stop-color="#1e3646"/></linearGradient>
+            <linearGradient id="drip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e2d3"/><stop offset="1" stop-color="#bfb4a0"/></linearGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#d0)"/>
+          <rect x="0" y="392" width="400" height="108" fill="#a8b4b6"/><rect x="0" y="392" width="400" height="5" fill="#c3cdcf"/>
+          <ellipse cx="200" cy="396" rx="100" ry="12" fill="#3b4a52" opacity=".3"/>
+          <path d="M176 92 h48 c0 22 -6 34 -4 50 c4 34 60 66 64 136 c4 64 -30 108 -48 118 h-72 c-18 -10 -52 -54 -48 -118 c4 -70 60 -102 64 -136 c2 -16 -4 -28 -4 -50z" fill="url(#vase)"/>
+          <ellipse cx="200" cy="92" rx="26" ry="6" fill="#16303f"/>
+          <path d="M176 92 h48 c0 22 -6 34 -4 50 c4 30 46 56 58 104 c-8 6 -14 -6 -20 4 c-6 12 -2 32 -12 34 c-10 2 -8 -22 -18 -22 c-10 0 -6 40 -18 40 c-12 0 -8 -28 -18 -30 c-12 -2 -6 22 -16 22 c-10 0 -10 -26 -20 -24 c-8 2 -6 14 -16 10 c-6 -4 -12 -14 -16 -18 c12 -48 52 -90 56 -120 c2 -16 -4 -28 -4 -50z" fill="url(#drip)"/>
+          <path d="M174 150 c-20 30 -50 60 -48 120" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".22"/>
+          <path d="M150 300 c2 30 14 56 26 70" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".14"/>
+          <g>
+            <rect x="34" y="424" width="44" height="44" rx="8" fill="#c6744e"/><rect x="88" y="424" width="44" height="44" rx="8" fill="#e5d7b8"/>
+            <rect x="142" y="424" width="44" height="44" rx="8" fill="#7da48f"/><rect x="214" y="424" width="44" height="44" rx="8" fill="#3e5f74"/>
+            <rect x="268" y="424" width="44" height="44" rx="8" fill="#2f2b28"/><rect x="322" y="424" width="44" height="44" rx="8" fill="#d9a441"/>
+            <g fill="#fff" opacity=".3"><rect x="40" y="428" width="14" height="6" rx="3"/><rect x="94" y="428" width="14" height="6" rx="3"/><rect x="148" y="428" width="14" height="6" rx="3"/><rect x="220" y="428" width="14" height="6" rx="3"/><rect x="274" y="428" width="14" height="6" rx="3"/><rect x="328" y="428" width="14" height="6" rx="3"/></g>
+          </g>
+        </svg>
+        <div class="t"><small>04 · ORDER</small><h2>주문 제작</h2>
+          <div class="more"><p>결혼 답례품이나 가게 이름을 새긴 화병처럼 하나뿐인 물건을 같이 만들어요. 유약 샘플을 보고 색을 고를 수 있어요.</p>
+          <button class="pill" type="button" tabindex="-1">제작 문의하기 <svg viewBox="0 0 12 12"><path d="M3 6h6M6.5 3.5 9 6l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>
+      </article>
+
+    </div>
+  </div>
+<script>
+(() => {
+  const row = document.getElementById('row'), ps = [...row.querySelectorAll('.p')];
+  let cur = -1;
+  function sizes() {
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 10;
+    const unit = (row.clientWidth - gap * (ps.length - 1)) / (ps.length - 1 + 4.2);
+    row.style.setProperty('--ow', Math.round(unit * 4.2) + 'px');
+  }
+  function open(i) {
+    if (i === cur) return;
+    cur = i;
+    ps.forEach((p, k) => {
+      const on = k === i;
+      p.classList.toggle('on', on);
+      p.setAttribute('aria-expanded', on);
+      p.querySelector('.pill').tabIndex = on ? 0 : -1;
+    });
+  }
+  let hoverT = 0;
+  ps.forEach((p, i) => {
+    p.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(hoverT); hoverT = setTimeout(() => open(i), 90);
+    });
+    p.addEventListener('pointerleave', () => clearTimeout(hoverT));
+    p.addEventListener('click', () => open(i));
+    p.addEventListener('focus', () => open(i));
+    p.addEventListener('keydown', e => {
+      if (e.target !== p) return;
+      const k = e.key;
+      if (k === 'ArrowRight' || k === 'ArrowDown') ps[Math.min(ps.length - 1, i + 1)].focus();
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') ps[Math.max(0, i - 1)].focus();
+      else if (k === 'Enter' || k === ' ') open(i);
+      else return;
+      e.preventDefault();
+    });
+    const pill = p.querySelector('.pill'), label = pill.firstChild.textContent;
+    pill.addEventListener('click', e => {
+      e.stopPropagation();
+      pill.classList.add('done'); pill.firstChild.textContent = '곧 연락드릴게요 ';
+      setTimeout(() => { pill.classList.remove('done'); pill.firstChild.textContent = label; }, 1800);
+    });
+  });
+  sizes(); open(0);
+  addEventListener('resize', sizes);
+})();
+</script>
+</body>
+</html>

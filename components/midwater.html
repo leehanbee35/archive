@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- meta: {"name":"심해 해파리 Bento","cat":"화면","desc":"빛나는 해파리가 천천히 헤엄치는 벤토 화면이에요. 카드에 마우스를 올리면 해파리가 더 밝게 맥박치고, 재생 버튼으로 물소리 파형을 움직일 수 있어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>심해 해파리</title>
+<style>
+  :root{--cream:#f3ece2;--ink:#2a1a2e;--plum:#3b1f45;--plum2:#5a2b55;--peach:#f4a98a;--rose:#d9788a;--glow:#ffd6c4;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:var(--cream);color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:clamp(14px,2.6vw,36px) 16px;overflow-x:hidden;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background:radial-gradient(60% 50% at 10% 0%,#fbd9c6,transparent 70%),radial-gradient(50% 50% at 100% 100%,#e9cfe0,transparent 70%)}
+  .bento{position:relative;width:min(1100px,100%);display:grid;gap:clamp(10px,1.4vw,16px);
+    grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto auto auto;
+    grid-template-areas:"jelly head head" "jelly audio depth" "jelly fact1 fact2"}
+  @media (max-width:820px){.bento{grid-template-columns:1fr 1fr;grid-template-areas:"head head" "jelly jelly" "audio depth" "fact1 fact2"}}
+  @media (max-width:480px){.bento{grid-template-columns:1fr;grid-template-areas:"head" "jelly" "audio" "depth" "fact1" "fact2"}}
+  .c{border-radius:22px;padding:clamp(14px,1.8vw,22px);position:relative;overflow:hidden;min-width:0}
+  .dusk{color:#fbeee6;background:linear-gradient(160deg,#4a2450 0%,#7a3a5e 55%,#d98a7c 120%)}
+  .dusk2{color:#fbeee6;background:linear-gradient(200deg,#2f1838 0%,#5b2b55 70%,#a5566a 130%)}
+  .lite{background:#fbf6ef;border:1px solid rgba(42,26,46,.08)}
+  .lab{font:600 10px var(--mono);letter-spacing:.16em;opacity:.65}
+
+  .jelly{grid-area:jelly;min-height:clamp(320px,52vw,560px);padding:0;background:radial-gradient(90% 70% at 50% 30%,#4d2350,#26122d 70%,#170a1c);cursor:pointer;outline:none;
+    transition:box-shadow .5s}
+  .jelly:focus-visible{box-shadow:0 0 0 3px var(--cream),0 0 0 5px var(--rose)}
+  .jelly canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .jelly .cap{position:absolute;left:clamp(14px,1.8vw,22px);right:clamp(14px,1.8vw,22px);bottom:clamp(14px,1.8vw,22px);display:flex;justify-content:space-between;align-items:flex-end;gap:10px;color:#fbeee6;pointer-events:none}
+  .jelly .cap b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em}
+  .jelly .cap small{font-size:12px;opacity:.7}
+  .jelly .lab{position:absolute;left:clamp(14px,1.8vw,22px);top:clamp(14px,1.8vw,22px);color:#fbeee6}
+
+  .head{grid-area:head;display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:transparent;padding-left:clamp(4px,1vw,12px)}
+  .head h1{font-size:clamp(30px,4.6vw,58px);font-weight:800;letter-spacing:-.05em;line-height:1.02;color:var(--plum)}
+  .head h1 span{color:var(--rose)}
+  .head p{font-size:13.5px;line-height:1.6;color:#5b4a5c;max-width:36em}
+  .head .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+  .audio{grid-area:audio;display:flex;flex-direction:column;gap:12px}
+  .audio .top{display:flex;align-items:center;gap:12px}
+  .play{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:#fbeee6;color:var(--plum);display:grid;place-items:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .2s}
+  .play:hover{transform:scale(1.06)}.play:active{transform:scale(.95)}
+  .play:focus-visible{outline:2px solid #fbeee6;outline-offset:3px}
+  .play svg{width:16px;height:16px}
+  .audio b{display:block;font-size:14px;font-weight:700;letter-spacing:-.02em}
+  .audio small{font-size:11.5px;opacity:.7}
+  .wave{display:flex;align-items:center;gap:3px;height:46px}
+  .wave i{flex:1;height:100%;border-radius:2px;background:linear-gradient(180deg,#ffd6c4,#f4a98a);transform-origin:center;transform:scaleY(var(--s,.2));opacity:.9;transition:transform .4s}
+  .time{display:flex;justify-content:space-between;font:500 10.5px var(--mono);opacity:.7;font-variant-numeric:tabular-nums}
+
+  .depth{grid-area:depth;display:flex;gap:14px}
+  .gauge{position:relative;width:16px;border-radius:8px;background:linear-gradient(180deg,#9ec7d8,#4b6f9a 30%,#3b1f45 70%,#120714);flex:none}
+  .gauge i{position:absolute;left:-5px;right:-5px;height:3px;border-radius:2px;background:var(--ink);top:var(--d,44%);transition:top 1.2s cubic-bezier(.3,.8,.2,1)}
+  .gauge i::after{content:"";position:absolute;right:-8px;top:-4px;border:5px solid transparent;border-right-color:var(--ink)}
+  .depth .num{font-size:clamp(30px,3.6vw,42px);font-weight:300;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--plum);margin-top:6px}
+  .depth .num em{font-style:normal;font-size:13px;margin-left:3px;opacity:.6}
+  .depth ul{list-style:none;margin-top:10px;display:grid;gap:5px;font-size:12px;color:#6c5a6d}
+  .depth li{display:flex;justify-content:space-between;gap:8px}
+  .depth li.on{color:var(--rose);font-weight:700}
+
+  .fact1{grid-area:fact1}.fact2{grid-area:fact2}
+  .fact h3{font-size:clamp(24px,2.6vw,32px);font-weight:300;letter-spacing:-.04em;margin:8px 0 6px}
+  .fact p{font-size:12.5px;line-height:1.55;opacity:.82}
+  .fact2 h3{color:var(--plum)}
+  .fact2 p{color:#5b4a5c;opacity:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;font:600 10.5px var(--mono);letter-spacing:.08em;padding:6px 10px;border-radius:999px;background:rgba(59,31,69,.08);color:var(--plum)}
+  .pill i{width:6px;height:6px;border-radius:50%;background:var(--rose)}
+</style>
+</head>
+<body>
+<main class="bento">
+  <section class="c jelly" tabindex="0" aria-label="빛나는 해파리. 마우스를 올리거나 누르면 더 밝아져요">
+    <canvas id="jc"></canvas>
+    <span class="lab">관측 기록 · 07</span>
+    <div class="cap"><div><b>노을등불해파리</b><small>수심 720m에서 만났어요</small></div><small>올려 보세요</small></div>
+  </section>
+
+  <section class="c head">
+    <div class="row"><span class="pill"><i></i>해질녘층 탐사</span><span class="lab">물빛연구소 · 2026</span></div>
+    <h1>햇빛이 끝나는 곳,<br><span>빛을 만드는</span> 생물들</h1>
+    <p>수심 200m 아래는 낮에도 어두워요. 그곳에 사는 생물 열에 아홉은 스스로 빛을 내서 짝을 찾고, 몸을 숨기고, 먹이를 꾀어요.</p>
+  </section>
+
+  <section class="c dusk audio">
+    <span class="lab">수중 녹음</span>
+    <div class="top">
+      <button class="play" id="play" aria-label="재생" aria-pressed="false">
+        <svg viewBox="0 0 16 16" id="ico"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+      </button>
+      <div><b>깊은 물 숨소리</b><small>탐사정 마이크 · 3번 트랙</small></div>
+    </div>
+    <div class="wave" id="wave" aria-hidden="true"></div>
+    <div class="time"><span id="cur">0:00</span><span>4:12</span></div>
+  </section>
+
+  <section class="c lite depth">
+    <div class="gauge" aria-hidden="true"><i id="mark"></i></div>
+    <div style="min-width:0;flex:1">
+      <span class="lab">현재 수심</span>
+      <div class="num"><span id="dnum">720</span><em>m</em></div>
+      <ul id="zones">
+        <li data-d="0"><span>햇빛층</span><span>0–200</span></li>
+        <li data-d="1" class="on"><span>해질녘층</span><span>200–1000</span></li>
+        <li data-d="2"><span>한밤층</span><span>1000–4000</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="c dusk2 fact fact1">
+    <span class="lab">알고 있었나요</span>
+    <h3>90%</h3>
+    <p>이 깊이에 사는 생물 대부분이 스스로 빛을 내요.</p>
+  </section>
+  <section class="c lite fact fact2">
+    <span class="lab">수온</span>
+    <h3>4.2°C</h3>
+    <p>차갑고 고요해서 해파리가 아주 느리게 움직여요.</p>
+  </section>
+</main>
+<script>
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DPR=Math.min(2,devicePixelRatio||1);
+
+  // ---- 해파리 ----
+  const card=document.querySelector('.jelly'),cv=document.getElementById('jc'),ctx=cv.getContext('2d');
+  let W=0,H=0,t=0,boost=0,boostT=0,visible=true,raf=0,last=0;
+  const motes=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:.4+Math.random()*1.6,s:.004+Math.random()*.012,p:Math.random()*6}));
+  function resize(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.max(1,Math.round(W*DPR));cv.height=Math.max(1,Math.round(H*DPR));ctx.setTransform(DPR,0,0,DPR,0,0);draw();}
+  new ResizeObserver(resize).observe(cv);
+  const on=()=>{boostT=1;start();},off=()=>{boostT=0;start();};
+  card.addEventListener('pointerenter',on);card.addEventListener('pointerleave',off);
+  card.addEventListener('focus',on);card.addEventListener('blur',off);
+  card.addEventListener('pointerdown',()=>{boost=1.4;boostT=1;start();});
+  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();boost=1.4;start();}});
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting;start();}).observe(card);
+
+  function start(){if(reduce){boost=boostT;draw();return;}if(visible&&!raf){last=performance.now();raf=requestAnimationFrame(loop);}}
+  function loop(now){raf=0;if(!visible)return;const dt=Math.min(50,now-last)/1000;last=now;
+    t+=dt*(1+boost*.8);boost+=(boostT-boost)*Math.min(1,dt*3);draw();raf=requestAnimationFrame(loop);}
+
+  function draw(){
+    if(!W)return;
+    ctx.clearRect(0,0,W,H);
+    const S=Math.min(W,H*0.85);
+    const pulse=(Math.sin(t*1.6)+1)/2; // 0..1
+    const cx=W*.5+Math.sin(t*.35)*W*.04, cy=H*.32+Math.sin(t*.8)*H*.025-pulse*H*.012;
+    const bw=S*.26*(1+.06*pulse-.03), bh=S*.17*(1-.08*pulse);
+    const glow=.55+.25*pulse+.45*boost;
+
+    // 떠다니는 입자
+    for(const m of motes){
+      const y=((m.y-t*m.s)%1+1)%1, x=m.x+Math.sin(t*.4+m.p)*.01;
+      ctx.fillStyle=`rgba(255,214,196,${(.15+.25*Math.sin(t+m.p)**2)*(1+boost*.5)})`;
+      ctx.beginPath();ctx.arc(x*W,y*H,m.r,0,6.283);ctx.fill();
+    }
+
+    // 큰 후광
+    let g=ctx.createRadialGradient(cx,cy,0,cx,cy,S*.7);
+    g.addColorStop(0,`rgba(255,170,160,${.28*glow})`);g.addColorStop(.4,`rgba(220,110,150,${.12*glow})`);g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    // 촉수
+    const n=9, baseY=cy+bh*.15;
+    for(let i=0;i<n;i++){
+      const u=i/(n-1)-.5, sx=cx+u*bw*1.6, len=S*(.55+.2*Math.sin(i*1.7));
+      ctx.beginPath();ctx.moveTo(sx,baseY);
+      const seg=24;
+      for(let k=1;k<=seg;k++){
+        const f=k/seg, y=baseY+f*len;
+        const x=sx+u*f*S*.12+Math.sin(t*1.4-f*5+i*.9)*S*.05*f+Math.sin(t*.7+i)*S*.02*f;
+        ctx.lineTo(x,y);
+      }
+      const lg=ctx.createLinearGradient(0,baseY,0,baseY+len);
+      lg.addColorStop(0,`rgba(255,200,190,${.55*glow})`);lg.addColorStop(.6,`rgba(230,120,170,${.22*glow})`);lg.addColorStop(1,'rgba(200,90,160,0)');
+      ctx.strokeStyle=lg;ctx.lineWidth=i%2?1:1.8;ctx.stroke();
+    }
+    // 구완(oral arms): 굵은 리본
+    for(let j=0;j<4;j++){
+      const u=(j/3-.5)*.5, sx=cx+u*bw;
+      ctx.beginPath();ctx.moveTo(sx,baseY);
+      const len=S*.32;
+      for(let k=1;k<=20;k++){const f=k/20,y=baseY+f*len,x=sx+Math.sin(t*1.1-f*4+j*1.3)*S*.035*f;ctx.lineTo(x,y);}
+      ctx.strokeStyle=`rgba(255,170,150,${.25*glow})`;ctx.lineWidth=S*.02;ctx.lineCap='round';ctx.stroke();
+    }
+    // 종(bell)
+    const bell=()=>{ctx.beginPath();ctx.moveTo(cx-bw,baseY);
+      ctx.bezierCurveTo(cx-bw*1.02,cy-bh*1.3,cx+bw*1.02,cy-bh*1.3,cx+bw,baseY);
+      const wv=6;for(let k=wv;k>=0;k--){const x=cx-bw+(2*bw)*k/wv;const y=baseY+Math.sin(k*1.1+t*3)*bh*.06+(k%2?bh*.08:0);ctx.lineTo(x,y);}ctx.closePath();};
+    bell();
+    g=ctx.createRadialGradient(cx,cy-bh*.4,bw*.05,cx,cy,bw*1.15);
+    g.addColorStop(0,`rgba(255,240,225,${.75*glow})`);g.addColorStop(.45,`rgba(255,160,150,${.45*glow})`);g.addColorStop(1,`rgba(200,80,150,${.12*glow})`);
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle=`rgba(255,220,210,${.5*glow})`;ctx.lineWidth=1.2;ctx.stroke();
+    // 내부 무늬
+    ctx.globalAlpha=.5*Math.min(1,glow);
+    for(let k=0;k<4;k++){const a=-.6+k*.4;ctx.beginPath();ctx.ellipse(cx+Math.sin(a)*bw*.35,cy-bh*.1,bw*.12,bh*.22,a*.5,0,6.283);ctx.strokeStyle='rgba(255,230,200,.6)';ctx.lineWidth=1;ctx.stroke();}
+    ctx.globalAlpha=1;
+    // 가장자리 빛점
+    for(let k=0;k<14;k++){const f=k/13,x=cx-bw+f*2*bw,y=baseY+Math.sin(k*1.1+t*3)*bh*.05;
+      const a=(.4+.6*Math.abs(Math.sin(t*2+k)))*glow;ctx.fillStyle=`rgba(255,235,220,${Math.min(1,a)})`;ctx.beginPath();ctx.arc(x,y,1.6,0,6.283);ctx.fill();}
+    ctx.restore();
+  }
+
+  // ---- 오디오 파형 (소리 없음) ----
+  const wave=document.getElementById('wave'),btn=document.getElementById('play'),ico=document.getElementById('ico'),cur=document.getElementById('cur');
+  const N=34,bars=[];
+  for(let i=0;i<N;i++){const b=document.createElement('i');const s=.15+.35*Math.abs(Math.sin(i*.7))*Math.abs(Math.cos(i*.23));b.style.setProperty('--s',s.toFixed(2));wave.appendChild(b);bars.push(b);}
+  let playing=false,wr=0,el=0,wl=0;
+  btn.addEventListener('click',()=>{playing=!playing;btn.setAttribute('aria-pressed',playing);btn.setAttribute('aria-label',playing?'일시정지':'재생');
+    ico.innerHTML=playing?'<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/>':'<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>';
+    bars.forEach(b=>b.style.transition=playing?'transform .12s':'transform .4s');
+    if(playing&&!wr){wl=performance.now();wr=requestAnimationFrame(wloop);}
+    if(!playing){bars.forEach((b,i)=>b.style.setProperty('--s',(.15+.35*Math.abs(Math.sin(i*.7))*Math.abs(Math.cos(i*.23))).toFixed(2)));}
+  });
+  let acc=0;
+  function wloop(now){wr=0;if(!playing)return;const dt=(now-wl)/1000;wl=now;el+=dt;acc+=dt;
+    if(el>252)el=0;
+    const s=Math.floor(el);cur.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(acc>(reduce?.5:.09)){acc=0;
+      bars.forEach((b,i)=>{const v=.2+.55*Math.abs(Math.sin(el*2.3+i*.45))*(.5+.5*Math.sin(el*.9+i*.13))+Math.random()*.25;b.style.setProperty('--s',Math.min(1,v).toFixed(2));});}
+    wr=requestAnimationFrame(wloop);}
+
+  // ---- 수심 게이지 ----
+  const mark=document.getElementById('mark'),dnum=document.getElementById('dnum'),zones=[...document.querySelectorAll('#zones li')];
+  let depth=720;
+  function setDepth(d){depth=d;dnum.textContent=Math.round(d).toLocaleString('ko-KR');mark.style.setProperty('--d',(Math.min(1,d/4000)**.55*100).toFixed(1)+'%');
+    const z=d<200?0:d<1000?1:2;zones.forEach((li,i)=>li.classList.toggle('on',i===z));}
+  setDepth(720);
+  if(!reduce)setInterval(()=>{if(document.hidden)return;setDepth(Math.max(560,Math.min(940,depth+(Math.random()-.5)*60)));},2200);
+})();
+</script>
+</body>
+</html>

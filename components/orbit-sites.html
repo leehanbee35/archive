@@ -91,10 +91,10 @@ const sites=[
   A('left:2em;top:5.5em;width:15em;font-size:.85em;line-height:1.5;opacity:.6','형태와 여백으로<br>브랜드를 짓습니다')+
   A('left:1.4em;bottom:-.9em;font-size:9.8em;font-weight:900;letter-spacing:-.07em;color:#161412','포르마')+
   A('right:2em;bottom:2.4em;width:1.4em;height:1.4em;border-radius:50%;background:#ff6a1a')},
- {n:'하루결',t:'매거진',bg:'#222',ink:'#fff',h:()=>A('inset:0',art(0,'hills'))+A('inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),transparent 60%)')+
-  nav('하루결',['이번 호','기사','구독'],'#fff')+A('left:2em;bottom:2.2em;color:#fff',`<div style="font-size:.75em;opacity:.8;margin-bottom:.8em">12월호 · 도시 산책</div><div style="font-size:3em;font-weight:700">천천히 걷는 도시</div>`)},
+ {n:'하루치',t:'매거진',bg:'#222',ink:'#fff',h:()=>A('inset:0',art(0,'hills'))+A('inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),transparent 60%)')+
+  nav('하루치',['이번 호','기사','구독'],'#fff')+A('left:2em;bottom:2.2em;color:#fff',`<div style="font-size:.75em;opacity:.8;margin-bottom:.8em">12월호 · 도시 산책</div><div style="font-size:3em;font-weight:700">천천히 걷는 도시</div>`)},
  {n:'모음',t:'온라인 상점',bg:'#ffffff',ink:'#1b1b1b',h:()=>nav('모음',['새 상품','카테고리','장바구니 2'],'#1b1b1b')+
-  A('left:2em;top:5.2em;font-size:1.6em;font-weight:700','이번 주 새로 들어온 것')+
+  A('left:2em;top:5.2em;font-size:1.6em;font-weight:700','이번 주 신상품')+
   [0,1,2,3].map(i=>A(`left:${2+i*11.2}em;top:9.5em;width:10.2em`,`<div class="im" style="position:relative;height:13em">${art(i+1,['plant','orbs','portrait','sea'][i])}</div><div style="margin-top:.8em;font-size:.8em">${['작은 화분','유리 조명','리넨 셔츠','바다 엽서'][i]}</div><div style="margin-top:.35em;font-size:.8em;font-weight:700">₩${['32,000','58,000','45,000','4,500'][i]}</div>`)).join('')},
  {n:'파동',t:'음악 서비스',bg:'#120d1d',ink:'#efe8ff',h:()=>nav('파동',['둘러보기','보관함'],'#efe8ff')+
   A('left:2em;top:5.5em;width:17em;height:17em','<div class="im" style="position:absolute;inset:0">'+art(4,'orbs')+'</div>')+

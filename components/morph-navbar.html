@@ -122,7 +122,7 @@
     <div class="pane" data-p="2">
       <ul class="notes">
         <li><a href="#"><time>11.24</time><span>겨울이 오기 전에 구근을 묻었어요</span></a></li>
-        <li><a href="#"><time>11.12</time><span>마른 돌담을 쌓은 사흘의 기록</span></a></li>
+        <li><a href="#"><time>11.12</time><span>돌담을 쌓은 사흘</span></a></li>
         <li><a href="#"><time>10.30</time><span>올리브 첫 수확, 생각보다 쓴맛</span></a></li>
       </ul>
       <a class="all" href="#">노트 전체 보기 →</a>
@@ -130,7 +130,7 @@
   </div>
 </div>
 
-<section class="hero"><h1>땅과 물, 돌로<br>짓는 정원</h1><p>메뉴 위로 천천히 옮겨 다녀 보세요.</p></section>
+<section class="hero"><h1>땅과 물, 돌로<br>짓는 정원</h1><p>메뉴 위로 마우스를 천천히 옮겨 보세요.</p></section>
 
 <script>
 const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
@@ -161,7 +161,7 @@ let seed=7; const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
     s+=`<rect x="${x-r*.07}" y="${y-r*1.1}" width="${r*.14}" height="${r*1.1}" fill="#5a4b36"/><g style="fill:var(--tr)"><circle cx="${x}" cy="${y-r*1.4}" r="${r*.7}"/><circle cx="${x-r*.45}" cy="${y-r*1.15}" r="${r*.5}"/><circle cx="${x+r*.45}" cy="${y-r*1.2}" r="${r*.5}"/></g><circle cx="${x-r*.2}" cy="${y-r*1.6}" r="${r*.3}" fill="#fff" opacity=".12"/>`}});
   $('#rill').innerHTML=s})();
 
-const gdata=[['마당','도시 집을 위한 담장 정원','교토'],['테라스','비탈과 마른 돌, 올리브','시칠리아'],['초원','잔디로 돌려준 땅','제주'],['물','수로와 연못, 잔잔한 물','마라케시']];
+const gdata=[['마당','도심 주택의 담장 정원','교토'],['테라스','비탈과 돌담, 올리브','시칠리아'],['초원','풀밭으로 되돌린 땅','제주'],['물','수로와 연못, 잔잔한 물','마라케시']];
 $('#glist').innerHTML=gdata.map((d,k)=>`<li><a href="#" data-k="${k}"${k===3?' class="act"':''}><b>${d[0]}</b><small>${d[1]}</small><span class="ar" aria-hidden="true">→</span></a></li>`).join('');
 function setG(k){document.querySelectorAll('#glist a').forEach(a=>a.classList.toggle('act',+a.dataset.k===k));
   $('#gimg').dataset.pal=k;const c=$('#cap');c.textContent=`0${k+1} / 04 · ${gdata[k][2]}`;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
@@ -178,7 +178,7 @@ document.querySelectorAll('#glist a').forEach(a=>{const f=()=>setG(+a.dataset.k)
   let s=`<rect width="200" height="260" fill="#6f665a"/>`,y=0;const cols=['#a59a86','#b9ac93','#8f8676','#c4b79c','#9d927c','#b0a58c'];
   while(y<260){const h=16+rnd()*16;let x=-rnd()*20;while(x<200){const w=22+rnd()*34;s+=`<rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="${h-3}" rx="${4+rnd()*5}" fill="${cols[(rnd()*6)|0]}"/>`;x+=w}y+=h}
   s+=`<rect width="200" height="260" fill="url(#lt)"/><defs><linearGradient id="lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>`;
-  const items=[['방법','땅을 읽는 방식',c],['묘목장','직접 키운 식물',g],['돌','50km 안에서 캔 돌',s]];
+  const items=[['작업 방식','땅을 살피는 법',c],['묘목장','직접 키운 식물',g],['돌','50km 안에서 캔 돌',s]];
   $('#cards').innerHTML=items.map(d=>`<a class="card" href="#"><span class="art"><svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d[2]}</svg></span><span><b>${d[0]}</b><small>${d[1]}</small></span></a>`).join('')})();
 
 /* 변신 패널 */

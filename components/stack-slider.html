@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- meta: {"name":"사진 더미 Slider","cat":"갤러리","desc":"넘길 때마다 배경색이 스르르 바뀌고, 큰 글자가 가림막 사이로 올라오며, 사진 더미가 한 장씩 섞여요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>사진 더미 슬라이더</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;background:#e2462d}
+  .stage{position:fixed;inset:0;background:#e2462d;color:#fff4e8;transition:background-color .9s ease,color .9s ease;
+    touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden}
+  .stage.drag{cursor:grabbing}
+  .stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:overlay;
+    background:radial-gradient(circle at 30% 30%,#fff 0 .6px,transparent 1px) 0 0/5px 5px,radial-gradient(circle at 70% 60%,#000 0 .6px,transparent 1px) 2px 3px/7px 7px}
+  .bar{position:absolute;left:clamp(16px,5vw,64px);right:clamp(16px,5vw,64px);top:clamp(14px,3.5vh,32px);display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;letter-spacing:.01em;z-index:30}
+  .bar b{font-weight:800;letter-spacing:-.01em}
+  .bar span{opacity:.7;font-variant-numeric:tabular-nums}
+
+  .txt{position:absolute;left:clamp(16px,5vw,64px);bottom:clamp(64px,11vh,110px);z-index:5;width:60vw}
+  .cap{position:relative;height:3.4em;font-size:13px;line-height:1.6;max-width:280px;margin-bottom:clamp(8px,2vh,18px)}
+  .cap p{position:absolute;inset:0;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+  .cap p.on{opacity:.85;transform:none;transition-delay:.25s}
+  .cap small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.7;margin-bottom:4px}
+  .words{position:relative;height:1.08em;overflow:hidden;font-size:clamp(64px,min(17vw,30vh),250px);font-weight:900;letter-spacing:-.055em;line-height:1.02;white-space:nowrap}
+  .w{position:absolute;left:0;top:0;display:flex}
+  .w span{display:inline-block;transform:translateY(110%);will-change:transform}
+
+  .deck{position:absolute;right:clamp(16px,9vw,150px);top:50%;width:clamp(130px,min(26vw,44vh),340px);transform:translateY(-52%);z-index:10;pointer-events:none}
+  .deck::before{content:"";display:block;aspect-ratio:4/5.5}
+  .card{position:absolute;inset:0;padding:7px 7px 0;background:#f6f2ea;border-radius:4px;transform-origin:50% 80%;
+    box-shadow:0 1px 1px rgba(0,0,0,.12),0 14px 30px -10px rgba(0,0,0,.4);will-change:transform}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#000;opacity:0;transition:opacity .6s;pointer-events:none}
+  .card[data-d="1"]::after{opacity:.06}.card[data-d="2"]::after{opacity:.12}.card[data-d="3"]::after{opacity:.18}
+  .art{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:2px}
+  .art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .art::after{content:"";position:absolute;inset:0;opacity:.18;mix-blend-mode:multiply;pointer-events:none;
+    background:radial-gradient(circle,#000 0 .5px,transparent .9px) 0 0/3px 3px}
+  .card figcaption{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#4a443c;font-weight:600;letter-spacing:-.01em;padding:7px 2px 0}
+  .card figcaption i{font-style:normal;font:600 9.5px ui-monospace,Menlo,Consolas,monospace;color:#9a9286;letter-spacing:.06em}
+
+  .spiral{background:
+      radial-gradient(circle at 52% 56%,rgba(26,12,6,.95) 0 4%,rgba(50,26,14,.6) 10%,transparent 34%),
+      repeating-radial-gradient(circle at 52% 56%,transparent 0 6px,rgba(70,36,18,.3) 6px 8px,rgba(255,250,240,.22) 8px 9px,transparent 9px 13px),
+      repeating-conic-gradient(from 8deg at 52% 56%,#f5e8d8 0 7deg,#d6bb9c 7deg 10deg,#ecd8c1 10deg 15deg),#e9d6bf}
+  .spiral::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 52% 56%,transparent 25%,rgba(70,34,16,.5) 80%)}
+
+  .ctrl{position:absolute;right:clamp(16px,5vw,64px);bottom:clamp(20px,5vh,44px);display:flex;align-items:center;gap:14px;z-index:30}
+  .dots{display:flex;gap:6px}
+  .dots i{width:18px;height:3px;border-radius:2px;background:currentColor;opacity:.28;transition:opacity .4s,width .4s}
+  .dots i.on{opacity:.95;width:32px}
+  .ctrl button{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;transition:background .2s,transform .15s}
+  .ctrl button:hover{background:rgba(255,255,255,.14)}
+  .ctrl button:active{transform:scale(.94)}
+  .ctrl button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .ctrl svg{width:16px;height:16px}
+
+  @media (max-width:700px){
+    .deck{right:50%;top:clamp(54px,11vh,90px);transform:translateX(42%);width:clamp(120px,min(44vw,32vh),260px)}
+    .txt{width:auto;right:16px;bottom:clamp(72px,12vh,100px)}
+    .words{font-size:clamp(56px,min(24vw,17vh),180px)}
+    .cap{font-size:12.5px}
+  }
+  @media (max-height:460px) and (min-width:701px){.cap{display:none}}
+</style>
+</head>
+<body>
+<section class="stage" id="stage" aria-roledescription="carousel" aria-label="사진 연작">
+  <div class="bar"><b>빛과 면 · 사진 연작</b><span id="count">01 / 04</span></div>
+  <div class="deck" id="deck"></div>
+  <div class="txt">
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="words" id="words" aria-hidden="true"></div>
+  </div>
+  <div class="ctrl">
+    <div class="dots" id="dots"></div>
+    <button id="prev" aria-label="이전 사진"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button id="next" aria-label="다음 사진"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg></button>
+  </div>
+</section>
+<script>
+(() => {
+  const SL = [
+    { w: '형태', bg: '#e2462d', fg: '#fff4e8', t: '나선 계단', cap: '빙글빙글 감기며 내려가는 계단을 꼭대기에서 내려다봤어요.' },
+    { w: '코발트', bg: '#2147c6', fg: '#eef1ff', t: '긴 복도', cap: '끝이 보이지 않는 복도에 파란 빛이 조용히 고여 있어요.' },
+    { w: '햇볕', bg: '#f0b429', fg: '#2a1e08', t: '볕 드는 계단', cap: '오후 네 시쯤, 햇볕이 계단을 한 칸씩 데워요.' },
+    { w: '모래', bg: '#c98a5a', fg: '#fff6ea', t: '물결', cap: '파도가 밀려왔다 빠지면 모래 위에 줄무늬가 남아요.' }
+  ];
+  const N = SL.length;
+  const R = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), deck = $('deck'), wordsEl = $('words'), capEl = $('cap'), dotsEl = $('dots'), count = $('count');
+  const f = n => n.toFixed(2);
+
+  // ── 그림 ──
+  function spiralSVG() {
+    let d = '', cx = 52, cy = 70;
+    for (let a = 0; a < 34; a += .12) { const r = 1.5 + a * 2.25, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .96; d += (a ? 'L' : 'M') + f(x) + ' ' + f(y); }
+    return '<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><path d="' + d + '" fill="none" stroke="#3b2214" stroke-width="1.6" opacity=".55"/>' +
+      '<path d="' + d + '" fill="none" stroke="#fff6ea" stroke-width=".5" opacity=".5" transform="translate(-.6 -.8)"/></svg>';
+  }
+  function corridorSVG() {
+    const ex0 = 41, ex1 = 59, ey0 = 50, ey1 = 72;
+    const L = (a, b, t) => a + (b - a) * t;
+    let s = '<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><defs>' +
+      '<linearGradient id="cf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7f93d6"/><stop offset="1" stop-color="#dfe6ff"/></linearGradient>' +
+      '<linearGradient id="cc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3f95"/><stop offset="1" stop-color="#9fb1ee"/></linearGradient>' +
+      '<linearGradient id="cl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3851b8"/><stop offset="1" stop-color="#c9d4ff"/></linearGradient>' +
+      '<linearGradient id="cr" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#4a63c8"/><stop offset="1" stop-color="#d9e1ff"/></linearGradient>' +
+      '<radialGradient id="ce" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cdd8ff"/></radialGradient></defs>' +
+      '<polygon points="0,0 100,0 ' + ex1 + ',' + ey0 + ' ' + ex0 + ',' + ey0 + '" fill="url(#cc)"/>' +
+      '<polygon points="0,125 100,125 ' + ex1 + ',' + ey1 + ' ' + ex0 + ',' + ey1 + '" fill="url(#cf)"/>' +
+      '<polygon points="0,0 ' + ex0 + ',' + ey0 + ' ' + ex0 + ',' + ey1 + ' 0,125" fill="url(#cl)"/>' +
+      '<polygon points="100,0 ' + ex1 + ',' + ey0 + ' ' + ex1 + ',' + ey1 + ' 100,125" fill="url(#cr)"/>';
+    const T = [0, .3, .52, .67, .78, .86, .92];
+    for (let i = 0; i < T.length - 1; i++) {
+      const a = T[i], b = T[i + 1];
+      if (i % 2 === 0) {
+        s += '<polygon points="' + [L(0, ex0, a), L(0, ey0, a), L(0, ex0, b), L(0, ey0, b), L(0, ex0, b), L(125, ey1, b), L(0, ex0, a), L(125, ey1, a)].map(f).join(' ') + '" fill="#1b2a78" opacity=".22"/>';
+        s += '<polygon points="' + [L(100, ex1, a), L(0, ey0, a), L(100, ex1, b), L(0, ey0, b), L(100, ex1, b), L(125, ey1, b), L(100, ex1, a), L(125, ey1, a)].map(f).join(' ') + '" fill="#ffffff" opacity=".14"/>';
+      }
+      s += '<line x1="' + f(L(0, ex0, a)) + '" y1="' + f(L(125, ey1, a)) + '" x2="' + f(L(100, ex1, a)) + '" y2="' + f(L(125, ey1, a)) + '" stroke="#ffffff" stroke-width=".35" opacity=".45"/>';
+      s += '<line x1="' + f(L(0, ex0, a)) + '" y1="' + f(L(0, ey0, a)) + '" x2="' + f(L(100, ex1, a)) + '" y2="' + f(L(0, ey0, a)) + '" stroke="#ffffff" stroke-width=".5" opacity=".6"/>';
+    }
+    s += '<polygon points="' + [L(100, ex1, .3), L(125, ey1, .3), L(100, ex1, .52), L(125, ey1, .52), 30, 125, 52, 125].map(f).join(' ') + '" fill="#ffffff" opacity=".18"/>';
+    s += '<rect x="' + ex0 + '" y="' + ey0 + '" width="' + (ex1 - ex0) + '" height="' + (ey1 - ey0) + '" fill="url(#ce)"/>' +
+      '<rect x="' + (ex0 + 6) + '" y="' + (ey0 + 6) + '" width="6" height="16" fill="#0f1a57" opacity=".5"/></svg>';
+    return s;
+  }
+  function stairsSVG() {
+    let s = '<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><defs>' +
+      '<linearGradient id="sw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dca6"/><stop offset="1" stop-color="#e3a65e"/></linearGradient>' +
+      '<linearGradient id="sr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9803f"/><stop offset="1" stop-color="#a9622c"/></linearGradient>' +
+      '<linearGradient id="sb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe9" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect width="100" height="125" fill="url(#sw)"/>' +
+      '<rect x="8" y="8" width="22" height="30" rx="1" fill="#fff7de" opacity=".9"/><line x1="19" y1="8" x2="19" y2="38" stroke="#e7b06c" stroke-width="1.2"/><line x1="8" y1="23" x2="30" y2="23" stroke="#e7b06c" stroke-width="1.2"/>';
+    for (let k = 0; k < 11; k++) {
+      const x = 4 + k * 8.6, y = 121 - k * 8.4;
+      s += '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(100 - x) + '" height="' + f(125 - y) + '" fill="url(#sr)"/>' +
+        '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(100 - x) + '" height="2" fill="#f3c486"/>';
+    }
+    s += '<polygon points="14,0 46,0 100,58 100,104 72,125 40,125" fill="url(#sb)" opacity=".75"/>';
+    for (let i = 0; i < 6; i++) { const x = 30 + i * 9; s += '<line x1="' + x + '" y1="20" x2="' + (x + 40) + '" y2="125" stroke="#8a4a1c" stroke-width="1.6" opacity=".14"/>'; }
+    s += '<line x1="20" y1="12" x2="104" y2="96" stroke="#7a3f16" stroke-width="2.2" opacity=".12"/></svg>';
+    return s;
+  }
+  function waveSVG() {
+    let s = '<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice"><defs>' +
+      '<linearGradient id="wk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c9a4"/><stop offset="1" stop-color="#f7e3c9"/></linearGradient>' +
+      '<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c99d"/><stop offset="1" stop-color="#c99666"/></linearGradient></defs>' +
+      '<rect width="100" height="125" fill="url(#wk)"/><circle cx="72" cy="22" r="8" fill="#fff4dc" opacity=".9"/>';
+    const cols = ['#4c97a0', '#3a8590', '#2d727f', '#22606f', '#1b5262', '#2b7480'];
+    for (let i = 0; i < 6; i++) {
+      const base = 42 + i * 9.5, A = 1.6 + i * .7, ph = i * 1.7, fr = .07 + i * .012;
+      let d = 'M0 125L0 ' + f(base);
+      for (let x = 0; x <= 100; x += 4) d += 'L' + x + ' ' + f(base + Math.sin(x * fr + ph) * A);
+      d += 'L100 125Z';
+      let foam = '';
+      for (let x = 0; x <= 100; x += 4) foam += (x ? 'L' : 'M') + x + ' ' + f(base + Math.sin(x * fr + ph) * A);
+      s += '<path d="' + d + '" fill="' + cols[i] + '"/><path d="' + foam + '" fill="none" stroke="#f4fbf8" stroke-width="' + (.6 + i * .18) + '" opacity="' + (.45 + i * .07) + '"/>';
+    }
+    let sd = 'M0 125L0 104';
+    for (let x = 0; x <= 100; x += 4) sd += 'L' + x + ' ' + f(102 + Math.sin(x * .09 + 1) * 3 + x * .04);
+    sd += 'L100 125Z';
+    s += '<path d="' + sd + '" fill="url(#wd)"/>';
+    for (let i = 0; i < 5; i++) {
+      let rp = '';
+      for (let x = 0; x <= 100; x += 5) rp += (x ? 'L' : 'M') + x + ' ' + f(110 + i * 3.4 + Math.sin(x * .16 + i) * 1.1 + x * .04);
+      s += '<path d="' + rp + '" fill="none" stroke="#9c6c43" stroke-width=".5" opacity=".45"/>';
+    }
+    return s + '</svg>';
+  }
+  const ART = [['spiral', spiralSVG], ['', corridorSVG], ['', stairsSVG], ['', waveSVG]];
+
+  // ── 빌드 ──
+  const cards = SL.map((s, i) => {
+    const c = document.createElement('figure');
+    c.className = 'card';
+    c.innerHTML = '<div class="art ' + ART[i][0] + '">' + ART[i][1]() + '</div><figcaption>' + s.t + '<i>No.0' + (i + 1) + '</i></figcaption>';
+    deck.appendChild(c); return c;
+  });
+  const words = SL.map(s => {
+    const w = document.createElement('div');
+    w.className = 'w';
+    w.innerHTML = [...s.w].map(ch => '<span>' + ch + '</span>').join('');
+    wordsEl.appendChild(w); return w;
+  });
+  const caps = SL.map((s, i) => {
+    const p = document.createElement('p');
+    p.innerHTML = '<small>0' + (i + 1) + ' — ' + s.w + '</small>' + s.cap;
+    capEl.appendChild(p); return p;
+  });
+  const dots = SL.map(() => { const d = document.createElement('i'); dotsEl.appendChild(d); return d; });
+
+  const DEPTH = ['translate(0px,0px) rotate(-2deg) scale(1)', 'translate(16px,-12px) rotate(3deg) scale(.95)',
+    'translate(30px,-22px) rotate(-5deg) scale(.9)', 'translate(42px,-30px) rotate(6deg) scale(.86)'];
+  const AWAY = 'translate(-122%,5%) rotate(-14deg) scale(1)';
+  let cur = 0, busy = false;
+
+  function layoutDeck(skip, instant) {
+    cards.forEach((c, j) => {
+      if (c === skip) return;
+      const d = (j - cur + N) % N;
+      c.style.transition = instant || R.matches ? 'none' : 'transform .7s cubic-bezier(.2,.8,.2,1)';
+      c.style.transform = DEPTH[d]; c.style.zIndex = 10 - d; c.dataset.d = d;
+    });
+  }
+  function wordOut(i, dir) {
+    [...words[i].children].forEach((l, k) => {
+      l.style.transition = R.matches ? 'none' : 'transform .55s cubic-bezier(.6,0,.4,1) ' + (k * .04) + 's';
+      l.style.transform = 'translateY(' + (dir > 0 ? -110 : 110) + '%)';
+    });
+  }
+  function wordIn(i, dir) {
+    const ls = [...words[i].children];
+    ls.forEach(l => { l.style.transition = 'none'; l.style.transform = 'translateY(' + (dir > 0 ? 110 : -110) + '%)'; });
+    words[i].offsetWidth;
+    ls.forEach((l, k) => { l.style.transition = R.matches ? 'none' : 'transform .85s cubic-bezier(.2,.8,.2,1) ' + (.15 + k * .07) + 's'; l.style.transform = 'translateY(0)'; });
+  }
+  function paint() {
+    const s = SL[cur];
+    stage.style.backgroundColor = s.bg; stage.style.color = s.fg;
+    document.body.style.background = s.bg;
+    caps.forEach((p, i) => p.classList.toggle('on', i === cur));
+    dots.forEach((d, i) => d.classList.toggle('on', i === cur));
+    count.textContent = '0' + (cur + 1) + ' / 0' + N;
+    cards.forEach((c, i) => c.setAttribute('aria-hidden', String(i !== cur)));
+  }
+
+  function go(dir) {
+    if (busy) return;
+    busy = true;
+    const old = cur; cur = (cur + dir + N) % N;
+    wordOut(old, dir); wordIn(cur, dir); paint();
+    if (R.matches) { layoutDeck(null, true); busy = false; return; }
+    const opts = { duration: 950, easing: 'cubic-bezier(.3,.6,.25,1)' };
+    if (dir > 0) {
+      const c = cards[old], start = c.style.transform || DEPTH[0];
+      layoutDeck(c);
+      c.style.transition = 'none'; c.style.transform = DEPTH[N - 1]; c.dataset.d = N - 1;
+      c.animate([{ transform: start }, { transform: AWAY, offset: .45 }, { transform: DEPTH[N - 1] }], opts);
+      setTimeout(() => { c.style.zIndex = 10 - (N - 1); }, 420);
+    } else {
+      const c = cards[cur];
+      layoutDeck(c);
+      c.style.transition = 'none'; c.style.transform = DEPTH[0]; c.dataset.d = 0;
+      c.animate([{ transform: DEPTH[N - 1] }, { transform: AWAY, offset: .45 }, { transform: DEPTH[0] }], opts);
+      setTimeout(() => { c.style.zIndex = 10; }, 420);
+    }
+    setTimeout(() => { busy = false; }, 680);
+  }
+
+  $('next').addEventListener('click', () => go(1));
+  $('prev').addEventListener('click', () => go(-1));
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(-1); e.preventDefault(); }
+  });
+
+  // 끌기
+  let x0 = null, dx = 0, pid = null;
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || busy || e.button > 0) return;
+    x0 = e.clientX; dx = 0; pid = e.pointerId; stage.setPointerCapture(pid); stage.classList.add('drag');
+  });
+  stage.addEventListener('pointermove', e => {
+    if (x0 === null || e.pointerId !== pid) return;
+    dx = e.clientX - x0;
+    const c = cards[cur];
+    c.style.transition = 'none';
+    c.style.transform = 'translate(' + f(dx * .9) + 'px,' + f(Math.abs(dx) * .04) + 'px) rotate(' + f(-2 + dx * .035) + 'deg) scale(1)';
+  });
+  const end = () => {
+    if (x0 === null) return;
+    x0 = null; stage.classList.remove('drag');
+    if (dx < -60) go(1);
+    else if (dx > 60) go(-1);
+    else layoutDeck();
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+
+  // 시작
+  layoutDeck(null, true); paint();
+  [...words[0].children].forEach(l => { l.style.transform = 'translateY(110%)'; });
+  setTimeout(() => wordIn(0, 1), 60);
+})();
+</script>
+</body>
+</html>

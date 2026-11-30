@@ -1,0 +1,192 @@
+<!doctype html>
+<!-- meta: {"name":"무대 조명 Carousel","cat":"갤러리","desc":"초상 카드가 한 줄로 늘어서 있고, 가운데 카드에만 핀 조명이 떨어져요. 끌거나 옆 카드를 누르면 스르륵 넘어가요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>무대 조명 캐러셀</title>
+<style>
+  :root{--ink:#f4f1ea;--mute:rgba(244,241,234,.52);--warm:#ffe2b0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{min-height:100vh;overflow:hidden;color:var(--ink);background:radial-gradient(80% 60% at 50% 100%,#17140f,#0a0908 60%,#060505);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .scene{position:relative;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .beam{position:absolute;left:50%;top:0;width:var(--bw,520px);height:calc(var(--ch,420px) + 14vh);transform:translateX(-50%);pointer-events:none;z-index:1;
+    clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(255,236,200,.38),rgba(255,226,176,.12) 60%,rgba(255,226,176,0));
+    filter:blur(6px);mix-blend-mode:screen;animation:hum 6s ease-in-out infinite}
+  @keyframes hum{0%,100%{opacity:.9}45%{opacity:1}52%{opacity:.82}58%{opacity:.96}}
+  .pool{position:absolute;left:50%;width:calc(var(--cw,300px) * 1.9);height:70px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:0;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(255,226,176,.28),transparent 70%)}
+  .lamp{position:absolute;left:50%;top:0;width:56px;height:14px;transform:translateX(-50%);border-radius:0 0 28px 28px;z-index:2;
+    background:linear-gradient(180deg,#2a2621,#14120f);box-shadow:0 6px 20px rgba(255,226,176,.4)}
+  .lamp::after{content:"";position:absolute;left:14px;right:14px;bottom:-2px;height:4px;border-radius:4px;background:#fff1d4;box-shadow:0 0 14px 4px rgba(255,230,180,.8)}
+  .track{position:relative;width:100%;height:var(--ch,420px);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;z-index:3}
+  .track.drag{cursor:grabbing}
+  .card{position:absolute;left:50%;top:0;width:var(--cw,300px);height:var(--ch,420px);margin-left:calc(var(--cw,300px) / -2);border:0;padding:0;background:none;font:inherit;color:inherit;
+    border-radius:18px;cursor:pointer;will-change:transform;transform-origin:50% 60%}
+  .pic{position:absolute;inset:0;border-radius:inherit;overflow:hidden;box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.08)}
+  .pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .lit{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(70% 45% at 50% 0%,rgba(255,236,200,.35),transparent 70%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px rgba(255,230,190,.3)}
+  .dim{position:absolute;inset:0;border-radius:inherit;background:#050404;pointer-events:none}
+  .card:focus-visible{outline:2px solid var(--warm);outline-offset:4px}
+  .info{position:relative;z-index:4;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px;transition:opacity .25s}
+  .info.fade{opacity:0}
+  .info small{font-size:11px;color:var(--mute);letter-spacing:.06em}
+  .info b{font-size:clamp(16px,2.2vw,20px);font-weight:700;letter-spacing:-.02em}
+  .info p{font-size:12.5px;color:rgba(244,241,234,.7)}
+  .go{margin-top:6px;font:inherit;font-size:12px;font-weight:650;border-radius:999px;padding:7px 16px;border:1px solid rgba(255,226,176,.4);background:rgba(255,226,176,.08);color:var(--warm);cursor:pointer;transition:background .2s}
+  .go:hover{background:rgba(255,226,176,.16)}
+  .go:focus-visible,.arw:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+  .arw{position:absolute;top:50%;z-index:5;width:40px;height:40px;margin-top:-20px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(20,18,15,.6);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background .2s,opacity .2s}
+  .arw:hover{background:rgba(60,54,46,.7)}
+  .arw[disabled]{opacity:.25;cursor:default}
+  .arw.l{left:max(12px,3vw)}.arw.r{right:max(12px,3vw)}
+  .count{position:absolute;right:18px;top:16px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;z-index:5}
+  .brand{position:absolute;left:18px;top:16px;font-size:12px;font-weight:700;z-index:5}
+  @media (max-width:560px){.arw{display:none}}
+  @media (max-height:460px){.info p{display:none}.info{min-height:60px}}
+  @media (prefers-reduced-motion:reduce){.beam{animation:none}}
+</style>
+</head>
+<body>
+<main class="scene" id="scene">
+  <div class="brand">작은 극장 · 이번 시즌 배우들</div>
+  <div class="count" id="count"></div>
+  <div class="lamp"></div>
+  <div class="beam" id="beam"></div>
+  <div class="track" id="track" role="group" aria-roledescription="캐러셀" aria-label="배우 소개"></div>
+  <div class="pool" id="pool"></div>
+  <div class="info" id="info" aria-live="polite"><small></small><b></b><p></p><button class="go" type="button" id="go">출연작 보기</button></div>
+  <button class="arw l" id="prev" type="button" aria-label="이전 배우"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <button class="arw r" id="next" type="button" aria-label="다음 배우"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+</main>
+<script>
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 가상의 인물: 색 조명만 다른 실루엣 초상
+  const people=[
+    {n:'윤해솔',r:'주연 · 등대지기 역',w:'봄 공연 「바다 끝 집」',bg:['#1b2a44','#0b1220'],key:'#ff9b6a',rim:'#6ec3ff',skin:'#c99a82',hair:'#1a1412',style:0},
+    {n:'서도윤',r:'조연 · 우체부 역',w:'겨울 공연 「눈 오는 역」',bg:['#3a1838','#140812'],key:'#ffd28a',rim:'#ff5fa2',skin:'#b88670',hair:'#2a1a12',style:1},
+    {n:'한여름',r:'주연 · 화가 역',w:'여름 공연 「노란 방」',bg:['#123a34','#06140f'],key:'#ffe3a0',rim:'#3fe0b6',skin:'#d3a68c',hair:'#3b2316',style:2},
+    {n:'백지호',r:'조연 · 선장 역',w:'가을 공연 「안개 항구」',bg:['#2d2a1a','#110f08'],key:'#ffb45e',rim:'#9ab8ff',skin:'#a87a62',hair:'#0f0c0a',style:3},
+    {n:'문나래',r:'주연 · 피아니스트 역',w:'봄 공연 「느린 박자」',bg:['#24204a','#0b0a1c'],key:'#ffc4d8',rim:'#8a7bff',skin:'#cfa08a',hair:'#20140f',style:4},
+    {n:'강이든',r:'조연 · 정원사 역',w:'여름 공연 「온실의 밤」',bg:['#3a1f12','#140a05'],key:'#ffd9a0',rim:'#ff7a3c',skin:'#b98a72',hair:'#2b1b10',style:5}
+  ];
+  function portrait(p,i){
+    const id='p'+i;
+    const hair=[
+      '<path d="M62 92c0-34 18-50 38-50s38 16 38 50c-6-14-16-22-38-22s-32 8-38 22z" fill="'+p.hair+'"/>',
+      '<path d="M58 104c-4-44 18-64 42-64s46 20 42 64c-2 30-6 52-10 64h-8c6-26 6-56-4-74-8 10-26 14-40 12-8 18-8 38-4 62h-8c-6-16-10-38-10-64z" fill="'+p.hair+'"/>',
+      '<path d="M60 96c0-36 20-54 40-54 24 0 42 18 40 52-10-8-20-28-26-30-10 12-32 18-54 32z" fill="'+p.hair+'"/><circle cx="100" cy="38" r="14" fill="'+p.hair+'"/>',
+      '<path d="M64 84c4-26 18-38 36-38s32 12 36 38c-12-6-24-8-36-8s-24 2-36 8z" fill="'+p.hair+'"/><path d="M76 132c6 12 14 16 24 16s18-4 24-16c-4 18-12 26-24 26s-20-8-24-26z" fill="'+p.hair+'" opacity=".85"/>',
+      '<path d="M60 98c-2-36 18-56 40-56s42 20 40 56c-4-4-6-16-10-22-14 4-36 4-58-4-6 8-8 18-12 26z" fill="'+p.hair+'"/><path d="M60 98c-4 22-2 44 4 58h10c-6-18-8-38-6-58z" fill="'+p.hair+'"/>',
+      '<path d="M66 90c0-30 14-46 34-46s34 16 34 46c-4-12-14-18-34-18s-30 6-34 18z" fill="'+p.hair+'"/><path d="M56 78c10-16 30-24 44-24s34 8 44 24c-14-6-28-8-44-8s-30 2-44 8z" fill="#151210"/><path d="M48 80h104" stroke="#151210" stroke-width="5" stroke-linecap="round"/>'
+    ][p.style];
+    return `<svg viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+      <radialGradient id="${id}b" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></radialGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${p.key}" stop-opacity=".75"/><stop offset=".45" stop-color="${p.key}" stop-opacity=".08"/><stop offset=".8" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="${p.rim}" stop-opacity=".85"/></linearGradient>
+      <radialGradient id="${id}g" cx=".85" cy=".4" r=".5"><stop offset="0" stop-color="${p.rim}" stop-opacity=".45"/><stop offset="1" stop-color="${p.rim}" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}c"><path d="M20 280c4-50 30-70 58-78l8-26h28l8 26c28 8 54 28 58 78z"/><ellipse cx="100" cy="110" rx="34" ry="44"/><rect x="86" y="140" width="28" height="44"/></clipPath>
+    </defs>
+    <rect width="200" height="280" fill="url(#${id}b)"/><rect width="200" height="280" fill="url(#${id}g)"/>
+    <circle cx="${40+i*23%120}" cy="${60+i*37%80}" r="38" fill="${p.rim}" opacity=".08"/>
+    <path d="M20 280c4-50 30-70 58-78l8-26h28l8 26c28 8 54 28 58 78z" fill="#16120f"/>
+    <rect x="86" y="140" width="28" height="44" fill="${p.skin}" opacity=".85"/>
+    <ellipse cx="100" cy="110" rx="34" ry="44" fill="${p.skin}"/>
+    <g clip-path="url(#${id}c)"><rect width="200" height="280" fill="url(#${id}k)"/><path d="M100 70c4 30 6 48 2 60" stroke="#000" stroke-opacity=".12" stroke-width="10" fill="none"/></g>
+    <path d="M78 202c8 10 16 14 22 14s14-4 22-14" fill="none" stroke="${p.rim}" stroke-opacity=".4" stroke-width="2"/>
+    ${hair}
+    <path d="M132 86c6 18 4 40-6 58" stroke="${p.rim}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M150 240c6 12 9 26 10 40" stroke="${p.rim}" stroke-width="2" fill="none" opacity=".55"/>
+    </svg>`;
+  }
+  const track=document.getElementById('track'),scene=document.getElementById('scene'),info=document.getElementById('info');
+  const beam=document.getElementById('beam'),pool=document.getElementById('pool'),count=document.getElementById('count');
+  const N=people.length;
+  const cards=people.map((p,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='card';
+    b.setAttribute('aria-label',p.n+' 카드');
+    b.innerHTML=`<span class="pic">${portrait(p,i)}</span><span class="lit"></span><span class="dim"></span>`;
+    b.addEventListener('click',()=>{if(moved)return;if(i!==target)to(i)});
+    track.appendChild(b);
+    return {el:b,lit:b.querySelector('.lit'),dim:b.querySelector('.dim')};
+  });
+
+  let cw=300,ch=420,gap=0;
+  function measure(){
+    const H=innerHeight,W=innerWidth;
+    ch=Math.max(180,Math.min((H-150)*.92,480));cw=ch*.7;
+    if(cw>W*.56){cw=W*.56;ch=cw/.7}
+    gap=cw*.86;
+    const r=document.documentElement.style;
+    r.setProperty('--cw',cw+'px');r.setProperty('--ch',ch+'px');r.setProperty('--bw',(cw*1.9)+'px');
+    requestAnimationFrame(()=>{const tr=track.getBoundingClientRect();pool.style.top=(tr.bottom-40)+"px";beam.style.height=(tr.bottom+12)+"px"});
+  }
+
+  // 스프링 위치
+  let pos=2,vel=0,target=2,raf=0,last=0,shown=-1;
+  function render(){
+    cards.forEach((c,i)=>{
+      const d=i-pos,ad=Math.abs(d);
+      const sc=1-Math.min(ad,2)*.17;
+      const x=Math.sign(d)*(Math.min(ad,1)*gap+Math.max(0,ad-1)*gap*.68);
+      c.el.style.transform=`translateX(${x}px) translateY(${Math.min(ad,1.5)*ch*.04}px) scale(${sc})`;
+      c.el.style.zIndex=100-Math.round(ad*10);
+      c.dim.style.opacity=Math.min(.72,ad*.55).toFixed(3);
+      c.lit.style.opacity=Math.max(0,1-ad*1.4).toFixed(3);
+      c.el.tabIndex=Math.round(pos)===i?0:-1;
+    });
+    const near=Math.max(0,Math.min(N-1,Math.round(pos)));
+    if(near!==shown){shown=near;showInfo(near)}
+  }
+  let it;
+  function showInfo(i){
+    const p=people[i];info.classList.add('fade');clearTimeout(it);
+    it=setTimeout(()=>{info.querySelector('small').textContent=p.r;info.querySelector('b').textContent=p.n;info.querySelector('p').textContent=p.w+'에 나와요';info.classList.remove('fade')},reduce?0:160);
+    count.textContent=String(i+1).padStart(2,'0')+' / '+String(N).padStart(2,'0');
+    document.getElementById('prev').disabled=i===0;document.getElementById('next').disabled=i===N-1;
+  }
+  function step(now){
+    const dt=Math.min(.032,(now-last)/1000||.016);last=now;
+    const k=150,c=17;
+    vel+=((target-pos)*k-vel*c)*dt;pos+=vel*dt;
+    render();
+    if(Math.abs(target-pos)<.0008&&Math.abs(vel)<.002){pos=target;vel=0;render();raf=0;return}
+    raf=requestAnimationFrame(step);
+  }
+  function kick(){if(reduce){pos=target;vel=0;render();return}if(!raf){last=performance.now();raf=requestAnimationFrame(step)}}
+  function to(i){target=Math.max(0,Math.min(N-1,i));kick()}
+
+  document.getElementById('prev').onclick=()=>to(target-1);
+  document.getElementById('next').onclick=()=>to(target+1);
+  document.getElementById('go').onclick=e=>{const b=e.currentTarget;b.textContent=people[shown].n+' 출연작을 불러왔어요';setTimeout(()=>b.textContent='출연작 보기',1600)};
+  addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){to(target-1);cards[target].el.focus({preventScroll:true})}else if(e.key==='ArrowRight'){to(target+1);cards[target].el.focus({preventScroll:true})}});
+
+  // 끌기
+  let dragging=false,moved=false,sx=0,sp=0,lx=0,lt=0,dv=0,pid=null;
+  track.addEventListener('pointerdown',e=>{dragging=true;moved=false;sx=lx=e.clientX;sp=pos;lt=performance.now();dv=0;pid=e.pointerId});
+  addEventListener('pointermove',e=>{
+    if(!dragging||e.pointerId!==pid)return;
+    const dx=e.clientX-sx;
+    if(!moved&&Math.abs(dx)>6){moved=true;track.classList.add('drag');try{track.setPointerCapture(pid)}catch(_){}cancelAnimationFrame(raf);raf=0}
+    if(!moved)return;
+    const now=performance.now();dv=dv*.5+(-(e.clientX-lx)/gap/Math.max(.008,(now-lt)/1000))*.5;lx=e.clientX;lt=now;
+    let p=sp-dx/gap;if(p<0)p*=.35;if(p>N-1)p=N-1+(p-N+1)*.35;
+    pos=p;vel=dv;render();
+  });
+  const end=()=>{
+    if(!dragging)return;dragging=false;track.classList.remove('drag');
+    if(moved){target=Math.max(0,Math.min(N-1,Math.round(pos+Math.max(-1.2,Math.min(1.2,vel*.18)))));kick()}
+    setTimeout(()=>{moved=false},0);
+  };
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+
+  addEventListener('resize',()=>{measure();render()});
+  measure();render();
+})();
+</script>
+</body>
+</html>

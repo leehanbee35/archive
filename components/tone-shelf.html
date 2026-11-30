@@ -48,19 +48,19 @@
   <div class="row" id="row"></div>
 </div>
 <div class="ui top"><b>색조 선반</b><span>열 가지 분위기</span></div>
-<div class="ui bot"><span id="cur">숲속 만</span><span class="num" id="num">01 / 10</span></div>
+<div class="ui bot"><span id="cur">숲 초록</span><span class="num" id="num">01 / 10</span></div>
 <script>
 const TONES=[
-  ['숲속 만','#0f3b33','#7fb59a','#d9e8b0',160],
+  ['숲 초록','#0f3b33','#7fb59a','#d9e8b0',160],
   ['애쉬 레드','#4a1a1d','#c9655a','#f2b8a0',200],
   ['화강암','#2e3035','#a8a39b','#e0dcd3',135],
   ['호박빛','#6e3209','#f1a541','#ffe0a0',190],
-  ['북서풍','#1a3050','#8fb6d2','#e6f0f5',150],
-  ['스카이라인','#3e4fa0','#f08a5d','#ffd1a1',175],
-  ['물밑','#021d31','#1f8f97','#8fe0d2',200],
+  ['겨울 하늘','#1a3050','#8fb6d2','#e6f0f5',150],
+  ['노을 하늘','#3e4fa0','#f08a5d','#ffd1a1',175],
+  ['깊은 바다','#021d31','#1f8f97','#8fe0d2',200],
   ['들꽃','#d98ab5','#f5e08a','#fff5d8',140],
-  ['서리 결','#b7c7d3','#f4f7f8','#ffffff',165,1],
-  ['자정 보라','#120a2a','#6b3fa0','#d39cf0',210]];
+  ['서리빛','#b7c7d3','#f4f7f8','#ffffff',165,1],
+  ['한밤 보라','#120a2a','#6b3fa0','#d39cf0',210]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const N=TONES.length,stage=document.getElementById('stage'),row=document.getElementById('row');
 const num=document.getElementById('num'),curEl=document.getElementById('cur');

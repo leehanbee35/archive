@@ -226,14 +226,14 @@ function layerHTML(th) {
     </div>
     <div class="r">
       <span class="scale mono">1:100 @ A1 · REV C</span>
-      <div class="seg"><button data-v="trace" class="${th === 'trace' ? 'on' : ''}">트레이스</button><button data-v="blue" class="${th === 'blue' ? 'on' : ''}">청사진</button></div>
+      <div class="seg"><button data-v="trace" class="${th === 'trace' ? 'on' : ''}">트레이싱지</button><button data-v="blue" class="${th === 'blue' ? 'on' : ''}">청사진</button></div>
       <div class="who"><b style="background:#e0484a">한</b><b style="background:#6d6af0">민</b></div>
     </div>
   </div>
   <div class="main">
     <section class="panel plan"><div class="ph mono"><span>01 — 1층 평면도</span><b>연면적 85.0 m²</b></div>${planSVG(th)}</section>
     <section class="panel sun"><div class="ph mono"><span>02 — 일조 분석</span><b>하지</b></div>${sunSVG()}
-      <div class="sunrow"><div><small class="mono suntime">6월 21일 · 14:20</small><small>거실 볕 드는 정도</small></div><div class="pct">0%</div></div></section>
+      <div class="sunrow"><div><small class="mono suntime">6월 21일 · 14:20</small><small>거실에 드는 볕</small></div><div class="pct">0%</div></div></section>
     <section class="panel"><div class="ph mono"><span>03 — 면적</span><b>m²</b></div>
       <div class="rows">${ROOMS.map(r => `<div class="ar" data-room="${r.id}"><span>${r.name}</span><span class="mono">${r.a.toFixed(1)}</span></div>`).join('')}</div>
       <div class="tot mono"><span>전용 ${total}</span><b>연면적 85.0</b></div></section>

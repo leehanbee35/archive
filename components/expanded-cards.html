@@ -1,0 +1,346 @@
+<!doctype html>
+<!-- meta: {"name":"빛 전시실 Expanding Cards","cat":"갤러리","desc":"세로로 늘어선 여섯 개의 그림 중 하나에 마우스를 올리면 부드럽게 넓게 펼쳐지고 설명이 떠올라요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>빛 전시실</title>
+<style>
+  :root{--bg:#09090b;--ink:#f3efe8;--mute:#7c7a80;--line:rgba(255,255,255,.08);--ease:cubic-bezier(.22,.8,.2,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;overflow-x:hidden;color:var(--ink);
+    background:radial-gradient(70% 50% at 50% 0%,#17161b,var(--bg));
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(1200px,100%);display:flex;flex-direction:column;gap:14px}
+  .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--mute)}
+  .head b{color:var(--ink);font-weight:650;font-size:14px;letter-spacing:-.01em}
+  .row{display:flex;gap:8px;height:clamp(300px,74vh,640px);width:100%}
+  .p{position:relative;flex:1 1 0;min-width:0;min-height:0;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;
+    background:#111;color:inherit;font:inherit;text-align:left;isolation:isolate;
+    transition:flex-grow .75s var(--ease),box-shadow .4s;box-shadow:inset 0 0 0 1px var(--line)}
+  .p.open{flex-grow:7;cursor:default}
+  .p:focus-visible{outline:2px solid #f6d48a;outline-offset:3px}
+  .art{position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);transform:translate(-50%,-50%);pointer-events:none}
+  .art canvas{display:block;width:100%;height:100%;transform:scale(1.03);transform-origin:50% 50%}
+  .glow{position:absolute;width:var(--gs);height:var(--gs);left:var(--gx);top:var(--gy);margin:calc(var(--gs) / -2) 0 0 calc(var(--gs) / -2);
+    border-radius:50%;background:radial-gradient(circle,var(--gc),transparent 68%);mix-blend-mode:screen;opacity:0;transition:opacity .8s}
+  .p.open .glow{opacity:.7}
+  .p::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 30%,transparent 55%,rgba(0,0,0,.72));transition:opacity .6s}
+  .p:not(.open)::after{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15) 40%,rgba(0,0,0,.55))}
+  .strip{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;writing-mode:vertical-rl;
+    font-size:12px;letter-spacing:.08em;color:rgba(255,255,255,.78);white-space:nowrap;transition:opacity .35s}
+  .strip i{font-style:normal;color:rgba(255,255,255,.45);margin-bottom:8px;display:inline-block;font-variant-numeric:tabular-nums}
+  .p.open .strip{opacity:0}
+  .cap{position:absolute;left:clamp(16px,2.4vw,28px);right:clamp(16px,2.4vw,28px);bottom:clamp(16px,2.4vw,26px);z-index:2;
+    opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s;pointer-events:none;min-width:220px}
+  .p.open .cap{opacity:1;transform:none;transition:opacity .6s .35s,transform .6s .35s var(--ease)}
+  .cap small{display:block;font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.06em;margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .cap h2{font-size:clamp(18px,2.2vw,24px);font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+  .cap p{font-size:13px;color:rgba(255,255,255,.72);line-height:1.5}
+  .hint{font-size:12px;color:var(--mute);text-align:center}
+  kbd{font-family:inherit;font-size:11px;padding:1px 6px;border-radius:5px;background:#1d1c21;box-shadow:inset 0 0 0 1px var(--line)}
+
+  @media (prefers-reduced-motion:no-preference){
+    .p.open .art canvas{animation:drift 16s ease-in-out infinite alternate}
+    .p.open .glow{animation:pulse 5s ease-in-out infinite alternate}
+  }
+  @keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.09) translate(-1.2%,.8%)}}
+  @keyframes pulse{from{transform:scale(.9);opacity:.45}to{transform:scale(1.12);opacity:.85}}
+  @media (prefers-reduced-motion:reduce){.p,.cap,.strip{transition:none!important}}
+
+  @media (max-width:600px){
+    .row{flex-direction:column;height:clamp(420px,82vh,760px)}
+    .strip{writing-mode:horizontal-tb;left:16px;bottom:50%;transform:translateY(50%)}
+    .strip i{margin:0 8px 0 0}
+    .cap{min-width:0}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head"><b>겨울 소품전</b><span>여섯 점 · 손으로 그린 빛</span></div>
+    <div class="row" id="row" role="tablist" aria-label="작품 목록"></div>
+    <p class="hint">마우스를 올리거나 눌러서, 또는 <kbd>←</kbd> <kbd>→</kbd> 키로 넘겨 보세요</p>
+  </div>
+<script>
+(() => {
+  const data = [
+    { t: '금빛 물결', s: '흩어진 빛줄기가 한곳으로 모여드는 순간을 그렸어요.', g: ['56%', '50%', '#ffc46a'] },
+    { t: '유리 상자', s: '모서리를 지나던 빛이 여러 색으로 갈라져요.', g: ['50%', '46%', '#9fe3ff'] },
+    { t: '손끝의 달', s: '손끝 위에 작은 빛 하나가 가만히 머물러요.', g: ['50%', '40%', '#ffb3d1'] },
+    { t: '보랏빛 결정', s: '차갑게 자라나는 결정을 몇 겹으로 겹쳐 봤어요.', g: ['50%', '52%', '#b48cff'] },
+    { t: '노을 언덕', s: '해가 지는 쪽으로 언덕이 겹겹이 이어져요.', g: ['50%', '38%', '#ffb38a'] },
+    { t: '초록 리본', s: '바람에 비틀리는 실처럼 가는 선을 엮었어요.', g: ['50%', '50%', '#6ff0c8'] }
+  ];
+  const row = document.getElementById('row');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let open = 0;
+
+  const panels = data.map((d, i) => {
+    const b = document.createElement('button');
+    b.className = 'p'; b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'p' + i;
+    const n = String(i + 1).padStart(2, '0');
+    b.setAttribute('aria-label', n + ' ' + d.t);
+    b.innerHTML = `<div class="art"><canvas></canvas><div class="glow" style="--gx:${d.g[0]};--gy:${d.g[1]};--gc:${d.g[2]}"></div></div>
+      <span class="strip"><i>${n}</i>${d.t}</span>
+      <div class="cap"><small>${n} / 06</small><h2>${d.t}</h2><p>${d.s}</p></div>`;
+    row.appendChild(b);
+    b.addEventListener('click', () => select(i));
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') select(i); });
+    return b;
+  });
+
+  function select(i, focus) {
+    open = (i + panels.length) % panels.length;
+    panels.forEach((p, k) => {
+      const on = k === open;
+      p.classList.toggle('open', on);
+      p.setAttribute('aria-selected', on);
+      p.tabIndex = on ? 0 : -1;
+    });
+    if (focus) panels[open].focus();
+  }
+  row.addEventListener('keydown', e => {
+    const col = innerWidth <= 600;
+    const next = col ? 'ArrowDown' : 'ArrowRight', prev = col ? 'ArrowUp' : 'ArrowLeft';
+    if (e.key === next || e.key === 'ArrowRight' || e.key === 'ArrowDown') select(open + 1, true);
+    else if (e.key === prev || e.key === 'ArrowLeft' || e.key === 'ArrowUp') select(open - 1, true);
+    else if (e.key === 'Home') select(0, true);
+    else if (e.key === 'End') select(panels.length - 1, true);
+    else return;
+    e.preventDefault();
+  });
+
+  // ---------- 그림 ----------
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const TAU = Math.PI * 2;
+  function grain(c, w, h, r, a) {
+    const n = Math.floor(w * h / 260);
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = r() < .5 ? `rgba(255,255,255,${a * r()})` : `rgba(0,0,0,${a * 1.4 * r()})`;
+      c.fillRect(r() * w, r() * h, 1.2, 1.2);
+    }
+  }
+  function radial(c, x, y, r, stops) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    stops.forEach(s => g.addColorStop(s[0], s[1]));
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+
+  const arts = [
+    // 금빛 물결
+    (c, w, h, r) => {
+      const bg = c.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#0c0805'); bg.addColorStop(1, '#1d1206');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      const fx = w * .56, fy = h * .5, m = Math.min(w, h);
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 140; i++) {
+        const sy = h * (-.1 + r() * 1.2), ey = h * (-.1 + r() * 1.2);
+        const spread = (r() - .5) * m * .14;
+        c.strokeStyle = `hsla(${30 + r() * 18},95%,${50 + r() * 20}%,${.025 + r() * .07})`;
+        c.lineWidth = (.6 + r() * 2.6) * m / 600;
+        c.beginPath(); c.moveTo(-20, sy);
+        c.bezierCurveTo(w * .3, sy * .6 + fy * .4, fx - w * .1, fy + spread, fx, fy + spread * .4);
+        c.bezierCurveTo(fx + w * .12, fy + spread * .8, w * .8, ey * .6 + fy * .4, w + 20, ey);
+        c.stroke();
+      }
+      radial(c, fx, fy, m * .5, [[0, 'rgba(255,214,140,.55)'], [.25, 'rgba(255,170,60,.18)'], [1, 'rgba(255,140,40,0)']]);
+      radial(c, fx, fy, m * .06, [[0, 'rgba(255,250,230,.95)'], [1, 'rgba(255,220,150,0)']]);
+      c.globalCompositeOperation = 'source-over';
+      grain(c, w, h, r, .08);
+    },
+    // 유리 상자
+    (c, w, h, r) => {
+      const m = Math.min(w, h), cx = w / 2, cy = h * .47, s = m * .24;
+      const bg = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * .7);
+      bg.addColorStop(0, '#1b2b3a'); bg.addColorStop(.6, '#0b121b'); bg.addColorStop(1, '#05070b');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      // 바닥 그림자
+      c.save(); c.translate(cx, cy + s * 1.35); c.scale(1, .22);
+      radial(c, 0, 0, s * 1.6, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); c.restore();
+      // 들어오는 빛
+      c.globalCompositeOperation = 'lighter';
+      const beam = c.createLinearGradient(0, cy, cx, cy);
+      beam.addColorStop(0, 'rgba(255,255,255,0)'); beam.addColorStop(1, 'rgba(255,255,255,.5)');
+      c.strokeStyle = beam; c.lineWidth = m * .006; c.beginPath(); c.moveTo(0, cy - s * .9); c.lineTo(cx - s * .4, cy - s * .1); c.stroke();
+      const hues = [0, 30, 55, 120, 200, 270];
+      hues.forEach((hu, i) => {
+        const g = c.createLinearGradient(cx, cy, w, cy);
+        g.addColorStop(0, `hsla(${hu},100%,65%,.55)`); g.addColorStop(1, `hsla(${hu},100%,60%,0)`);
+        c.fillStyle = g; c.beginPath(); c.moveTo(cx + s * .4, cy + s * .05);
+        c.lineTo(w, cy + s * (.2 + i * .32)); c.lineTo(w, cy + s * (.5 + i * .32)); c.closePath(); c.fill();
+      });
+      c.globalCompositeOperation = 'source-over';
+      // 정육면체 꼭짓점
+      const dx = s * .866, dy = s * .5;
+      const T = [cx, cy - s], L = [cx - dx, cy - dy], R = [cx + dx, cy - dy], C = [cx, cy],
+        BL = [cx - dx, cy + dy], BR = [cx + dx, cy + dy], B = [cx, cy + s];
+      const face = (pts, a, b2) => {
+        const g = c.createLinearGradient(pts[0][0], pts[0][1], pts[2][0], pts[2][1]);
+        g.addColorStop(0, a); g.addColorStop(1, b2);
+        c.fillStyle = g; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill();
+      };
+      // 뒷면 모서리
+      c.strokeStyle = 'rgba(180,230,255,.18)'; c.lineWidth = 1;
+      c.beginPath(); [T, BL, BR].forEach(p => { c.moveTo(C[0], C[1]); c.lineTo(p[0], p[1]); }); c.stroke();
+      face([T, R, C, L], 'rgba(200,240,255,.35)', 'rgba(120,190,230,.12)');
+      face([L, C, B, BL], 'rgba(90,160,210,.28)', 'rgba(30,70,110,.2)');
+      face([C, R, BR, B], 'rgba(150,215,255,.22)', 'rgba(60,120,170,.35)');
+      c.strokeStyle = 'rgba(230,248,255,.75)'; c.lineWidth = Math.max(1, m * .003);
+      c.beginPath();
+      [[T, R], [R, BR], [BR, B], [B, BL], [BL, L], [L, T], [L, C], [C, R], [C, B]].forEach(([a, b2]) => { c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); });
+      c.stroke();
+      c.globalCompositeOperation = 'lighter';
+      radial(c, C[0], C[1], s * .35, [[0, 'rgba(255,255,255,.7)'], [1, 'rgba(160,220,255,0)']]);
+      radial(c, T[0] + s * .1, T[1] + s * .15, s * .12, [[0, 'rgba(255,255,255,.6)'], [1, 'rgba(255,255,255,0)']]);
+      c.globalCompositeOperation = 'source-over';
+      grain(c, w, h, r, .07);
+    },
+    // 손끝의 달
+    (c, w, h, r) => {
+      const m = Math.min(w, h), ox = w / 2, oy = h * .4;
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0a0712'); bg.addColorStop(.6, '#1c0f24'); bg.addColorStop(1, '#2a1426');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      radial(c, ox, oy, m * .9, [[0, 'rgba(255,140,190,.18)'], [1, 'rgba(255,140,190,0)']]);
+      // 손 모양 곡선
+      const tipY = oy + m * .17, sw = m * .09;
+      c.beginPath();
+      c.moveTo(ox - m * .9, h + 10);
+      c.bezierCurveTo(ox - m * .55, h * .95, ox - sw * 2.2, tipY + m * .25, ox - sw, tipY + sw * .3);
+      c.quadraticCurveTo(ox, tipY - sw * .9, ox + sw, tipY + sw * .3);
+      c.bezierCurveTo(ox + sw * 1.6, tipY + m * .18, ox + m * .35, h * .9, ox + m * .7, h + 10);
+      c.closePath();
+      const hand = c.createLinearGradient(0, tipY, 0, h);
+      hand.addColorStop(0, '#3a2032'); hand.addColorStop(.4, '#1a0e18'); hand.addColorStop(1, '#0c070c');
+      c.fillStyle = hand; c.fill();
+      c.save(); c.clip();
+      radial(c, ox, tipY - sw * .3, m * .3, [[0, 'rgba(255,190,215,.55)'], [1, 'rgba(255,160,200,0)']]);
+      c.restore();
+      const rim = c.createLinearGradient(ox - m * .4, 0, ox + m * .4, 0);
+      rim.addColorStop(0, 'rgba(255,170,210,0)'); rim.addColorStop(.5, 'rgba(255,220,235,.85)'); rim.addColorStop(1, 'rgba(255,170,210,0)');
+      c.strokeStyle = rim; c.lineWidth = Math.max(1, m * .004); c.stroke();
+      // 구
+      c.globalCompositeOperation = 'lighter';
+      radial(c, ox, oy, m * .34, [[0, 'rgba(255,170,210,.35)'], [.5, 'rgba(200,120,255,.12)'], [1, 'rgba(160,90,255,0)']]);
+      radial(c, ox, oy, m * .1, [[0, 'rgba(255,255,255,1)'], [.45, 'rgba(255,225,240,.9)'], [1, 'rgba(255,170,210,0)']]);
+      for (let i = 0; i < 40; i++) {
+        const a = r() * TAU, d = m * (.12 + r() * .3);
+        c.fillStyle = `rgba(255,220,240,${.2 + r() * .5})`;
+        c.beginPath(); c.arc(ox + Math.cos(a) * d, oy + Math.sin(a) * d * .7, r() * m * .004 + .5, 0, TAU); c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+      grain(c, w, h, r, .07);
+    },
+    // 보랏빛 결정
+    (c, w, h, r) => {
+      const m = Math.min(w, h), cx = w / 2, by = h * .78;
+      const bg = c.createRadialGradient(cx, h * .45, 0, cx, h * .45, Math.max(w, h) * .7);
+      bg.addColorStop(0, '#2a1846'); bg.addColorStop(.55, '#120a22'); bg.addColorStop(1, '#06040c');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      const shards = [];
+      for (let i = 0; i < 11; i++) shards.push({ a: -Math.PI / 2 + (r() - .5) * 1.5, l: m * (.25 + r() * .45), wd: m * (.04 + r() * .05) });
+      shards.sort((a, b) => a.l - b.l);
+      shards.forEach(sh => {
+        const ca = Math.cos(sh.a), sa = Math.sin(sh.a), nx = -sa, ny = ca;
+        const bx = cx + ca * m * .04, byy = by + sa * m * .04;
+        const tx = bx + ca * sh.l, ty = byy + sa * sh.l;
+        const mx = bx + ca * sh.l * .78, my = byy + sa * sh.l * .78;
+        const P = (x, y, k) => [x + nx * sh.wd * k, y + ny * sh.wd * k];
+        const l0 = P(bx, byy, -1), l1 = P(mx, my, -1), r0 = P(bx, byy, 1), r1 = P(mx, my, 1), c0 = P(bx, byy, .15), c1 = P(mx, my, .15);
+        const g1 = c.createLinearGradient(l0[0], l0[1], tx, ty);
+        g1.addColorStop(0, '#3b1d6e'); g1.addColorStop(1, '#b991ff');
+        c.fillStyle = g1; c.beginPath(); c.moveTo(...l0); c.lineTo(...l1); c.lineTo(tx, ty); c.lineTo(...c1); c.lineTo(...c0); c.closePath(); c.fill();
+        const g2 = c.createLinearGradient(r0[0], r0[1], tx, ty);
+        g2.addColorStop(0, '#1d0d3a'); g2.addColorStop(1, '#6b44c4');
+        c.fillStyle = g2; c.beginPath(); c.moveTo(...c0); c.lineTo(...c1); c.lineTo(tx, ty); c.lineTo(...r1); c.lineTo(...r0); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(235,220,255,.55)'; c.lineWidth = Math.max(.8, m * .002);
+        c.beginPath(); c.moveTo(...c0); c.lineTo(...c1); c.lineTo(tx, ty); c.moveTo(...l1); c.lineTo(tx, ty); c.lineTo(...r1); c.stroke();
+      });
+      c.globalCompositeOperation = 'lighter';
+      radial(c, cx, h * .5, m * .45, [[0, 'rgba(180,140,255,.25)'], [1, 'rgba(120,80,255,0)']]);
+      for (let i = 0; i < 26; i++) {
+        const x = cx + (r() - .5) * m * .9, y = h * (.15 + r() * .6), s = m * (.004 + r() * .012);
+        c.strokeStyle = `rgba(240,230,255,${.3 + r() * .5})`; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke();
+      }
+      c.globalCompositeOperation = 'source-over';
+      c.save(); c.translate(cx, by + m * .02); c.scale(1, .18);
+      radial(c, 0, 0, m * .5, [[0, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]); c.restore();
+      grain(c, w, h, r, .07);
+    },
+    // 노을 언덕
+    (c, w, h, r) => {
+      const m = Math.min(w, h);
+      const sky = c.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#2b1a3a'); sky.addColorStop(.38, '#c4627a'); sky.addColorStop(.6, '#f4a77c'); sky.addColorStop(1, '#f7d2a2');
+      c.fillStyle = sky; c.fillRect(0, 0, w, h);
+      const sx = w / 2, sy = h * .4;
+      c.globalCompositeOperation = 'lighter';
+      radial(c, sx, sy, m * .6, [[0, 'rgba(255,220,170,.5)'], [1, 'rgba(255,180,120,0)']]);
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#ffe7c2'; c.beginPath(); c.arc(sx, sy, m * .085, 0, TAU); c.fill();
+      const layers = [['#d9787c', .5], ['#a8546f', .58], ['#763d60', .67], ['#4a2849', .77], ['#2a1730', .88]];
+      layers.forEach(([col, base], k) => {
+        const ph = r() * TAU, ph2 = r() * TAU, amp = m * (.03 + k * .012);
+        c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) {
+          const y = h * base + Math.sin(x / w * (3 + k) + ph) * amp + Math.sin(x / w * (9 + k * 2) + ph2) * amp * .3;
+          c.lineTo(x, y);
+        }
+        c.lineTo(w, h); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,200,170,.06)'; c.fillRect(0, h * base - amp, w, amp * 2);
+      });
+      grain(c, w, h, r, .09);
+    },
+    // 초록 리본
+    (c, w, h, r) => {
+      const m = Math.min(w, h), cy = h / 2;
+      const bg = c.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#04110e'); bg.addColorStop(1, '#0a1f1a');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'lighter';
+      const N = 90;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1), tw = (t - .5) * 2;
+        c.strokeStyle = `hsla(${150 + t * 40},80%,${45 + Math.abs(tw) * 20}%,${.08 + (1 - Math.abs(tw)) * .1})`;
+        c.lineWidth = Math.max(.7, m * .0018);
+        c.beginPath();
+        for (let x = -10; x <= w + 10; x += 8) {
+          const u = x / w;
+          const twist = Math.cos(u * TAU * 1.3 + .6);
+          const y = cy + Math.sin(u * TAU * .9 + 1) * m * .18 + tw * twist * m * .16 + Math.sin(u * 14 + t * 3) * m * .006;
+          x <= -10 ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      radial(c, w / 2, cy, m * .45, [[0, 'rgba(110,240,200,.18)'], [1, 'rgba(110,240,200,0)']]);
+      c.globalCompositeOperation = 'source-over';
+      grain(c, w, h, r, .07);
+    }
+  ];
+
+  function draw() {
+    const W = row.clientWidth, H = row.clientHeight;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    panels.forEach((p, i) => {
+      const art = p.querySelector('.art'), cv = p.querySelector('canvas'), glow = p.querySelector('.glow');
+      art.style.setProperty('--cw', W + 'px'); art.style.setProperty('--ch', H + 'px');
+      glow.style.setProperty('--gs', Math.min(W, H) * .5 + 'px');
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      arts[i](c, W, H, rng(1000 + i * 77));
+    });
+  }
+  let rt, lastW = 0, lastH = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (row.clientWidth !== lastW || row.clientHeight !== lastH) { lastW = row.clientWidth; lastH = row.clientHeight; draw(); } }, 160);
+  });
+  select(0); lastW = row.clientWidth; lastH = row.clientHeight; draw();
+})();
+</script>
+</body>
+</html>

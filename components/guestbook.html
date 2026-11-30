@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- meta: {"name":"산장 방명록 Accordion","cat":"화면","desc":"세로 탭을 누르거나 올려 두면 옆으로 부드럽게 펼쳐지며 산장에 묵었던 손님의 한마디를 보여 줘요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>느티재 산장 방명록</title>
+<style>
+  :root{--bg:#0f1012;--ink:#f3eee4;--mute:#8a877f;--tab:64px;--gap:8px;--ease:cubic-bezier(.65,.05,.25,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;color:var(--ink);overflow-x:hidden;
+    background:radial-gradient(70% 55% at 50% 0%,#1c1e22,var(--bg) 70%);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(1040px,100%);display:flex;flex-direction:column;gap:clamp(12px,2.4vh,22px)}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  header small{display:block;font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.16em;color:var(--mute)}
+  header h1{font-size:clamp(18px,2.4vw,24px);font-weight:700;letter-spacing:-.03em;margin-top:6px}
+  header p{font-size:12.5px;color:var(--mute)}
+
+  .gb{display:flex;gap:var(--gap);height:clamp(340px,64vh,500px)}
+  .g{position:relative;flex:0 1 var(--tab);min-width:0;border-radius:20px;overflow:hidden;background:var(--c);
+    transition:flex-grow .75s var(--ease);
+    background-image:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.28));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.35)}
+  .g.on{flex-grow:1}
+  .face{position:absolute;inset:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;z-index:3;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 0 16px;transition:opacity .35s}
+  .face:hover{background:rgba(255,255,255,.05)}
+  .g.on .face{opacity:0;pointer-events:none}
+  .g:has(.face:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+  .face .nm{writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);font-size:13.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+  .face .ix{font:600 10px ui-monospace,Consolas,monospace;letter-spacing:.1em;opacity:.6}
+  .av{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:rgba(20,18,15,.8);
+    background:radial-gradient(circle at 35% 30%,#fff7e6,var(--a) 60%,rgba(0,0,0,.25) 130%);box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+
+  .body{position:absolute;left:0;top:0;width:var(--ow,600px);height:100%;padding:clamp(20px,3.4vw,40px);
+    display:flex;flex-direction:column;opacity:0;transform:translateX(-14px);transition:opacity .3s,transform .3s;pointer-events:none}
+  .g.on .body{opacity:1;transform:none;transition:opacity .5s .3s,transform .6s .25s var(--ease);pointer-events:auto}
+  .ridge{position:absolute;right:0;bottom:0;width:min(100%,560px);height:auto;pointer-events:none;opacity:.5}
+  .q{font-size:clamp(60px,9vw,96px);line-height:.8;font-weight:800;opacity:.28;height:.6em}
+  .txt{font-size:clamp(17px,2.2vw,24px);font-weight:500;line-height:1.55;letter-spacing:-.025em;max-width:30em;margin-top:clamp(10px,2vh,20px);word-break:keep-all;text-wrap:pretty}
+  .who{margin-top:auto;display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .who .av{width:40px;height:40px;font-size:14px}
+  .who b{display:block;font-size:14px;font-weight:700;letter-spacing:-.02em}
+  .who span{display:block;font-size:12px;opacity:.7;margin-top:3px}
+  .rate{margin-left:auto;display:flex;gap:5px;align-items:center}
+  .rate i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .rate i.f{background:var(--ink);box-shadow:0 0 6px rgba(255,255,255,.35)}
+  .prog{position:absolute;left:clamp(20px,3.4vw,40px);right:clamp(20px,3.4vw,40px);top:14px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;z-index:2}
+  .prog i{display:block;height:100%;width:100%;background:rgba(255,255,255,.75);transform-origin:left;transform:scaleX(0)}
+  .g.on .prog i{animation:fill var(--dur,6.5s) linear forwards}
+  .gb.manual .prog{display:none}
+  @keyframes fill{to{transform:scaleX(1)}}
+
+  @media (max-width:640px){
+    :root{--tab:46px;--gap:6px}
+    .gb{flex-direction:column;height:auto;min-height:calc(var(--tab)*5 + var(--gap)*5 + 330px)}
+    .g{flex:0 1 var(--tab)}
+    .face{flex-direction:row;padding:0 14px 0 16px}
+    .face .nm{writing-mode:horizontal-tb;transform:none;font-size:13px}
+    .face .ix{order:-1;margin-right:auto;margin-right:12px}
+    .face .nm{margin-right:auto}
+    .body{width:100%;height:var(--oh,330px);transform:translateY(-10px)}
+    .who{flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .g,.body,.g.on .body,.face{transition:none}
+    .prog{display:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div><small>GUESTBOOK · 해발 820m</small><h1>느티재 산장 방명록</h1></div>
+      <p>다녀간 분들이 남기고 간 한마디예요</p>
+    </header>
+    <div class="gb" id="gb" role="tablist" aria-label="손님 후기"></div>
+  </div>
+<script>
+(() => {
+  const guests = [
+    { n: '윤서', c: '#33503f', a: '#cfe3c4', t: '새벽에 창문을 열었더니 구름이 마당까지 내려와 있었어요. 보리차 한 잔 들고 한참을 그냥 서 있었네요.', d: '2026년 10월 · 별채 2박', r: 5 },
+    { n: '도훈네', c: '#7d4331', a: '#f4c7a8', t: '아이들이 장작 패는 걸 처음 봤다고 아직도 얘기해요. 사장님이 불 피우는 법까지 차근차근 알려 주셨어요.', d: '2026년 9월 · 가족방 1박', r: 5 },
+    { n: '미정', c: '#36465f', a: '#c5d3ea', t: '방은 작지만 이불이 정말 포근했어요. 밤새 계곡 물소리를 들으면서 오랜만에 푹 잤어요.', d: '2026년 8월 · 다락방 3박', r: 4 },
+    { n: '상우', c: '#8a6a2f', a: '#f3dc9e', t: '올라오는 길이 좁아서 좀 긴장했는데, 도착하자마자 다 잊었어요. 아침에 나오는 산나물 비빔밥은 꼭 드세요.', d: '2026년 6월 · 별채 1박', r: 5 },
+    { n: '하린', c: '#553f5b', a: '#e3c9e8', t: '혼자 조용히 쉬고 싶어서 왔어요. 아무도 말을 걸지 않는데 이상하게 하나도 외롭지 않은 곳이에요.', d: '2026년 5월 · 다락방 2박', r: 5 },
+    { n: '순자', c: '#3e5c5a', a: '#bfe1dc', t: '결혼 마흔 해 기념으로 남편이랑 왔어요. 내년 이맘때도 같은 방으로 벌써 예약해 두고 가요.', d: '2026년 4월 · 별채 2박', r: 5 }
+  ];
+  const gb = document.getElementById('gb');
+  const ridge = c => `<svg class="ridge" viewBox="0 0 560 200" aria-hidden="true"><path d="M0 200 L0 150 L70 110 L120 135 L190 70 L250 120 L300 95 L370 40 L440 105 L500 80 L560 120 L560 200Z" fill="rgba(0,0,0,.18)"/><path d="M0 200 L0 175 L90 140 L160 165 L240 120 L320 160 L400 125 L470 150 L560 135 L560 200Z" fill="rgba(0,0,0,.22)"/><circle cx="455" cy="40" r="14" fill="rgba(255,255,255,.18)"/></svg>`;
+  gb.innerHTML = guests.map((g, i) => `
+    <div class="g" style="--c:${g.c};--a:${g.a}" data-i="${i}">
+      <button class="face" role="tab" id="tab${i}" aria-controls="p${i}" aria-label="${g.n} 님 후기">
+        <span class="ix">${String(i + 1).padStart(2, '0')}</span><span class="nm">${g.n}</span><span class="av">${g.n[0]}</span>
+      </button>
+      <div class="body" id="p${i}" role="tabpanel" aria-labelledby="tab${i}">
+        ${ridge()}
+        <div class="prog"><i></i></div>
+        <div class="q" aria-hidden="true">“</div>
+        <p class="txt">${g.t}</p>
+        <div class="who"><span class="av">${g.n[0]}</span><div><b>${g.n} 님</b><span>${g.d}</span></div>
+          <div class="rate" role="img" aria-label="5점 만점에 ${g.r}점">${[0, 1, 2, 3, 4].map(k => `<i class="${k < g.r ? 'f' : ''}"></i>`).join('')}</div></div>
+      </div>
+    </div>`).join('');
+  const items = [...gb.querySelectorAll('.g')], faces = items.map(g => g.querySelector('.face'));
+  let cur = -1, timer = 0, manual = false;
+  const DUR = 6500;
+  gb.style.setProperty('--dur', DUR + 'ms');
+
+  function sizes() {
+    const cs = getComputedStyle(document.documentElement);
+    const tab = parseFloat(cs.getPropertyValue('--tab')), gap = parseFloat(cs.getPropertyValue('--gap'));
+    const rest = (items.length - 1) * (tab + gap);
+    gb.style.setProperty('--ow', Math.max(200, gb.clientWidth - rest) + 'px');
+    if (matchMedia('(max-width:640px)').matches) gb.style.setProperty('--oh', Math.max(300, gb.clientHeight - rest) + 'px');
+  }
+  function open(i, focus) {
+    i = (i + items.length) % items.length;
+    if (i === cur) { if (focus) faces[i].focus(); return; }
+    cur = i;
+    items.forEach((g, k) => {
+      const on = k === i;
+      g.classList.toggle('on', on);
+      faces[k].setAttribute('aria-selected', on);
+      faces[k].tabIndex = on ? 0 : -1;
+      const p = g.querySelector('.prog i'); p.style.animation = 'none'; p.offsetWidth; p.style.animation = '';
+    });
+    if (focus) faces[i].focus();
+  }
+  function stopAuto() { if (manual) return; manual = true; clearInterval(timer); gb.classList.add('manual'); }
+  function startAuto() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { stopAuto(); return; }
+    timer = setInterval(() => { if (!document.hidden) open(cur + 1); }, DUR);
+  }
+
+  let hoverT = 0;
+  faces.forEach((f, i) => {
+    f.addEventListener('click', () => { stopAuto(); open(i); });
+    f.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(hoverT); hoverT = setTimeout(() => { stopAuto(); open(i); }, 140);
+    });
+    f.addEventListener('pointerleave', () => clearTimeout(hoverT));
+  });
+  gb.addEventListener('pointerdown', stopAuto);
+  gb.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown') open(cur + 1, true);
+    else if (k === 'ArrowLeft' || k === 'ArrowUp') open(cur - 1, true);
+    else if (k === 'Home') open(0, true);
+    else if (k === 'End') open(items.length - 1, true);
+    else return;
+    e.preventDefault(); stopAuto();
+  });
+  gb.addEventListener('focusin', e => { if (e.target.matches('.face:focus-visible')) stopAuto(); });
+
+  sizes(); open(0); startAuto();
+  addEventListener('resize', sizes);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizes);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- meta: {"name":"파스텔 부채 Carousel","cat":"갤러리","desc":"아홉 장의 파스텔 카드가 부채꼴로 펼쳐져 있고, 끌거나 스크롤하면 스프링처럼 부드럽게 돌아가요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>파스텔 부채</title>
+<style>
+  :root{--bg:#000;--ink:#f4f1ec;--mute:#77757c;--cw:min(24vw,240px,36vh)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,26px);
+    padding:16px;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  @media (max-width:520px){:root{--cw:min(42vw,36vh)}}
+  .stage{position:relative;width:100%;height:calc(var(--cw) * 1.333 * 1.3);perspective:1200px;touch-action:pan-y;
+    user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
+  .stage.drag{cursor:grabbing}
+  .stage:focus-visible .card.c{outline:2px solid #fff;outline-offset:4px}
+  .card{position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:3/4;margin-left:calc(var(--cw) / -2);border-radius:18px;
+    overflow:hidden;transform-style:preserve-3d;will-change:transform,opacity;backface-visibility:hidden;
+    box-shadow:0 24px 50px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18)}
+  .card .art{position:absolute;inset:0}
+  .card .art::before,.card .art::after{content:"";position:absolute;border-radius:50%}
+  .card .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+  .card .sheen{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.35),transparent 30%,transparent 70%,rgba(255,255,255,.08));pointer-events:none}
+  .card .lbl{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:end;
+    font-size:11px;color:rgba(30,26,40,.72);letter-spacing:.04em;font-weight:600}
+  .card .lbl b{font-size:13px;font-weight:700;color:rgba(30,26,40,.86);letter-spacing:-.01em}
+
+  /* 아홉 가지 파스텔 그림 */
+  .a0{background:radial-gradient(60% 50% at 30% 25%,#ffd9e8,transparent 70%),radial-gradient(70% 60% at 80% 80%,#c9d8ff,transparent 70%),linear-gradient(160deg,#ffe9f0,#e7e3ff)}
+  .a0::before{width:62%;height:46%;left:19%;top:22%;background:radial-gradient(circle at 35% 30%,#fff,#ffc1d6 55%,#f5a3c3);box-shadow:0 18px 40px rgba(240,130,170,.35)}
+  .a1{background:radial-gradient(80% 60% at 70% 20%,#fff3c4,transparent 70%),radial-gradient(70% 60% at 20% 90%,#ffcfae,transparent 70%),linear-gradient(180deg,#fff7df,#ffe1cc)}
+  .a1::before{width:140%;height:60%;left:-20%;top:52%;background:linear-gradient(180deg,#ffd7b8,#f7b99a);border-radius:50% 50% 0 0}
+  .a1::after{width:30%;height:22.5%;left:35%;top:28%;background:radial-gradient(circle,#fffbe8,#ffe39a 70%)}
+  .a2{background:conic-gradient(from 200deg at 50% 55%,#c9f3e6,#d9e8ff,#f2dcff,#ffe4ec,#c9f3e6)}
+  .a2::before{inset:14%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.9),rgba(255,255,255,0) 60%);filter:blur(6px)}
+  .a3{background:radial-gradient(90% 60% at 50% 0%,#d7ecff,transparent 70%),linear-gradient(180deg,#e9f4ff,#cbd8f7 60%,#b8c3ef)}
+  .a3::before{width:46%;height:34.5%;left:27%;top:18%;background:radial-gradient(circle at 40% 35%,#fff,#e2ecff 60%,#bccdf5)}
+  .a3::after{width:160%;height:40%;left:-30%;top:66%;background:radial-gradient(ellipse at 50% 0%,#aeb8ea,#9aa6e0 60%);border-radius:50%}
+  .a4{background:radial-gradient(50% 40% at 25% 30%,#ffe0c9,transparent 70%),radial-gradient(50% 40% at 75% 65%,#ffd0e4,transparent 70%),radial-gradient(60% 50% at 40% 90%,#e3d6ff,transparent 70%),#fff1ea}
+  .a4::before{width:120%;height:22%;left:-10%;top:40%;border-radius:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.8),rgba(255,255,255,0));transform:rotate(-18deg);filter:blur(3px)}
+  .a5{background:linear-gradient(200deg,#e3ffe9,#d2f4f0 45%,#cfe1ff)}
+  .a5::before{width:70%;height:52.5%;left:-10%;top:10%;background:radial-gradient(circle,#b9f0d6,transparent 70%)}
+  .a5::after{width:60%;height:45%;left:50%;top:50%;background:radial-gradient(circle,#c8d8ff,transparent 70%)}
+  .a6{background:radial-gradient(70% 50% at 50% 100%,#ffc7b8,transparent 70%),linear-gradient(180deg,#ffeef3,#ffd8e3)}
+  .a6::before{width:72%;height:54%;left:14%;top:18%;border-radius:50% 50% 46% 54%/60% 55% 45% 40%;background:linear-gradient(140deg,#fff,#ffcadb 50%,#ff9fbd);box-shadow:inset -10px -14px 30px rgba(230,90,140,.25)}
+  .a7{background:repeating-radial-gradient(circle at 50% 120%,#efe3ff 0 6%,#e1ecff 6% 12%,#ffe6f2 12% 18%)}
+  .a7::before{inset:0;border-radius:0;background:linear-gradient(180deg,rgba(255,255,255,.65),transparent 45%)}
+  .a8{background:radial-gradient(60% 45% at 70% 25%,#fff8d6,transparent 70%),radial-gradient(70% 50% at 25% 75%,#ffd6c4,transparent 70%),linear-gradient(170deg,#fff3e6,#f6e3ff)}
+  .a8::before{width:44%;height:33%;left:12%;top:20%;background:radial-gradient(circle at 40% 35%,#fff,#ffe2a8 60%,#ffc58a)}
+  .a8::after{width:28%;height:21%;left:58%;top:52%;background:radial-gradient(circle at 40% 35%,#fff,#e6d6ff 60%,#c8b2ff)}
+
+  .meta{text-align:center;min-height:42px}
+  .meta h2{font-size:16px;font-weight:650;letter-spacing:-.02em;transition:opacity .25s}
+  .meta p{font-size:13px;color:var(--mute);margin-top:4px;transition:opacity .25s}
+  .dots{display:flex;gap:4px}
+  .dots button{width:22px;height:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+  .dots button::before{content:"";width:6px;height:6px;border-radius:50%;background:#3a3940;transition:background .3s,transform .3s}
+  .dots button[aria-current="true"]::before{background:#f4f1ec;transform:scale(1.35)}
+  .dots button:focus-visible{outline:2px solid #fff;outline-offset:0}
+  .hint{font-size:12px;color:#55535a}
+</style>
+</head>
+<body>
+  <div class="stage" id="stage" tabindex="0" role="region" aria-roledescription="캐러셀" aria-label="파스텔 카드 아홉 장"></div>
+  <div class="meta" aria-live="polite"><h2 id="mt"></h2><p id="md"></p></div>
+  <div class="dots" id="dots" role="group" aria-label="카드 고르기"></div>
+  <p class="hint">끌거나 스크롤하거나 ← → 키로 돌려 보세요</p>
+<script>
+(() => {
+  const items = [
+    ['복숭아 아침', '창가에 둔 복숭아처럼 말랑한 분홍이에요.'],
+    ['모래 언덕', '해가 막 떠오를 때의 따뜻한 모래빛이에요.'],
+    ['비눗방울', '빛을 받으면 색이 빙글빙글 돌아가요.'],
+    ['하늘 우유', '구름 사이로 둥근 달이 비쳐요.'],
+    ['솜사탕 바람', '세 가지 색이 바람에 섞여 흘러가요.'],
+    ['박하 안개', '시원한 민트빛이 천천히 퍼져요.'],
+    ['젤리 하트', '살짝 눌러 보고 싶은 동그란 모양이에요.'],
+    ['물결 무늬', '아래에서부터 고요하게 번져 오는 결이에요.'],
+    ['두 개의 달', '노란 달과 보라 달이 나란히 떠 있어요.']
+  ];
+  const N = items.length;
+  const stage = document.getElementById('stage'), dots = document.getElementById('dots');
+  const mt = document.getElementById('mt'), md = document.getElementById('md');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const cards = items.map((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<div class="art a${i}"></div><div class="sheen"></div><div class="lbl"><b>${it[0]}</b><span>${String(i + 1).padStart(2, '0')}</span></div><div class="shade"></div>`;
+    stage.appendChild(el);
+    const d = document.createElement('button');
+    d.type = 'button'; d.setAttribute('aria-label', `${i + 1}번째 카드 ${it[0]}`);
+    d.addEventListener('click', () => go(i));
+    dots.appendChild(d);
+    return el;
+  });
+  const dotBtns = [...dots.children];
+
+  let pos = 0, vel = 0, target = 0, running = false, last = 0, current = -1;
+  const wrap = d => { d = ((d % N) + N) % N; return d > N / 2 ? d - N : d; };
+
+  function render() {
+    const cw = cards[0].offsetWidth, ch = cw * 4 / 3;
+    const R = ch * 2.6;
+    cards.forEach((el, i) => {
+      const d = wrap(i - pos), ad = Math.abs(d);
+      const ang = d * 10 * Math.PI / 180;
+      const x = Math.sin(ang) * R, y = (1 - Math.cos(ang)) * R + ad * ch * .02;
+      const s = Math.max(.45, 1 - ad * .11);
+      const tiltY = Math.max(-28, Math.min(28, -d * 9));
+      const op = ad > 3.6 ? Math.max(0, 1 - (ad - 3.6) / .8) : 1;
+      el.style.transform = `translate3d(${x}px,${y + ch * .06}px,${-ad * 40}px) rotate(${d * 10}deg) rotateY(${tiltY}deg) scale(${s})`;
+      el.style.opacity = op;
+      el.style.zIndex = 100 - Math.round(ad * 10);
+      el.lastChild.style.opacity = Math.min(.55, ad * .13);
+      el.classList.toggle('c', ad < .5);
+    });
+    const ci = ((Math.round(pos) % N) + N) % N;
+    if (ci !== current) {
+      current = ci;
+      mt.textContent = items[ci][0]; md.textContent = items[ci][1];
+      dotBtns.forEach((b, k) => b.setAttribute('aria-current', k === ci));
+    }
+  }
+
+  function step(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60); last = now;
+    if (!dragging) {
+      const a = 120 * (target - pos) - 17 * vel;
+      vel += a * dt; pos += vel * dt;
+    }
+    render();
+    if (!dragging && Math.abs(target - pos) < .0008 && Math.abs(vel) < .002) { pos = target; render(); running = false; return; }
+    requestAnimationFrame(step);
+  }
+  function kick() {
+    if (reduce.matches && !dragging) { pos = target; vel = 0; render(); return; }
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+  function go(i) {
+    // 가장 가까운 방향으로 회전
+    target = Math.round(pos) + wrap(i - Math.round(pos));
+    kick();
+  }
+  const nudge = k => { target = Math.round(target) + k; kick(); };
+
+  // 끌기
+  let dragging = false, moved = false, downCard = -1, sx = 0, sp = 0, lx = 0, lt = 0, dv = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const dc = e.target.closest('.card'); downCard = dc ? cards.indexOf(dc) : -1;
+    dragging = true; moved = false; sx = lx = e.clientX; sp = pos; lt = performance.now(); dv = 0;
+    stage.setPointerCapture(e.pointerId); stage.classList.add('drag');
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const unit = cards[0].offsetWidth * .75;
+    if (Math.abs(e.clientX - sx) > 4) moved = true;
+    const now = performance.now(), dtt = Math.max(8, now - lt);
+    dv = dv * .6 + (-(e.clientX - lx) / unit / dtt * 1000) * .4;
+    lx = e.clientX; lt = now;
+    pos = sp - (e.clientX - sx) / unit;
+    if (!running) { running = true; last = now; requestAnimationFrame(step); }
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false; stage.classList.remove('drag');
+    if (!moved) { pos = sp; if (downCard >= 0) go(downCard); else kick(); return; }
+    vel = dv; target = Math.round(pos + dv * .18);
+    kick();
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('lostpointercapture', end);
+
+  // 스크롤
+  let acc = 0, wt = 0;
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    acc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const now = performance.now();
+    if (Math.abs(acc) > 40 && now - wt > 160) { nudge(acc > 0 ? 1 : -1); acc = 0; wt = now; }
+  }, { passive: false });
+
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') nudge(1);
+    else if (e.key === 'ArrowLeft') nudge(-1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(N - 1);
+    else return;
+    e.preventDefault();
+  });
+
+  addEventListener('resize', render);
+  render();
+})();
+</script>
+</body>
+</html>

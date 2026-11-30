@@ -1,0 +1,238 @@
+<!doctype html>
+<!-- meta: {"name":"녹음실 Hover List","cat":"화면","desc":"큰 번호 목록에 마우스를 올리면 줄이 펼쳐지고, 그 작업을 그린 그림 카드가 살짝 기울며 커서를 따라와요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>녹음실 작업 목록</title>
+<style>
+  :root{--bg:#efede7;--ink:#141413;--mute:#8d8a82;--line:rgba(20,20,19,.14);--accent:#d8542b;--ease:cubic-bezier(.22,.9,.24,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%;overflow-x:hidden}
+  body{min-height:100vh;display:grid;place-items:center;padding:clamp(20px,4vw,48px) 16px;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(1120px,100%)}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;color:var(--mute);padding-bottom:14px;border-bottom:1px solid var(--ink)}
+  .top b{color:var(--ink);font-weight:700;letter-spacing:.14em}
+  ol{list-style:none}
+  .row{position:relative;display:grid;grid-template-columns:clamp(34px,6vw,72px) 1fr auto;align-items:start;column-gap:clamp(10px,2vw,24px);
+    padding:clamp(14px,2.2vw,22px) 0;border-bottom:1px solid var(--line);cursor:pointer;outline:none;
+    transition:opacity .45s var(--ease)}
+  .list.has .row:not(.on){opacity:.28}
+  .num{font-size:12px;font-weight:600;color:var(--mute);padding-top:.9em;font-variant-numeric:tabular-nums;transition:color .3s}
+  .row.on .num{color:var(--accent)}
+  .ttl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;min-width:0}
+  .ttl h2{font-size:clamp(28px,6.4vw,76px);font-weight:860;letter-spacing:-.055em;line-height:1;word-break:keep-all;
+    transition:transform .5s var(--ease)}
+  .row.on .ttl h2{transform:translateX(clamp(4px,1vw,14px))}
+  .en{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+  .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+  .more > div{overflow:hidden}
+  .more p{max-width:46ch;font-size:14px;line-height:1.65;color:#4d4b46;padding-top:12px;word-break:keep-all;
+    opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .45s var(--ease)}
+  .more .meta{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px;opacity:0;transition:opacity .35s .05s}
+  .meta span{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:#5d5a53}
+  .row.on .more{grid-template-rows:1fr}
+  .row.on .more p{opacity:1;transform:none;transition-delay:.08s}
+  .row.on .more .meta{opacity:1;transition-delay:.16s}
+  .arrow{width:clamp(38px,5vw,58px);height:clamp(38px,5vw,58px);border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;margin-top:.2em;
+    transition:transform .6s var(--ease),background .3s,color .3s,border-color .3s}
+  .arrow svg{width:42%;height:42%}
+  .row.on .arrow{transform:rotate(45deg);background:var(--ink);color:var(--bg)}
+  .row:focus-visible{box-shadow:inset 0 0 0 2px var(--accent);border-radius:6px}
+  .foot{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mute);padding-top:14px}
+
+  .float{position:fixed;left:0;top:0;width:clamp(150px,22vw,270px);aspect-ratio:4/3;pointer-events:none;z-index:5;
+    opacity:0;will-change:transform,opacity}
+  .float .in{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:#222;transform:scale(.6);opacity:0;
+    box-shadow:0 30px 60px rgba(30,20,10,.28),0 6px 14px rgba(30,20,10,.18);transition:transform .5s var(--ease),opacity .3s}
+  .float.vis .in{transform:scale(1);opacity:1}
+  .art{position:absolute;inset:0;opacity:0;transition:opacity .35s}
+  .art.cur{opacity:1}
+  .art svg{width:100%;height:100%;display:block}
+  @media (max-width:560px){.row{grid-template-columns:28px 1fr auto}.en{display:none}}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b>소리공방 결</b><span>하는 일 · 05</span></div>
+  <ol class="list" id="list">
+    <li class="row" tabindex="0" data-art="0">
+      <span class="num">01</span>
+      <div><div class="ttl"><h2>현장 녹음</h2><span class="en">Field</span></div>
+        <div class="more"><div><p>숲, 시장, 새벽 골목까지 직접 찾아가 그 자리의 공기를 담아 와요. 바람막이와 여분 배터리는 늘 챙겨요.</p>
+          <div class="meta"><span>휴대 녹음기</span><span>쌍지향 마이크</span><span>하루 단위</span></div></div></div></div>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
+    </li>
+    <li class="row" tabindex="0" data-art="1">
+      <span class="num">02</span>
+      <div><div class="ttl"><h2>사운드 디자인</h2><span class="en">Design</span></div>
+        <div class="more"><div><p>문 여닫는 소리부터 화면 속 작은 버튼 소리까지, 장면에 꼭 맞는 소리를 새로 만들어요.</p>
+          <div class="meta"><span>효과음</span><span>앱 알림음</span><span>폴리 녹음</span></div></div></div></div>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
+    </li>
+    <li class="row" tabindex="0" data-art="2">
+      <span class="num">03</span>
+      <div><div class="ttl"><h2>믹싱</h2><span class="en">Mixing</span></div>
+        <div class="more"><div><p>대사, 음악, 효과음이 서로 다투지 않도록 크기와 자리를 정리해요. 이어폰으로도 큰 스피커로도 들어 봐요.</p>
+          <div class="meta"><span>스테레오</span><span>5.1채널</span><span>수정 두 번</span></div></div></div></div>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
+    </li>
+    <li class="row" tabindex="0" data-art="3">
+      <span class="num">04</span>
+      <div><div class="ttl"><h2>마스터링</h2><span class="en">Mastering</span></div>
+        <div class="more"><div><p>마지막으로 전체 소리를 매끈하게 다듬어요. 스트리밍, 방송, 레코드판마다 알맞은 크기로 맞춰 드려요.</p>
+          <div class="meta"><span>음원 발매</span><span>LP 커팅</span><span>3일 안에</span></div></div></div></div>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
+    </li>
+    <li class="row" tabindex="0" data-art="4">
+      <span class="num">05</span>
+      <div><div class="ttl"><h2>공간 음향</h2><span class="en">Space</span></div>
+        <div class="more"><div><p>전시장이나 매장에 스피커를 어디 둘지 같이 고민하고, 머무는 사람이 편하게 느끼는 소리 풍경을 짜요.</p>
+          <div class="meta"><span>전시</span><span>매장</span><span>현장 점검</span></div></div></div></div>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
+    </li>
+  </ol>
+  <div class="foot"><span>마우스를 올리거나 Tab 키로 둘러보세요</span><span>상담은 평일 오후에 받아요</span></div>
+</div>
+
+<div class="float" id="float" aria-hidden="true"><div class="in">
+  <!-- 01 숲과 녹음기 -->
+  <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8c9"/><stop offset=".6" stop-color="#9cb27c"/><stop offset="1" stop-color="#4c6a3e"/></linearGradient>
+      <radialGradient id="f1s" cx="70%" cy="20%" r="60%"><stop offset="0" stop-color="#fff6cf" stop-opacity=".9"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="300" fill="url(#f1)"/><rect width="400" height="300" fill="url(#f1s)"/>
+    <g fill="#7d9764" opacity=".7"><path d="M20 200 L55 90 L90 200Z"/><path d="M300 200 L340 70 L380 200Z"/><path d="M230 200 L258 110 L286 200Z"/></g>
+    <g fill="#4a6740"><path d="M-10 240 L40 60 L90 240Z"/><path d="M80 250 L130 40 L180 250Z"/><path d="M250 250 L300 50 L350 250Z"/><path d="M340 250 L380 100 L420 250Z"/></g>
+    <g stroke="#fff6cf" stroke-width="10" opacity=".14"><path d="M260 0 L170 300"/><path d="M310 0 L230 300"/></g>
+    <rect y="240" width="400" height="60" fill="#3a4f31"/>
+    <g stroke="#26301f" stroke-width="3" stroke-linecap="round"><path d="M200 290 L182 230M200 290 L218 230M200 290 V226"/></g>
+    <rect x="184" y="178" width="32" height="52" rx="6" fill="#2a2a2c"/><rect x="190" y="188" width="20" height="12" rx="2" fill="#9ad18a"/>
+    <circle cx="200" cy="214" r="6" fill="#444"/><rect x="194" y="150" width="12" height="30" rx="5" fill="#d9d4c6"/>
+    <rect x="186" y="132" width="28" height="26" rx="13" fill="#bdb6a6"/>
+    <g fill="#8a7c62" opacity=".9"><circle cx="190" cy="138" r="3"/><circle cx="200" cy="134" r="3"/><circle cx="210" cy="140" r="3"/><circle cx="196" cy="146" r="3"/><circle cx="207" cy="149" r="3"/></g>
+    <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M228 130 a16 16 0 0 1 0 22"/><path d="M238 122 a28 28 0 0 1 0 38"/></g>
+  </svg></div>
+  <!-- 02 파형 -->
+  <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b1d3d"/><stop offset="1" stop-color="#d8542b"/></linearGradient></defs>
+    <rect width="400" height="300" fill="url(#f2)"/>
+    <circle cx="300" cy="80" r="90" fill="#ff9e6a" opacity=".25"/>
+    <g fill="#ffd9c2" id="bars"></g>
+    <path d="M0 150 C 40 90, 80 210, 120 150 S 200 70, 240 150 S 320 230, 400 150" stroke="#fff" stroke-width="2.5" fill="none" opacity=".85"/>
+    <path d="M0 150 C 50 120, 100 180, 150 150 S 250 110, 300 150 S 360 180, 400 150" stroke="#ffcf9e" stroke-width="1.5" fill="none" opacity=".6"/>
+    <rect x="24" y="24" width="64" height="20" rx="10" fill="#fff" opacity=".18"/><circle cx="36" cy="34" r="4" fill="#ff6a3d"/>
+  </svg></div>
+  <!-- 03 믹싱 데스크 -->
+  <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="f3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3530"/><stop offset="1" stop-color="#14120f"/></linearGradient>
+      <linearGradient id="f3d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a524a"/><stop offset="1" stop-color="#2a2622"/></linearGradient></defs>
+    <rect width="400" height="300" fill="url(#f3)"/>
+    <rect x="40" y="30" width="120" height="74" rx="6" fill="#1d2a2c"/><rect x="48" y="38" width="104" height="58" rx="3" fill="#2f6f6a" opacity=".8"/>
+    <path d="M52 80 L70 60 L88 74 L106 50 L124 66 L148 46" stroke="#a8f0d8" stroke-width="2" fill="none"/>
+    <rect x="240" y="26" width="54" height="80" rx="8" fill="#2b2724"/><circle cx="267" cy="76" r="18" fill="#1a1816"/><circle cx="267" cy="76" r="8" fill="#3b3632"/><circle cx="267" cy="44" r="8" fill="#1a1816"/>
+    <rect x="310" y="26" width="54" height="80" rx="8" fill="#2b2724"/><circle cx="337" cy="76" r="18" fill="#1a1816"/><circle cx="337" cy="76" r="8" fill="#3b3632"/><circle cx="337" cy="44" r="8" fill="#1a1816"/>
+    <path d="M0 150 L400 130 L400 300 L0 300Z" fill="url(#f3d)"/>
+    <g id="faders"></g>
+    <rect x="0" y="282" width="400" height="18" fill="#0f0d0b"/>
+  </svg></div>
+  <!-- 04 레코드판 -->
+  <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="f4" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#f4d9a8"/><stop offset="1" stop-color="#c58a4a"/></radialGradient>
+      <radialGradient id="f4v" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#333"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient></defs>
+    <rect width="400" height="300" fill="url(#f4)"/>
+    <circle cx="180" cy="160" r="118" fill="#000" opacity=".18" transform="translate(8 10)"/>
+    <circle cx="180" cy="160" r="118" fill="url(#f4v)"/>
+    <g fill="none" stroke="#fff" opacity=".07"><circle cx="180" cy="160" r="100"/><circle cx="180" cy="160" r="86"/><circle cx="180" cy="160" r="72"/><circle cx="180" cy="160" r="58"/></g>
+    <path d="M110 90 A100 100 0 0 1 250 92" stroke="#fff" stroke-width="10" fill="none" opacity=".08" stroke-linecap="round"/>
+    <circle cx="180" cy="160" r="36" fill="#d8542b"/><circle cx="180" cy="160" r="4" fill="#f4d9a8"/>
+    <g stroke="#e9e2d4" stroke-width="7" stroke-linecap="round" fill="none"><path d="M350 40 L344 150 L268 196"/></g>
+    <circle cx="350" cy="40" r="16" fill="#2a2522"/><rect x="258" y="188" width="22" height="14" rx="3" fill="#2a2522" transform="rotate(-30 268 196)"/>
+    <g id="meter"><rect x="330" y="200" width="44" height="80" rx="6" fill="#2a2522"/></g>
+  </svg></div>
+  <!-- 05 공간 음향 -->
+  <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="f5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf0"/><stop offset="1" stop-color="#b9c3cb"/></linearGradient></defs>
+    <rect width="400" height="300" fill="url(#f5)"/>
+    <path d="M0 210 L120 160 L280 160 L400 210 V300 H0Z" fill="#a3aeb7"/>
+    <path d="M120 0 V160 M280 0 V160" stroke="#9aa5ae" stroke-width="2"/>
+    <rect x="150" y="40" width="100" height="70" fill="#f7f6f2"/><rect x="160" y="50" width="80" height="50" fill="#d8542b" opacity=".85"/><circle cx="215" cy="70" r="12" fill="#f4c07a"/>
+    <g fill="#2c3238"><rect x="40" y="110" width="40" height="64" rx="6"/><rect x="320" y="110" width="40" height="64" rx="6"/></g>
+    <g fill="#55606a"><circle cx="60" cy="130" r="8"/><circle cx="60" cy="156" r="12"/><circle cx="340" cy="130" r="8"/><circle cx="340" cy="156" r="12"/></g>
+    <g fill="none" stroke="#d8542b" stroke-width="2" opacity=".55"><path d="M96 130 a40 40 0 0 1 0 50"/><path d="M110 118 a60 60 0 0 1 0 74"/><path d="M304 130 a40 40 0 0 0 0 50"/><path d="M290 118 a60 60 0 0 0 0 74"/></g>
+    <g fill="#2c3238"><circle cx="200" cy="196" r="9"/><path d="M190 208 h20 l4 46 h-28Z"/></g>
+    <ellipse cx="200" cy="258" rx="26" ry="5" fill="#000" opacity=".12"/>
+  </svg></div>
+</div></div>
+
+<script>
+(()=>{
+  // 반복 도형 채우기
+  const bars=document.getElementById('bars');
+  for(let i=0;i<40;i++){const h=10+Math.abs(Math.sin(i*.7)*Math.cos(i*.23))*110;bars.insertAdjacentHTML('beforeend',`<rect x="${6+i*10}" y="${150-h/2}" width="4" height="${h}" rx="2" opacity=".35"/>`);}
+  const fad=document.getElementById('faders');
+  for(let i=0;i<10;i++){const x=40+i*34,y=168+((i*37)%60);fad.insertAdjacentHTML('beforeend',`<rect x="${x}" y="160" width="4" height="110" rx="2" fill="#0f0d0b"/><rect x="${x-8}" y="${y}" width="20" height="12" rx="2" fill="${i===6?'#d8542b':'#d9d2c4'}"/><circle cx="${x+2}" cy="148" r="5" fill="${i%3?'#7b7168':'#a8f0d8'}"/>`);}
+  const meter=document.getElementById('meter');
+  for(let i=0;i<8;i++) meter.insertAdjacentHTML('beforeend',`<rect x="338" y="${266-i*8}" width="12" height="5" rx="1" fill="${i>5?'#d8542b':'#a8f0d8'}"/><rect x="354" y="${266-i*8}" width="12" height="5" rx="1" fill="${i>4?'#3a3430':'#a8f0d8'}"/>`);
+
+  const list=document.getElementById('list'), rows=[...list.querySelectorAll('.row')];
+  const fl=document.getElementById('float'), arts=[...fl.querySelectorAll('.art')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tx=innerWidth/2,ty=innerHeight/2,x=tx,y=ty,rot=0,op=0,opT=0,raf=0,active=null;
+
+  function setActive(row){
+    if(row===active) return;
+    if(active) active.classList.remove('on');
+    active=row;
+    if(row){
+      row.classList.add('on'); list.classList.add('has');
+      arts.forEach((a,i)=>a.classList.toggle('cur',i===+row.dataset.art));
+      fl.classList.add('vis'); opT=1;
+    } else {
+      list.classList.remove('has'); fl.classList.remove('vis'); opT=0;
+    }
+    kick();
+  }
+  function anchorTo(row){
+    const r=row.getBoundingClientRect(), w=fl.offsetWidth;
+    tx=Math.min(innerWidth-w*.6-12,r.left+r.width*.62); ty=r.top+Math.min(r.height,120)*.5;
+  }
+
+  function tick(){
+    const k=reduce?1:.12;
+    const px=x; x+=(tx-x)*k; y+=(ty-y)*k; op+=(opT-op)*(reduce?1:.18);
+    const vx=x-px; rot+=((reduce?0:Math.max(-14,Math.min(14,vx*.6)))-rot)*.15;
+    const w=fl.offsetWidth,h=fl.offsetHeight;
+    fl.style.transform=`translate3d(${(x-w/2).toFixed(1)}px,${(y-h/2).toFixed(1)}px,0) rotate(${(rot-2).toFixed(2)}deg)`;
+    fl.style.opacity=op.toFixed(3);
+    if(Math.abs(tx-x)<.3&&Math.abs(ty-y)<.3&&Math.abs(opT-op)<.01&&Math.abs(rot)<.05){op=opT;fl.style.opacity=op;raf=0;return;}
+    raf=requestAnimationFrame(tick);
+  }
+  function kick(){ if(!raf) raf=requestAnimationFrame(tick); }
+
+  const fine=matchMedia('(hover:hover) and (pointer:fine)');
+  rows.forEach(row=>{
+    row.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse'||e.pointerType==='pen'){ if(!active){x=tx=e.clientX;y=ty=e.clientY;} setActive(row);} });
+    row.addEventListener('focus',()=>{ if(!row.matches(':hover')){ anchorTo(row); if(!active){x=tx;y=ty;} } setActive(row); });
+    let was=false;
+    row.addEventListener('pointerdown',()=>{was=active===row;});
+    row.addEventListener('click',e=>{
+      if(e.pointerType==='touch'||!fine.matches){ if(was){setActive(null);row.blur();} else {anchorTo(row);x=tx;y=ty;setActive(row);} }
+    });
+    row.addEventListener('keydown',e=>{
+      const i=rows.indexOf(row);
+      if(e.key==='ArrowDown'){e.preventDefault();rows[Math.min(rows.length-1,i+1)].focus();}
+      else if(e.key==='ArrowUp'){e.preventDefault();rows[Math.max(0,i-1)].focus();}
+      else if(e.key==='Escape'){row.blur();setActive(null);}
+    });
+    row.addEventListener('blur',()=>{ setTimeout(()=>{ if(active===row&&!list.contains(document.activeElement)&&!list.matches(':hover')) setActive(null); },0); });
+  });
+  list.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'||e.pointerType==='pen'){ if(!list.contains(document.activeElement)) setActive(null); else { document.activeElement.blur(); setActive(null);} } });
+  addEventListener('pointermove',e=>{ if(active&&(e.pointerType==='mouse'||e.pointerType==='pen')){tx=e.clientX;ty=e.clientY;kick();} },{passive:true});
+  addEventListener('scroll',()=>{ if(active&&document.activeElement===active&&!list.matches(':hover')){anchorTo(active);kick();} },{passive:true});
+})();
+</script>
+</body>
+</html>

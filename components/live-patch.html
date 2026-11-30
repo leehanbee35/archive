@@ -1,0 +1,385 @@
+<!doctype html>
+<!-- meta: {"name":"모듈레이션 Patch Panel","cat":"화면","desc":"네 모듈의 파형이 실시간으로 흐르고, 출력 단자를 노브까지 끌어 케이블을 꽂으면 노브가 그 박자에 맞춰 흔들려요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>모듈랩 패치 패널</title>
+<style>
+  :root{--bg:#0b0c0f;--panel:#16171c;--card:#0f1014;--line:rgba(255,255,255,.07);--ink:#ecebe6;--mute:#7c7d86;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;overflow-x:hidden;color:var(--ink);
+    background:radial-gradient(80% 60% at 50% 0%,#1b1c23,var(--bg));
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .panel{position:relative;width:min(1000px,100%);border-radius:20px;padding:clamp(14px,2.2vw,24px);
+    background:linear-gradient(180deg,#1b1c22,#141519);border:1px solid var(--line);
+    box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+  .panel::before,.panel::after{content:"";position:absolute;top:9px;width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#5a5b62,#25262b);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+  .panel::before{left:9px}.panel::after{right:9px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:clamp(12px,1.8vw,18px);padding:0 4px}
+  .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .brand b{font-size:15px;font-weight:800;letter-spacing:-.02em}
+  .brand span{font:600 10.5px var(--mono);color:var(--mute);letter-spacing:.14em;white-space:nowrap}
+  .stat{font:500 11px var(--mono);color:var(--mute);white-space:nowrap}
+
+  .mods{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1.2vw,12px)}
+  @media (max-width:760px){.mods{grid-template-columns:repeat(2,1fr)}}
+  .mod{position:relative;border-radius:14px;padding:11px 12px 12px;background:var(--card);border:1px solid var(--line);cursor:pointer;
+    transition:border-color .2s,box-shadow .2s;min-width:0}
+  .mod::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--c);opacity:.55}
+  .mod.on{border-color:color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 25%,transparent),0 10px 30px -12px var(--c)}
+  .mh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .name{border:0;background:none;color:var(--ink);font:700 12.5px "Pretendard Variable",Pretendard,sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px;padding:2px 0;border-radius:4px}
+  .name i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+  .kind{font:500 10.5px var(--mono);color:var(--mute);white-space:nowrap}
+  .mod canvas{display:block;width:100%;height:clamp(46px,7vw,72px);margin-top:9px;border-radius:8px;background:#0a0b0e}
+  .mf{display:flex;justify-content:space-between;align-items:flex-end;margin-top:9px;gap:6px}
+  .val{display:block;font:300 clamp(22px,2.6vw,30px)/1 "Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--c)}
+  .sub{display:block;font:500 10.5px var(--mono);color:var(--mute);margin-top:5px;white-space:nowrap}
+  .jack{position:relative;flex:none;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle,#050506 0 36%,#3a3b42 40%,#24252b 62%,#3c3d44 66%,#1d1e22 100%);
+    box-shadow:0 0 0 2px var(--c,#555),0 2px 4px rgba(0,0,0,.6);touch-action:none}
+  .jack.out{width:22px;height:22px}
+  .jack.armed{animation:pulse .8s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 4px var(--c),0 0 14px var(--c)}}
+  .jack:focus-visible,.name:focus-visible,.knob:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  .knobs{display:flex;flex-wrap:wrap;gap:clamp(10px,2vw,22px);margin-top:clamp(12px,1.8vw,18px);padding:clamp(12px,1.6vw,16px);border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+  .grp{min-width:0}
+  .grp+.grp{padding-left:clamp(10px,2vw,22px);border-left:1px solid var(--line)}
+  @media (max-width:640px){.grp+.grp{padding-left:0;border-left:0}.knobs{flex-direction:column}}
+  .glab{font:600 10.5px var(--mono);letter-spacing:.12em;color:var(--mute);margin-bottom:10px}
+  .glab em{font-style:normal;color:var(--sc,#fff);letter-spacing:.02em}
+  .krow{display:flex;flex-wrap:wrap;gap:clamp(8px,1.6vw,16px)}
+  .kw{position:relative;display:flex;flex-direction:column;align-items:center;width:68px;--c:#8c8d96}
+  .kw .jack.in{position:absolute;right:2px;top:-2px;width:14px;height:14px;z-index:2;box-shadow:0 0 0 1.5px var(--jc,#55565e),0 1px 3px rgba(0,0,0,.6)}
+  .knob{position:relative;width:58px;height:58px;border-radius:50%;cursor:ns-resize;touch-action:none}
+  .knob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .knob path{fill:none;stroke-linecap:round}
+  .trk{stroke:#2a2b31;stroke-width:3.5}
+  .varc{stroke:#8b8c94;stroke-width:3.5}
+  .marc{stroke:var(--mc,transparent);stroke-width:3.5;filter:drop-shadow(0 0 3px var(--mc,transparent))}
+  .cap{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#4a4b53,#1e1f24 70%);
+    box-shadow:0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);will-change:transform}
+  .cap i{position:absolute;left:50%;top:5px;width:2.5px;height:11px;margin-left:-1.25px;border-radius:2px;background:#f2f1ec}
+  .kl{font-size:11.5px;font-weight:600;margin-top:7px;white-space:nowrap}
+  .kv{font:500 10.5px var(--mono);color:var(--mute);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media (max-width:420px){.kw{width:58px}.knob{width:50px;height:50px}.cap{inset:8px}}
+  @media (max-height:620px){.mod canvas{height:44px}}
+
+  .hint{font-size:12px;color:var(--mute);margin-top:12px;padding:0 4px;line-height:1.6}
+  .cables{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5}
+</style>
+</head>
+<body>
+<main class="panel" id="panel">
+  <div class="top"><div class="brand"><b>모듈랩</b><span>MOD MATRIX · 01</span></div><div class="stat" id="stat"></div></div>
+  <div class="mods" id="mods"></div>
+  <div class="knobs">
+    <div class="grp" id="gParam"><p class="glab">선택한 모듈 · <em id="selName">LFO 1</em></p><div class="krow" id="kParam"></div></div>
+    <div class="grp"><p class="glab">목적지</p><div class="krow" id="kDest"></div></div>
+  </div>
+  <p class="hint">출력 단자를 노브까지 끌어서 케이블을 꽂아 보세요. 꽂힌 노브의 작은 단자를 누르면 케이블이 빠져요. 노브는 위아래로 끌거나 방향키로 돌려요.</p>
+  <svg class="cables" id="cables" aria-hidden="true"></svg>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const panel = $('panel'), svg = $('cables'), stat = $('stat');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const NS = 'http://www.w3.org/2000/svg';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const hz = v => .05 * Math.pow(2, v * 7.3);
+
+  const MODS = [
+    { name: 'LFO 1', type: 'lfo', c: '#ff8a3d', p: { rate: .55, shape: 0, depth: .9 } },
+    { name: 'LFO 2', type: 'lfo', c: '#ff5fa2', p: { rate: .35, shape: .62, depth: .7 } },
+    { name: '엔벨로프', type: 'env', c: '#9b7bff', p: { rate: .48, shape: .12, depth: .85 } },
+    { name: '랜덤', type: 'rnd', c: '#2fd3c0', p: { rate: .62, shape: .35, depth: .8 } }
+  ];
+  const HIST = 180;
+  MODS.forEach(m => { m.eff = { ...m.p }; m.ph = Math.random(); m.out = 0; m.cur = 0; m.tgt = 0; m.hist = new Float32Array(HIST); m.hi = 0; m.acc = 0; });
+
+  function shapeName(m, s) {
+    if (m.type === 'lfo') return s < .2 ? '사인' : s < .45 ? '삼각' : s < .72 ? '톱니' : '사각';
+    if (m.type === 'env') return s < .35 ? '빠른 어택' : s < .7 ? '보통 어택' : '느린 어택';
+    return s < .08 ? '계단' : s < .6 ? '미끄럼' : '부드럽게';
+  }
+  function lfo(p, s) {
+    const w = [Math.sin(p * 6.2832), 1 - 4 * Math.abs(((p + .25) % 1) - .5), 2 * ((p + .5) % 1) - 1, p < .5 ? 1 : -1];
+    const x = clamp(s, 0, 1) * 3, i = Math.min(2, Math.floor(x));
+    return lerp(w[i], w[i + 1], x - i);
+  }
+
+  // 모듈 카드
+  let sel = 0;
+  const modsEl = $('mods');
+  MODS.forEach((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'mod'; d.style.setProperty('--c', m.c);
+    d.innerHTML = '<div class="mh"><button class="name" aria-pressed="false"><i></i>' + m.name + '</button><span class="kind"></span></div>' +
+      '<canvas></canvas><div class="mf"><div><strong class="val">+0.00</strong><small class="sub"></small></div>' +
+      '<button class="jack out" aria-label="' + m.name + ' 출력 단자"></button></div>';
+    modsEl.appendChild(d);
+    m.el = d; m.cv = d.querySelector('canvas'); m.ctx = m.cv.getContext('2d');
+    m.valEl = d.querySelector('.val'); m.subEl = d.querySelector('.sub'); m.kindEl = d.querySelector('.kind');
+    m.jack = d.querySelector('.jack'); m.nameBtn = d.querySelector('.name');
+    d.addEventListener('click', e => { if (!e.target.closest('.jack')) select(i); });
+    bindJack(m, i);
+  });
+
+  // 노브
+  const KNOBS = [
+    { id: 'rate', label: '속도', kind: 'param' }, { id: 'shape', label: '모양', kind: 'param' }, { id: 'depth', label: '깊이', kind: 'param' },
+    { id: 'cut', label: '컷오프', kind: 'dest', base: .55 }, { id: 'res', label: '공명', kind: 'dest', base: .3 },
+    { id: 'pan', label: '팬', kind: 'dest', base: .5 }, { id: 'drive', label: '드라이브', kind: 'dest', base: .2 }
+  ];
+  const conn = {}; // knob id -> module index
+  const A0 = -135, A1 = 135;
+  const pt = (a, r) => { const t = a * Math.PI / 180; return [32 + r * Math.sin(t), 32 - r * Math.cos(t)]; };
+  function arc(a, b) {
+    if (b < a) [a, b] = [b, a];
+    if (b - a < .5) b = a + .5;
+    const p = pt(a, 29), q = pt(b, 29);
+    return 'M' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + 'A29 29 0 ' + (b - a > 180 ? 1 : 0) + ' 1 ' + q[0].toFixed(2) + ' ' + q[1].toFixed(2);
+  }
+  const ang = v => A0 + (A1 - A0) * v;
+  function fmt(k, v) {
+    switch (k.id) {
+      case 'rate': return hz(v).toFixed(2) + ' Hz';
+      case 'shape': return shapeName(MODS[sel], v);
+      case 'depth': case 'res': return Math.round(v * 100) + '%';
+      case 'cut': { const f = 80 * Math.pow(2, v * 8); return f < 1000 ? Math.round(f) + ' Hz' : (f / 1000).toFixed(1) + ' kHz'; }
+      case 'pan': { const p = Math.round((v - .5) * 200); return Math.abs(p) < 3 ? '가운데' : (p < 0 ? 'L ' : 'R ') + Math.abs(p); }
+      case 'drive': return '+' + (v * 12).toFixed(1) + ' dB';
+    }
+  }
+  const getBase = k => k.kind === 'param' ? MODS[sel].p[k.id] : k.base;
+  const setBase = (k, v) => { v = clamp(v, 0, 1); if (k.kind === 'param') MODS[sel].p[k.id] = v; else k.base = v; k.dirty = true; };
+
+  KNOBS.forEach(k => {
+    const w = document.createElement('div');
+    w.className = 'kw'; w.dataset.k = k.id;
+    w.innerHTML = '<button class="jack in" aria-label="' + k.label + ' 입력 단자"></button>' +
+      '<div class="knob" role="slider" tabindex="0" aria-label="' + k.label + '" aria-valuemin="0" aria-valuemax="100">' +
+      '<svg viewBox="0 0 64 64"><path class="trk" d="' + arc(A0, A1) + '"/><path class="varc"/><path class="marc"/></svg><div class="cap"><i></i></div></div>' +
+      '<span class="kl">' + k.label + '</span><span class="kv"></span>';
+    $(k.kind === 'param' ? 'kParam' : 'kDest').appendChild(w);
+    k.el = w; k.knob = w.querySelector('.knob'); k.cap = w.querySelector('.cap'); k.varc = w.querySelector('.varc'); k.marc = w.querySelector('.marc');
+    k.kv = w.querySelector('.kv'); k.jack = w.querySelector('.jack'); k.eff = getBase(k); k.dirty = true; k.shown = -1;
+    // 끌기
+    let y0 = 0, b0 = 0, drag = false;
+    k.knob.addEventListener('pointerdown', e => { drag = true; y0 = e.clientY; b0 = getBase(k); k.knob.setPointerCapture(e.pointerId); k.knob.focus({ preventScroll: true }); e.preventDefault(); });
+    k.knob.addEventListener('pointermove', e => { if (drag) setBase(k, b0 + (y0 - e.clientY) * (e.shiftKey ? .0012 : .005)); });
+    const up = () => { drag = false; };
+    k.knob.addEventListener('pointerup', up); k.knob.addEventListener('pointercancel', up);
+    k.knob.addEventListener('wheel', e => { e.preventDefault(); setBase(k, getBase(k) - Math.sign(e.deltaY) * .02); }, { passive: false });
+    k.knob.addEventListener('keydown', e => {
+      const b = getBase(k), m = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key];
+      if (m !== undefined) setBase(k, b + m);
+      else if (e.key === 'Home') setBase(k, 0);
+      else if (e.key === 'End') setBase(k, 1);
+      else return;
+      e.preventDefault();
+    });
+    k.jack.addEventListener('click', () => {
+      if (armed !== null) { connect(armed, k.id); disarm(); }
+      else if (conn[k.id] !== undefined) { delete conn[k.id]; drawCables(); }
+    });
+  });
+
+  function select(i) {
+    sel = i;
+    MODS.forEach((m, j) => { m.el.classList.toggle('on', j === i); m.nameBtn.setAttribute('aria-pressed', String(j === i)); });
+    $('selName').textContent = MODS[i].name;
+    $('gParam').style.setProperty('--sc', MODS[i].c);
+    KNOBS.forEach(k => { if (k.kind === 'param') { k.dirty = true; k.el.style.setProperty('--c', MODS[i].c); } });
+    updStat();
+  }
+
+  // 케이블
+  let armed = null, temp = null;
+  function center(el) {
+    const r = el.getBoundingClientRect(), p = panel.getBoundingClientRect();
+    return [r.left + r.width / 2 - p.left, r.top + r.height / 2 - p.top];
+  }
+  function path(a, b, wob) {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), s = 26 + d * .3 + (wob || 0);
+    return 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'C' + a[0].toFixed(1) + ' ' + (a[1] + s).toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + (b[1] + s).toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1);
+  }
+  function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); parent && parent.appendChild(e); return e; }
+  let cables = [];
+  function cableEl(color) {
+    const g = mk('g', {}, svg);
+    const sh = mk('path', { stroke: 'rgba(0,0,0,.45)', 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round', transform: 'translate(0 3)' }, g);
+    const main = mk('path', { stroke: color, 'stroke-width': 4.5, fill: 'none', 'stroke-linecap': 'round' }, g);
+    const hl = mk('path', { stroke: 'rgba(255,255,255,.3)', 'stroke-width': 1.2, fill: 'none', 'stroke-linecap': 'round', transform: 'translate(-.8 -1)' }, g);
+    const p1 = mk('circle', { r: 6.5, fill: color, stroke: '#0b0b0d', 'stroke-width': 2 }, g);
+    const p2 = mk('circle', { r: 5.5, fill: color, stroke: '#0b0b0d', 'stroke-width': 2 }, g);
+    return { g, paths: [sh, main, hl], p1, p2 };
+  }
+  function setCable(c, a, b, wob) {
+    const d = path(a, b, wob);
+    c.paths.forEach(p => p.setAttribute('d', d));
+    c.p1.setAttribute('cx', a[0]); c.p1.setAttribute('cy', a[1]); c.p2.setAttribute('cx', b[0]); c.p2.setAttribute('cy', b[1]);
+  }
+  function drawCables() {
+    cables.forEach(c => c.g.remove()); cables = [];
+    KNOBS.forEach(k => {
+      const mi = conn[k.id];
+      k.el.style.setProperty('--jc', mi !== undefined ? MODS[mi].c : '#55565e');
+      k.knob.style.setProperty('--mc', mi !== undefined ? MODS[mi].c : 'transparent');
+      k.jack.setAttribute('aria-label', k.label + ' 입력 단자' + (mi !== undefined ? ', ' + MODS[mi].name + ' 연결됨, 누르면 뽑혀요' : ''));
+      if (mi === undefined) return;
+      const c = cableEl(MODS[mi].c);
+      c.mi = mi; c.a = center(MODS[mi].jack); c.b = center(k.jack);
+      setCable(c, c.a, c.b, 0);
+      cables.push(c);
+    });
+    if (temp) svg.appendChild(temp.g);
+    updStat();
+  }
+  function connect(mi, kid) {
+    if (conn[kid] === mi) delete conn[kid]; else conn[kid] = mi;
+    drawCables();
+  }
+  function disarm() { if (armed !== null) MODS[armed].jack.classList.remove('armed'); armed = null; }
+  function updStat() {
+    const n = Object.keys(conn).length;
+    stat.textContent = '케이블 ' + n + '개 · ' + MODS[sel].name + (armed !== null ? ' · 꽂을 노브를 고르세요' : '');
+  }
+
+  function bindJack(m, i) {
+    let down = null, moved = false;
+    m.jack.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      down = [e.clientX, e.clientY]; moved = false;
+      m.jack.setPointerCapture(e.pointerId);
+    });
+    m.jack.addEventListener('pointermove', e => {
+      if (!down) return;
+      if (!moved && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { moved = true; temp = cableEl(m.c); temp.g.style.opacity = .85; disarm(); }
+      if (moved) { const p = panel.getBoundingClientRect(); setCable(temp, center(m.jack), [e.clientX - p.left, e.clientY - p.top], 0); }
+    });
+    const end = e => {
+      if (!down) return;
+      down = null;
+      if (moved) {
+        temp.g.remove(); temp = null;
+        const t = document.elementFromPoint(e.clientX, e.clientY), kw = t && t.closest('.kw');
+        if (kw) connect(i, kw.dataset.k);
+      } else {
+        if (armed === i) disarm(); else { disarm(); armed = i; m.jack.classList.add('armed'); }
+        updStat();
+      }
+    };
+    m.jack.addEventListener('pointerup', end);
+    m.jack.addEventListener('pointercancel', e => { if (temp) { temp.g.remove(); temp = null; } down = null; });
+    m.jack.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (armed === i) disarm(); else { disarm(); armed = i; m.jack.classList.add('armed'); } updStat(); }
+    });
+    m.jack.addEventListener('click', e => e.stopPropagation());
+  }
+  addEventListener('keydown', e => { if (e.key === 'Escape') { disarm(); updStat(); } });
+
+  // 캔버스 크기
+  let dpr = 1;
+  function sizeCanvases() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    MODS.forEach(m => { const r = m.cv.getBoundingClientRect(); m.w = r.width; m.h = r.height; m.cv.width = Math.max(1, r.width * dpr | 0); m.cv.height = Math.max(1, r.height * dpr | 0); });
+  }
+  new ResizeObserver(() => { sizeCanvases(); drawCables(); }).observe(panel);
+
+  // 시뮬레이션
+  function stepMod(m, dt) {
+    const e = m.eff, f = hz(e.rate);
+    let ph = m.ph + dt * f, wrap = false;
+    if (ph >= 1) { ph %= 1; wrap = true; }
+    m.ph = ph;
+    if (m.type === 'lfo') m.out = lfo(ph, e.shape) * e.depth;
+    else if (m.type === 'env') {
+      const a = lerp(.04, .7, e.shape);
+      const env = ph < a ? 1 - Math.pow(1 - ph / a, 2) : Math.exp(-(ph - a) / (1 - a) * 4.5);
+      m.out = env * e.depth;
+    } else {
+      if (wrap) m.tgt = Math.random() * 2 - 1;
+      m.cur = e.shape < .08 ? m.tgt : m.cur + (m.tgt - m.cur) * (1 - Math.exp(-dt * lerp(40, 2.2, e.shape)));
+      m.out = m.cur * e.depth;
+    }
+    m.acc += dt;
+    while (m.acc >= 1 / 60) { m.acc -= 1 / 60; m.hist[m.hi] = m.out; m.hi = (m.hi + 1) % HIST; }
+  }
+  function drawScope(m) {
+    const c = m.ctx, w = m.w, h = m.h;
+    if (!w) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 1;
+    c.beginPath();
+    for (let i = 1; i < 6; i++) { const x = Math.round(w * i / 6) + .5; c.moveTo(x, 0); c.lineTo(x, h); }
+    c.moveTo(0, Math.round(h / 2) + .5); c.lineTo(w, Math.round(h / 2) + .5);
+    c.stroke();
+    const uni = m.type === 'env';
+    const Y = v => uni ? h * .9 - v * h * .78 : h / 2 - v * h * .4;
+    c.beginPath();
+    for (let i = 0; i < HIST; i++) {
+      const v = m.hist[(m.hi + i) % HIST], x = i / (HIST - 1) * (w - 6);
+      i ? c.lineTo(x, Y(v)) : c.moveTo(x, Y(v));
+    }
+    c.lineJoin = 'round';
+    c.strokeStyle = m.c; c.globalAlpha = .18; c.lineWidth = 6; c.stroke();
+    c.globalAlpha = 1; c.lineWidth = 1.8; c.stroke();
+    c.lineTo(w - 6, uni ? h * .9 : h / 2); c.lineTo(0, uni ? h * .9 : h / 2); c.closePath();
+    c.globalAlpha = .1; c.fillStyle = m.c; c.fill(); c.globalAlpha = 1;
+    const yy = Y(m.out);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(w - 6, yy, 2.6, 0, 6.2832); c.fill();
+    c.fillStyle = m.c; c.globalAlpha = .35; c.beginPath(); c.arc(w - 6, yy, 6, 0, 6.2832); c.fill(); c.globalAlpha = 1;
+  }
+
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    let dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (RM.matches) { acc += dt; if (acc < .12) { requestAnimationFrame(frame); return; } dt = acc; acc = 0; }
+    // 노브 → 실효값
+    MODS.forEach(m => { m.eff.rate = m.p.rate; m.eff.shape = m.p.shape; m.eff.depth = m.p.depth; });
+    KNOBS.forEach(k => {
+      const mi = conn[k.id], base = getBase(k);
+      const mod = mi !== undefined ? MODS[mi].out * .45 : 0;
+      k.eff = clamp(base + mod, 0, 1);
+      if (k.kind === 'param') MODS[sel].eff[k.id] = k.eff;
+      if (k.dirty) {
+        k.dirty = false;
+        k.varc.setAttribute('d', arc(A0, ang(base)));
+        k.knob.setAttribute('aria-valuenow', Math.round(base * 100));
+        k.knob.setAttribute('aria-valuetext', fmt(k, base));
+      }
+      if (Math.abs(k.eff - k.shown) > .0015 || mi !== undefined) {
+        k.shown = k.eff;
+        k.cap.style.transform = 'rotate(' + ang(k.eff).toFixed(1) + 'deg)';
+        k.marc.setAttribute('d', mi !== undefined ? arc(ang(base), ang(k.eff)) : '');
+        k.kv.textContent = fmt(k, k.eff);
+      }
+    });
+    MODS.forEach(m => {
+      stepMod(m, dt); drawScope(m);
+      m.valEl.textContent = (m.out >= 0 ? '+' : '−') + Math.abs(m.out).toFixed(2);
+      m.subEl.textContent = hz(m.eff.rate).toFixed(2) + ' Hz · ' + Math.round(m.eff.depth * 100) + '%';
+      m.kindEl.textContent = shapeName(m, m.eff.shape);
+    });
+    if (!RM.matches) cables.forEach(c => setCable(c, c.a, c.b, MODS[c.mi].out * 5));
+    requestAnimationFrame(frame);
+  }
+
+  conn.cut = 0; conn.pan = 3;
+  select(0);
+  sizeCanvases(); drawCables();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizeCanvases(); drawCables(); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

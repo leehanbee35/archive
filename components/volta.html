@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- meta: {"name":"전기 사용량 Widget","cat":"화면","desc":"가전별로 나뉜 두꺼운 도넛 링이 차오르고, 조각이나 범례를 누르면 그 항목만 남기고 나머지는 회색으로 물러나요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>우리 집 전기 사용량</title>
+<style>
+  :root{--ink:#1a1d24;--mute:#8a909c;--line:#eef0f4;--grey:#e8eaef}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;color:var(--ink);overflow-x:hidden;
+    background:radial-gradient(90% 70% at 50% 0%,#eef1f7,#e3e7ef);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .card{width:min(440px,100%);background:#fff;border-radius:28px;padding:clamp(16px,4vw,26px);
+    box-shadow:0 30px 60px -20px rgba(40,50,80,.22),0 2px 6px rgba(40,50,80,.06)}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .head h1{font-size:15px;font-weight:700;letter-spacing:-.02em}
+  .head p{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .seg-tabs{display:flex;background:#f3f4f7;border-radius:999px;padding:3px;position:relative;flex:0 0 auto}
+  .seg-tabs button{position:relative;z-index:1;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--mute);padding:6px 12px;border-radius:999px;cursor:pointer;transition:color .25s}
+  .seg-tabs button[aria-pressed="true"]{color:var(--ink)}
+  .seg-tabs i{position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);transition:transform .35s cubic-bezier(.3,.7,.2,1),width .35s}
+  button:focus-visible{outline:2px solid #5b7cfa;outline-offset:2px}
+
+  .ringbox{position:relative;width:min(290px,72vw,52vh);aspect-ratio:1;margin:clamp(14px,3vw,22px) auto 0}
+  .ringbox svg{width:100%;height:100%;display:block;overflow:visible}
+  .track{fill:none;stroke:#f5f6f9}
+  .seg{fill:none;stroke-linecap:round;cursor:pointer;transition:stroke .45s ease,stroke-width .35s ease}
+  .badge{transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .3s;opacity:0;transform:scale(.3);pointer-events:none}
+  .badge.on{opacity:1;transform:scale(1)}
+  .badge circle{fill:#fff;stroke:rgba(0,0,0,.05)}
+  .badge path{fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:stroke .45s ease}
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+  .center small{font-size:12px;color:var(--mute);font-weight:500;transition:color .3s}
+  .center b{font-size:clamp(34px,10vw,48px);font-weight:700;letter-spacing:-.045em;line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}
+  .center b em{font-style:normal;font-size:13px;font-weight:600;color:var(--mute);margin-left:3px;letter-spacing:0}
+  .center p{font-size:11.5px;color:var(--mute);margin-top:6px;height:1.3em}
+  .center p.down{color:#1f9d6b}
+
+  .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:clamp(14px,3vw,22px)}
+  @media (max-width:360px){.legend{grid-template-columns:repeat(2,1fr)}}
+  .chip{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1px solid var(--line);background:#fafbfc;border-radius:14px;padding:9px 11px;
+    font:inherit;cursor:pointer;text-align:left;transition:opacity .3s,border-color .3s,background .3s,transform .2s}
+  .chip span{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#4a505c;white-space:nowrap}
+  .chip span i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .chip b{color:var(--ink);font-size:13.5px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .chip b em{font-style:normal;font-size:10.5px;color:var(--mute);font-weight:500;margin-left:2px}
+  .chip:hover{transform:translateY(-1px);background:#fff}
+  .chip[aria-pressed="true"]{border-color:currentColor;background:#fff}
+  .legend.iso .chip:not(.hot){opacity:.45}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+  .foot b{color:var(--ink);font-weight:700;font-size:13.5px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<article class="card">
+  <div class="head">
+    <div><h1>우리 집 전기 사용량</h1><p id="range">11월 1일 – 11월 30일</p></div>
+    <div class="seg-tabs" id="tabs"><i id="pill"></i><button type="button" data-p="week" aria-pressed="false">이번 주</button><button type="button" data-p="month" aria-pressed="true">이번 달</button></div>
+  </div>
+  <div class="ringbox">
+    <svg viewBox="0 0 320 320" id="ring" aria-hidden="true">
+      <circle class="track" cx="160" cy="160" r="120" stroke-width="28"/>
+      <g id="segs"></g><g id="badges"></g>
+    </svg>
+    <div class="center" aria-live="polite"><small id="cLab">이번 달 전체</small><b><span id="cNum">0</span><em>kWh</em></b><p id="cSub"></p></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="foot"><span>예상 전기 요금</span><b id="bill">0원</b></div>
+</article>
+
+<script>
+(()=>{
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
+  const CATS=[
+    {n:'냉난방',c:'#5b7cfa',ic:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5'},
+    {n:'주방',c:'#ff8a4c',ic:'M5 10h14v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM3 10h2M19 10h2M9.5 7c0-1.2 1-1.2 1-2.4M13.5 7c0-1.2 1-1.2 1-2.4'},
+    {n:'세탁',c:'#26bfae',ic:'M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM5.5 7.5h13M8.5 14a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0'},
+    {n:'전자기기',c:'#9b6bff',ic:'M3.5 5h17v11h-17zM9 20h6M12 16v4'},
+    {n:'조명',c:'#f5b82e',ic:'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'},
+    {n:'기타',c:'#98a1b3',ic:'M6.5 12h.01M12 12h.01M17.5 12h.01'}
+  ];
+  const DATA={
+    month:{v:[140,87,62,49,41,33],lab:'이번 달 전체',range:'11월 1일 – 11월 30일',sub:'지난달보다 6% 적게 썼어요',rate:142},
+    week:{v:[29,23,15,12,10,7],lab:'이번 주 전체',range:'11월 24일 – 11월 30일',sub:'지난주보다 3% 적게 썼어요',rate:142}
+  };
+  const R=120,SW=28,CX=160,CY=160;
+  const segs=[],badges=[];
+  CATS.forEach((c,i)=>{
+    const p=document.createElementNS(ns,'path');p.setAttribute('class','seg');p.setAttribute('stroke',c.c);p.setAttribute('stroke-width',SW);
+    p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(i)});
+    p.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(lock)});
+    p.addEventListener('click',()=>toggle(i));
+    $('segs').appendChild(p);segs.push(p);
+    const g=document.createElementNS(ns,'g');g.setAttribute('class','badge');
+    g.innerHTML='<circle r="15" stroke-width="1"/><path transform="translate(-7.2 -7.2) scale(.6)" stroke="'+c.c+'" d="'+c.ic+'"/>';
+    const wrap=document.createElementNS(ns,'g');wrap.appendChild(g);$('badges').appendChild(wrap);badges.push({wrap,g});
+    const b=document.createElement('button');b.type='button';b.className='chip';b.style.color=c.c;b.setAttribute('aria-pressed','false');
+    b.innerHTML='<span><i style="background:'+c.c+'"></i>'+c.n+'</span><b></b>';
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(i)});
+    b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(lock)});
+    b.addEventListener('focus',()=>show(i));b.addEventListener('blur',()=>show(lock));
+    b.addEventListener('click',()=>toggle(i));
+    $('legend').appendChild(b);c.chip=b;
+  });
+  // 둥근 끝 크기만큼 + 틈
+  const pad=(SW/2+5)/R;
+  let period='month',ang=[],total=0;
+  const pt=a=>[CX+Math.cos(a)*R,CY+Math.sin(a)*R];
+  function arc(a0,a1){
+    if(a1-a0<.002)return '';
+    const [x0,y0]=pt(a0),[x1,y1]=pt(a1);
+    return 'M'+x0.toFixed(2)+','+y0.toFixed(2)+'A'+R+','+R+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+x1.toFixed(2)+','+y1.toFixed(2);
+  }
+  function layout(){
+    const v=DATA[period].v;total=v.reduce((a,b)=>a+b,0);let acc=-Math.PI/2;ang=[];
+    v.forEach((x,i)=>{const span=x/total*Math.PI*2;ang.push([acc+pad,acc+span-pad]);acc+=span});
+    ang.forEach(([a0,a1],i)=>{const m=(a0+a1)/2,[x,y]=pt(m);badges[i].wrap.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')')});
+    CATS.forEach((c,i)=>c.chip.querySelector('b').innerHTML=v[i]+'<em>kWh</em>');
+    $('range').textContent=DATA[period].range;
+  }
+  let sweepRaf=0;
+  function sweep(){
+    cancelAnimationFrame(sweepRaf);const t0=performance.now();
+    badges.forEach(b=>b.g.classList.remove('on'));
+    const f=now=>{
+      const t=RM?99:(now-t0)/1000;let done=true;
+      ang.forEach(([a0,a1],i)=>{
+        let p=Math.max(0,Math.min(1,(t-i*.09)/.6));if(p<1)done=false;
+        const e=1-Math.pow(1-p,3);segs[i].setAttribute('d',arc(a0,a0+(a1-a0)*e));
+        if(p>.55)badges[i].g.classList.add('on');
+      });
+      if(!done)sweepRaf=requestAnimationFrame(f);
+    };
+    sweepRaf=requestAnimationFrame(f);
+  }
+  // 가운데 숫자
+  let shown=0,numRaf=0;
+  function countTo(n){
+    cancelAnimationFrame(numRaf);const s=shown,t0=performance.now(),D=RM?1:650;
+    const f=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);shown=s+(n-s)*e;$('cNum').textContent=Math.round(shown);
+      $('bill').textContent=Math.round(shown*DATA[period].rate/10)*10>0?(Math.round(shown*DATA[period].rate/10)*10).toLocaleString('ko-KR')+'원':'0원';
+      if(t<1)numRaf=requestAnimationFrame(f)};
+    numRaf=requestAnimationFrame(f);
+  }
+  let lock=-1,cur=null;
+  function show(i){
+    if(i===cur)return;cur=i;const d=DATA[period];
+    segs.forEach((s,j)=>{const on=i<0||i===j;s.style.stroke=on?CATS[j].c:'#e8eaef';s.style.strokeWidth=i===j?SW+5:SW});
+    badges.forEach((b,j)=>b.g.querySelector('path').style.stroke=(i<0||i===j)?CATS[j].c:'#c3c8d2');
+    CATS.forEach((c,j)=>{c.chip.classList.toggle('hot',i===j);c.chip.setAttribute('aria-pressed',String(lock===j))});
+    $('legend').classList.toggle('iso',i>=0);
+    const sub=$('cSub');
+    if(i<0){$('cLab').textContent=d.lab;$('cLab').style.color='';sub.textContent=d.sub;sub.className='down';countTo(total)}
+    else{$('cLab').textContent=CATS[i].n;$('cLab').style.color=CATS[i].c;sub.textContent='전체의 '+Math.round(d.v[i]/total*100)+'%를 차지해요';sub.className='';countTo(d.v[i])}
+  }
+  function toggle(i){lock=lock===i?-1:i;cur=null;show(lock)}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lock>=0){lock=-1;cur=null;show(-1)}});
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.seg,.chip')&&lock>=0){lock=-1;cur=null;show(-1)}});
+
+  // 기간 탭
+  const tabs=[...$('tabs').querySelectorAll('button')];
+  function placePill(){const b=tabs.find(t=>t.dataset.p===period);const pill=$('pill');pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+(b.offsetLeft-3)+'px)'}
+  tabs.forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.p===period)return;period=b.dataset.p;
+    tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));placePill();
+    lock=-1;cur=null;shown=0;layout();sweep();show(-1);
+  }));
+  addEventListener('resize',placePill);
+  layout();placePill();sweep();show(-1);
+  if(document.fonts)document.fonts.ready.then(placePill);
+})();
+</script>
+</body>
+</html>

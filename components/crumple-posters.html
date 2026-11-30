@@ -54,25 +54,25 @@
       txt(g, 'NO. 01', 28, 46, 14, 700, '#fff'); txt(g, '2026', TW - 28, 46, 14, 700, '#fff', FONT, 'right');
       txt(g, '구겨도 다시 펴져요', 28, TH - 34, 17, 600, '#fff');
     }) },
-    { name: '종이 버티기', draw: (g => {
+    { name: '질긴 종이', draw: (g => {
       g.fillStyle = '#1e3a2c'; g.fillRect(0, 0, TW, TH);
-      txt(g, '종이.', 26, 190, 92, 700, '#efe7d2', SERIF); txt(g, '버텨요.', 26, 300, 92, 700, '#efe7d2', SERIF);
+      txt(g, '종이.', 26, 190, 92, 700, '#efe7d2', SERIF); txt(g, '질겨요.', 26, 300, 92, 700, '#efe7d2', SERIF);
       g.fillStyle = '#c9a85a'; g.fillRect(28, 340, 60, 4);
-      txt(g, '두 번째 판 · 여름 한정', 28, TH - 34, 14, 500, 'rgba(239,231,210,.75)');
+      txt(g, '재판 · 여름 한정', 28, TH - 34, 14, 500, 'rgba(239,231,210,.75)');
     }) },
-    { name: '둥근 날', draw: (g => {
+    { name: '동그라미', draw: (g => {
       g.fillStyle = '#f2c230'; g.fillRect(0, 0, TW, TH);
       for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) {
         g.fillStyle = (x + y) % 3 === 0 ? '#1f3fbf' : (x + y) % 3 === 1 ? '#f7efe0' : '#e2542e';
         g.beginPath(); g.arc(60 + x * 80, 80 + y * 80, 30 + ((x * 7 + y * 3) % 3) * 4, 0, 7); g.fill();
       }
-      txt(g, '둥근 날', 28, TH - 52, 38, 800, '#1c1c1c'); txt(g, '원 스무 개의 오후', 28, TH - 24, 13, 500, '#1c1c1c');
+      txt(g, '동그라미', 28, TH - 52, 38, 800, '#1c1c1c'); txt(g, '동그라미 스무 개', 28, TH - 24, 13, 500, '#1c1c1c');
     }) },
     { name: '일곱 번째', draw: (g => {
       g.fillStyle = '#f3eee4'; g.fillRect(0, 0, TW, TH);
       for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#111' : '#f3eee4'; g.fillRect(0, 330 + i * 16, TW, 8); }
       txt(g, '07', 18, 280, 230, 800, '#111');
-      txt(g, '일곱 번째 상영', TW - 26, 44, 14, 600, '#111', FONT, 'right');
+      txt(g, '제7회 상영회', TW - 26, 44, 14, 600, '#111', FONT, 'right');
     }) },
     { name: '해 질 녘', draw: (g => {
       const gr = g.createLinearGradient(0, 0, 0, TH); gr.addColorStop(0, '#2b1055'); gr.addColorStop(.6, '#d53a9d'); gr.addColorStop(1, '#ffb45e');
@@ -81,19 +81,19 @@
       for (let i = 0; i < 6; i++) { g.fillStyle = '#ffe9a8'; g.fillRect(TW / 2 - 90 + i * 6, 310 + i * 14, 180 - i * 12, 5); }
       txt(g, '해 질 녘', TW / 2, 110, 46, 800, '#fff', FONT, 'center'); txt(g, '옥상 음악회 · 저녁 7시', TW / 2, TH - 30, 13, 500, '#2b1055', FONT, 'center');
     }) },
-    { name: '소음 없음', draw: (g => {
+    { name: '쉿, 고요', draw: (g => {
       g.fillStyle = '#111'; g.fillRect(0, 0, TW, TH);
       for (let y = 0; y < 22; y++) for (let x = 0; x < 16; x++) {
         const r = Math.max(0, 9 * (1 - Math.hypot(x - 8, y - 9) / 10));
         g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(12 + x * 22.5, 12 + y * 22.5, r, 0, 7); g.fill();
       }
-      txt(g, '소음 없음', 28, TH - 44, 40, 800, '#fff'); txt(g, '조용한 전시', 28, TH - 20, 13, 500, 'rgba(255,255,255,.6)');
+      txt(g, '쉿, 고요', 28, TH - 44, 40, 800, '#fff'); txt(g, '조용한 전시', 28, TH - 20, 13, 500, 'rgba(255,255,255,.6)');
     }) },
-    { name: '물결 연습', draw: (g => {
+    { name: '물놀이', draw: (g => {
       g.fillStyle = '#bfe1f2'; g.fillRect(0, 0, TW, TH);
       g.strokeStyle = '#1c4f8a'; g.lineWidth = 5;
       for (let k = 0; k < 11; k++) { g.beginPath(); for (let x = 0; x <= TW; x += 6) g.lineTo(x, 120 + k * 26 + Math.sin(x / 34 + k * .7) * 10); g.stroke(); }
-      txt(g, '물결 연습', 28, 74, 40, 800, '#1c4f8a'); txt(g, '수영장 개장 · 6월', 28, TH - 30, 13, 600, '#1c4f8a');
+      txt(g, '물놀이', 28, 74, 40, 800, '#1c4f8a'); txt(g, '수영장 개장 · 6월', 28, TH - 30, 13, 600, '#1c4f8a');
     }) }
   ];
   const NP = posters.length;
@@ -101,7 +101,7 @@
   posters.forEach(p => p.t = tex(p.draw));
   // 캔버스 글자는 웹폰트를 스스로 불러오지 않으니, 필요한 글자를 미리 요청한 뒤 다시 그려요
   if (document.fonts && document.fonts.load) {
-    const chars = '구겨도다시펴져요종이버텨두번째판여름한정둥근날원스무개의오후일곱상영해질녘옥상음악회저녁시소음없조용한전물결연습수영장개월';
+    const chars = '구겨도다시펴져요종이버텨두번째판여름한정둥근날원스무개의오후일곱상영해질녘옥상음악회저녁시소음없조용한전물결연습수영장개월긴동그라미재쉿고놀제';
     Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 20px "Pretendard Variable"`, chars)))
       .then(() => { posters.forEach(p => p.t = tex(p.draw)); dirty = true; }).catch(() => {});
   }

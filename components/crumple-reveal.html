@@ -1,0 +1,265 @@
+<!doctype html>
+<!-- meta: {"name":"구겨진 쪽지 Reveal","cat":"화면","desc":"종이 공을 누르면 구김이 천천히 펴지며 손글씨 쪽지가 나타나고, 다시 누르면 꾸깃꾸깃 공으로 돌아가요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>구겨진 쪽지</title>
+<style>
+  :root{--bg:#f1e8d6;--ink:#2a2620;--mute:#8e8371;--red:#c8392b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:
+      radial-gradient(70% 55% at 50% 45%,#f8f1e3,transparent 75%),
+      radial-gradient(1px 1px at 20% 30%,rgba(120,90,50,.12) 50%,transparent 51%) 0 0/7px 7px,
+      var(--bg);
+    color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  header{position:fixed;left:0;right:0;top:clamp(12px,3vh,26px);text-align:center;pointer-events:none;transition:opacity .4s}
+  header b{display:block;font-size:13px;font-weight:700;letter-spacing:-.01em}
+  header span{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+  .hit{position:fixed;border-radius:50%;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hit:focus-visible{outline:2px dashed var(--red);outline-offset:6px}
+  .note{position:fixed;opacity:0;pointer-events:none;cursor:pointer;padding:9% 9% 8% 12%;
+    display:flex;flex-direction:column;text-align:left;color:#2f2a24;border:0;background:
+      linear-gradient(90deg,transparent calc(9% - 1px),rgba(200,80,70,.35) calc(9% - 1px) 9%,transparent 9%),
+      repeating-linear-gradient(180deg,transparent 0 calc(var(--lh) - 1px),rgba(70,110,160,.16) calc(var(--lh) - 1px) var(--lh));
+    background-position:0 0,0 calc(9% + 4px);font-family:inherit}
+  .note:focus-visible{outline:2px dashed var(--red);outline-offset:5px}
+  .note .date{font-size:calc(var(--fs) * .8);color:#8b8070;letter-spacing:.02em}
+  .note .body{flex:1;margin-top:calc(var(--lh) * .5);font-size:var(--fs);line-height:var(--lh);font-weight:500;letter-spacing:-.025em;word-break:keep-all}
+  .note .body p{transform:rotate(var(--r,0deg));transform-origin:left center}
+  .note .sign{align-self:flex-end;font-size:calc(var(--fs) * .95);font-weight:600;margin-right:22%;transform:rotate(-3deg)}
+  .note mark{background:linear-gradient(transparent 58%,rgba(250,210,90,.65) 58% 90%,transparent 90%);color:inherit}
+  .note .stamp{position:absolute;right:7%;bottom:6%;width:24%;aspect-ratio:1;mix-blend-mode:multiply;opacity:.86;transform:rotate(-14deg)}
+  .note.in .stamp{animation:thud .45s .15s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes thud{0%{opacity:0;transform:rotate(-14deg) scale(1.9)}60%{opacity:.9;transform:rotate(-14deg) scale(.92)}100%{opacity:.86;transform:rotate(-14deg) scale(1)}}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){.note.in .stamp{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header id="head"><b>주머니에서 나온 쪽지 세 장</b><span>종이 공을 눌러 펼쳐 보세요. 다시 누르면 구겨져요.</span></header>
+<div id="layer"></div>
+<p class="sr" id="live" aria-live="polite"></p>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const layer = document.getElementById('layer'), live = document.getElementById('live'), head = document.getElementById('head');
+  const R = matchMedia('(prefers-reduced-motion: reduce)');
+  const NX = 12, NY = 15;
+  const NOTES = [
+    { col: [250, 246, 236], label: '장보기 쪽지', date: '11월 28일 금요일', stamp: '완료',
+      lines: ['우유 하나, 달걀 열 개,', '대파 한 단 사 오기.', '그리고 <mark>귤 한 봉지</mark>도', '잊지 말아요!'], sign: '— 엄마가' },
+    { col: [252, 232, 156], label: '약속 쪽지', date: '12월 3일 수요일', stamp: '약속',
+      lines: ['오후 세 시에', '연남 작업실에서 봐요.', '늦으면 <mark>화분 밑에</mark>', '열쇠 둘게요.'], sign: '— 도윤' },
+    { col: [242, 224, 214], label: '사과 쪽지', date: '어젯밤에', stamp: '진심',
+      lines: ['어제 한 말, 미안해요.', '괜히 날이 서 있었어요.', '다음엔 <mark>내가 먼저</mark>', '연락할게요.'], sign: '— 서윤' }
+  ];
+
+  function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // 삼각형 목록
+  const TRI = [];
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+    const a = y * (NX + 1) + x, b = a + 1, c = a + NX + 1, d = c + 1;
+    if ((x + y) % 2) TRI.push([a, b, d], [a, d, c]); else TRI.push([a, b, c], [b, d, c]);
+  }
+  const NV = (NX + 1) * (NY + 1);
+  const UV = [];
+  for (let y = 0; y <= NY; y++) for (let x = 0; x <= NX; x++) UV.push([x / NX * 2 - 1, y / NY * 2 - 1]);
+
+  const items = NOTES.map((n, i) => {
+    const rnd = rng(i * 977 + 31);
+    const ball = [], cz = [], jx = [], jy = [];
+    for (const [u, v] of UV) {
+      const rr = Math.max(Math.abs(u), Math.abs(v)), th = Math.atan2(v, u), ph = rr * Math.PI * .93;
+      const k = 1 + (rnd() - .5) * .44;
+      ball.push([Math.sin(ph) * Math.cos(th) * k, Math.sin(ph) * Math.sin(th) * k, Math.cos(ph) * k]);
+      cz.push(rnd() - .5); jx.push(rnd() - .5); jy.push(rnd() - .5);
+    }
+    return { i, n, ball, cz, jx, jy, P: new Float32Array(NV * 3), S: new Float32Array(NV * 2),
+      t: 0, tt: 0, dim: 0, dimT: 0, hov: 0, hovT: 0,
+      rx: (rnd() - .5) * 1.4, ry: rnd() * 6.28, rz: rnd() * 6.28, spin: 2.4 + rnd() * 1.6 };
+  });
+
+  // DOM: 공 버튼 + 쪽지
+  items.forEach(it => {
+    const b = document.createElement('button');
+    b.className = 'hit'; b.setAttribute('aria-label', it.n.label + ' 펼치기');
+    b.addEventListener('click', e => { e.stopPropagation(); active === it.i ? close() : open(it.i); });
+    b.addEventListener('pointerenter', () => { it.hovT = 1; kick(); });
+    b.addEventListener('pointerleave', () => { it.hovT = 0; kick(); });
+    b.addEventListener('focus', () => { it.hovT = 1; kick(); });
+    b.addEventListener('blur', () => { it.hovT = 0; kick(); });
+    const note = document.createElement('button');
+    note.className = 'note'; note.tabIndex = -1; note.setAttribute('aria-label', it.n.label + ' 다시 구기기');
+    const rot = [-.8, .6, -.4, .9];
+    note.innerHTML = '<span class="date">' + it.n.date + '</span><span class="body">' +
+      it.n.lines.map((l, k) => '<p style="--r:' + rot[k] + 'deg">' + l + '</p>').join('') + '</span><span class="sign">' + it.n.sign + '</span>' +
+      stampSVG(it.i, it.n.stamp);
+    note.addEventListener('click', e => { e.stopPropagation(); close(); });
+    layer.append(b, note);
+    it.btn = b; it.note = note;
+  });
+
+  function stampSVG(i, word) {
+    return '<svg class="stamp" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="rf' + i + '">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="' + (i * 5 + 2) + '" result="n"/>' +
+      '<feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.4 0 0 0 2.4" result="m"/>' +
+      '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs><g filter="url(#rf' + i + ')">' +
+      '<circle cx="50" cy="50" r="44" fill="none" stroke="#c8392b" stroke-width="6"/>' +
+      '<circle cx="50" cy="50" r="35" fill="none" stroke="#c8392b" stroke-width="1.6"/>' +
+      '<text x="50" y="59" text-anchor="middle" font-size="27" font-weight="900" fill="#c8392b" font-family="Pretendard Variable,Pretendard,sans-serif">' + word + '</text></g></svg>';
+  }
+
+  let W = 0, H = 0, dpr = 1, L = {}, active = -1;
+  function layout() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const r = clamp(Math.min(W / 9, H / 5.2), 34, 82);
+    const gap = Math.min(W / 3.15, r * 3.5);
+    const rd = r * .5, dimY = H - rd - Math.max(12, H * .03);
+    let nw = Math.min(W - 40, 340), nh = nw * 1.3;
+    const top = Math.max(16, H * .04), availH = dimY - rd - 18 - top;
+    if (nh > availH) { nh = availH; nw = nh / 1.3; }
+    L = { r, rd, gap, by: H * .54, dimY, nw, nh, nx: W / 2, ny: top + availH / 2 };
+    const fs = clamp(nw / 21, 10.5, 15.5);
+    items.forEach(it => {
+      const bx = W / 2 + (it.i - 1) * gap;
+      it.bx = bx;
+      Object.assign(it.note.style, { left: (L.nx - nw / 2) + 'px', top: (L.ny - nh / 2) + 'px', width: nw + 'px', height: nh + 'px' });
+      it.note.style.setProperty('--fs', fs + 'px');
+      it.note.style.setProperty('--lh', (fs * 1.9) + 'px');
+    });
+    placeButtons();
+    draw();
+  }
+  function ballGeom(it) {
+    const d = ease(it.dim);
+    const r = lerp(L.r, L.rd, d) * (1 + .06 * it.hov);
+    return { x: it.bx, y: lerp(L.by, L.dimY, d) - 6 * it.hov, r };
+  }
+  function placeButtons() {
+    items.forEach(it => {
+      const g = ballGeom(it), s = g.r * 2.1;
+      Object.assign(it.btn.style, { left: (g.x - s / 2) + 'px', top: (g.y - s / 2) + 'px', width: s + 'px', height: s + 'px' });
+      it.btn.style.visibility = active === it.i ? 'hidden' : 'visible';
+    });
+  }
+
+  const LX = -.44, LY = -.6, LZ = .67;
+  function drawItem(it) {
+    const e = ease(it.t), g = ballGeom(it), Rb = g.r;
+    const w = L.nw, h = L.nh;
+    const cx = lerp(g.x, L.nx, e), cy = lerp(g.y, L.ny, e);
+    const e2 = sstep(.78, 1, it.t);
+    const A = w * (.12 * Math.sin(Math.PI * e) + .035 * (1 - e2) + .004);
+    const J = .035 * (1 - e2);
+    const k = 1 - e, wob = it.hov * .35;
+    const ay = k * (it.ry + wob + it.spin * (1 - it.t)), ax = k * it.rx, az = k * it.rz;
+    const cy1 = Math.cos(ay), sy1 = Math.sin(ay), cx1 = Math.cos(ax), sx1 = Math.sin(ax), cz1 = Math.cos(az), sz1 = Math.sin(az);
+    const P = it.P, S = it.S, D = 1100;
+    for (let v = 0; v < NV; v++) {
+      const b = it.ball[v], uv = UV[v];
+      const fx = uv[0] * w / 2 + it.jx[v] * w * J, fy = uv[1] * h / 2 + it.jy[v] * h * J;
+      let x = lerp(b[0] * Rb, fx, e), y = lerp(b[1] * Rb, fy, e), z = lerp(b[2] * Rb, 0, e) + it.cz[v] * A;
+      let t1 = x * cz1 - y * sz1; y = x * sz1 + y * cz1; x = t1;
+      t1 = y * cx1 - z * sx1; z = y * sx1 + z * cx1; y = t1;
+      t1 = x * cy1 + z * sy1; z = -x * sy1 + z * cy1; x = t1;
+      P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z;
+      const f = D / (D - z);
+      S[v * 2] = cx + x * f; S[v * 2 + 1] = cy + y * f;
+    }
+    // 그림자
+    const sx = lerp(Rb * .95, w * .6, e), sy = lerp(Rb * .26, h * .56, e), sY = lerp(g.y + Rb * .92, cy + 8, e);
+    ctx.save(); ctx.translate(cx, sY); ctx.scale(1, sy / sx);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, sx);
+    gr.addColorStop(0, 'rgba(90,65,30,' + lerp(.32, .2, e) + ')'); gr.addColorStop(1, 'rgba(90,65,30,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, sx, 0, 6.2832); ctx.fill(); ctx.restore();
+    // 면 정렬
+    const order = TRI.map((tr, idx) => [idx, P[tr[0] * 3 + 2] + P[tr[1] * 3 + 2] + P[tr[2] * 3 + 2]]).sort((a, b) => a[1] - b[1]);
+    const c = it.n.col;
+    ctx.lineWidth = .8; ctx.lineJoin = 'round';
+    for (const [idx] of order) {
+      const [a, b, d] = TRI[idx];
+      const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+      const vx = P[d * 3] - P[a * 3], vy = P[d * 3 + 1] - P[a * 3 + 1], vz = P[d * 3 + 2] - P[a * 3 + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const ln = Math.hypot(nx, ny, nz) || 1; nx /= ln; ny /= ln; nz /= ln;
+      if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const dd = Math.max(0, nx * LX + ny * LY + nz * LZ);
+      const sh = .36 + .64 * dd / LZ, hi = Math.max(0, sh - 1) * 120;
+      const col = 'rgb(' + Math.min(255, c[0] * sh + hi | 0) + ',' + Math.min(255, c[1] * sh + hi | 0) + ',' + Math.min(255, c[2] * sh + hi | 0) + ')';
+      ctx.fillStyle = col; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(S[a * 2], S[a * 2 + 1]); ctx.lineTo(S[b * 2], S[b * 2 + 1]); ctx.lineTo(S[d * 2], S[d * 2 + 1]); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const list = items.slice().sort((a, b) => a.t - b.t);
+    for (const it of list) { ctx.globalAlpha = 1 - .25 * it.dim * (1 - it.t); drawItem(it); }
+    ctx.globalAlpha = 1;
+    items.forEach(it => {
+      const o = it.tt === 1 ? sstep(.86, 1, it.t) : sstep(.9, 1, it.t) * .6;
+      it.note.style.opacity = o;
+    });
+    head.style.opacity = active === -1 ? 1 : 0;
+  }
+
+  let running = false, last = 0;
+  function step(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    let busy = false;
+    for (const it of items) {
+      const sp = it.tt > it.t ? 1 / 1.05 : 1 / .8;
+      if (it.t !== it.tt) { it.t = it.tt > it.t ? Math.min(it.tt, it.t + dt * sp) : Math.max(it.tt, it.t - dt * sp); busy = true; }
+      if (it.dim !== it.dimT) { it.dim = it.dimT > it.dim ? Math.min(1, it.dim + dt * 1.4) : Math.max(0, it.dim - dt * 1.4); busy = true; }
+      const dh = it.hovT - it.hov;
+      if (Math.abs(dh) > .002) { it.hov += dh * Math.min(1, dt * 9); busy = true; } else it.hov = it.hovT;
+    }
+    draw(); placeButtons();
+    if (busy) requestAnimationFrame(step); else running = false;
+  }
+  function kick() {
+    if (R.matches) {
+      items.forEach(it => { it.t = it.tt; it.dim = it.dimT; it.hov = 0; });
+      draw(); placeButtons(); return;
+    }
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+
+  function open(i) {
+    active = i;
+    items.forEach(it => { it.tt = it.i === i ? 1 : 0; it.dimT = it.i === i ? 0 : 1; it.note.classList.toggle('in', it.i === i);
+      it.note.style.pointerEvents = it.i === i ? 'auto' : 'none'; it.note.tabIndex = it.i === i ? 0 : -1; it.btn.setAttribute('aria-expanded', String(it.i === i)); });
+    live.textContent = items[i].n.label + '를 펼쳤어요.';
+    kick();
+    setTimeout(() => { if (active === i) items[i].note.focus({ preventScroll: true }); }, R.matches ? 0 : 700);
+  }
+  function close() {
+    if (active === -1) return;
+    const was = active; active = -1;
+    items.forEach(it => { it.tt = 0; it.dimT = 0; it.note.classList.remove('in'); it.note.style.pointerEvents = 'none'; it.note.tabIndex = -1; it.btn.setAttribute('aria-expanded', 'false'); });
+    live.textContent = '쪽지를 다시 구겼어요.';
+    kick(); placeButtons();
+    items[was].btn.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', () => close());
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  addEventListener('resize', layout);
+  items.forEach(it => it.btn.setAttribute('aria-expanded', 'false'));
+  layout();
+})();
+</script>
+</body>
+</html>

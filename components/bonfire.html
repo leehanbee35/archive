@@ -96,7 +96,7 @@
     <div class="hint">길게 눌러 확인</div>
   </header>
   <main>
-    <div class="status"><i class="dot"></i><span><b id="cnt">2,318</b>통 안 읽은 메일 · 뉴스레터 41개</span></div>
+    <div class="status"><i class="dot"></i><span>안 읽은 메일 <b id="cnt">2,318</b>통 ·뉴스레터 41개</span></div>
     <h1 id="h1a" class="burn">받은편지함을<br>모두 태울까요?</h1>
     <p class="body burn">답장 못 한 미안함까지 전부 장작으로 쓸게요. 중요한 건 이미 기억하고 있을 거예요.</p>
     <button class="hold" id="hold" aria-describedby="hh">
@@ -117,11 +117,11 @@
   </header>
   <main>
     <div class="status"><i class="dot"></i><span>0통</span></div>
-    <h1 id="h1b" tabindex="-1" style="outline:none">받은편지함 제로.</h1>
-    <p class="body">지금 당신을 찾는 건 아무것도 없어요.</p>
+    <h1 id="h1b" tabindex="-1" style="outline:none">받은편지함이 텅 비었어요.</h1>
+    <p class="body">지금 급한 일은 하나도 없어요.</p>
     <label class="sr" for="note">부재중 메시지</label>
     <input class="note" id="note" type="text" placeholder="부재중 메시지 남기기" autocomplete="off">
-    <button class="quiet" id="quiet">조용히 지내기</button>
+    <button class="quiet" id="quiet">알림 끄고 쉬기</button>
     <p class="toast" id="toast" aria-live="polite"></p>
     <button class="revive" id="revive">2,318통 되살리기</button>
   </main>
@@ -277,14 +277,14 @@
     s2.classList.add('off');s1.classList.remove('off');
     p=1;apply();
     ashGather();
-    live.textContent='2,318통이 재에서 다시 모였어요.';
+    live.textContent='재 속에서 2,318통을 되살렸어요.';
     setTimeout(()=>{done=false;btn.focus({preventScroll:true})},reduce?100:500);
   }
   document.getElementById('revive').addEventListener('click',revive);
   const toast=document.getElementById('toast');
   document.getElementById('quiet').addEventListener('click',()=>{
     const v=document.getElementById('note').value.trim();
-    toast.textContent=v?`“${v.slice(0,40)}” — 자동 응답으로 걸어 둘게요.`:'알림을 모두 껐어요. 좋은 밤 보내세요.';
+    toast.textContent=v?`“${v.slice(0,40)}” — 자동 응답으로 설정해 둘게요.`:'알림을 모두 껐어요. 좋은 밤 보내세요.';
   });
   document.getElementById('note').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('quiet').click()});
 

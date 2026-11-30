@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- meta: {"name":"레몬 조명 Switch","cat":"스위치","desc":"레몬 모양 탁상 조명 상품 카드예요. 스위치를 켜면 방이 어두워지고 레몬이 따뜻하게 빛나며, 밝기 슬라이더로 빛의 세기를 바꿀 수 있어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>레몬 조명</title>
+<style>
+  :root{--b:.7;--on:0;--bg:#efe9dc;--card:#faf6ee;--ink:#2b2a24;--mute:#8a8576;--line:rgba(43,42,36,.1);--accent:#e0a91c;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  body.lit{--on:1;--bg:#141210;--card:#1d1a16;--ink:#f3ecdc;--mute:#8d8576;--line:rgba(255,240,210,.09);--accent:#ffd25a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:var(--bg);color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:16px;overflow-x:hidden;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;
+    transition:background-color .9s ease,color .9s ease}
+  .room{position:fixed;inset:0;pointer-events:none;opacity:calc(var(--on)*var(--b));transition:opacity .9s;
+    background:radial-gradient(50% 45% at 50% 42%,rgba(255,200,90,.16),transparent 70%)}
+  .card{position:relative;width:min(860px,100%);display:grid;grid-template-columns:1.1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(40,30,10,.14);transition:background-color .9s,border-color .9s,box-shadow .9s}
+  body.lit .card{box-shadow:0 30px 90px rgba(0,0,0,.55)}
+  @media (max-width:680px){.card{grid-template-columns:1fr}}
+  .stage{position:relative;min-height:clamp(260px,44vw,440px);overflow:hidden;
+    background:linear-gradient(180deg,#e6dfcf 0 72%,#d6ccb6 72%);transition:background .9s}
+  body.lit .stage{background:linear-gradient(180deg,#191612 0 72%,#231e17 72%)}
+  .stage::after{content:"";position:absolute;left:0;right:0;top:72%;height:1px;background:rgba(0,0,0,.08)}
+  .pool{position:absolute;left:50%;top:72%;width:86%;height:30%;transform:translate(-50%,-38%);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,206,100,.75),rgba(255,170,60,.25) 55%,transparent);
+    opacity:calc(var(--on)*(.25 + var(--b)*.75));transition:opacity .9s;filter:blur(4px)}
+  .bloom{position:absolute;left:50%;top:44%;width:clamp(220px,40vw,420px);aspect-ratio:1;transform:translate(-50%,-50%) scale(calc(.7 + var(--b)*.5));border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,226,130,.85),rgba(255,190,70,.35) 40%,rgba(255,160,40,.08) 70%,transparent);
+    opacity:calc(var(--on)*var(--b));transition:opacity .9s,transform .6s;mix-blend-mode:screen}
+  svg.lamp{position:absolute;left:50%;top:50%;width:clamp(170px,26vw,250px);transform:translate(-50%,-52%);overflow:visible}
+  .peel{transition:fill .9s}
+  .glowfill{opacity:calc(var(--on)*(.35 + var(--b)*.65));transition:opacity .9s}
+  .shadow{opacity:calc(1 - var(--on)*.7);transition:opacity .9s}
+
+  .info{padding:clamp(18px,3vw,34px);display:flex;flex-direction:column;gap:14px;min-width:0}
+  .lab{font:600 10px var(--mono);letter-spacing:.16em;color:var(--mute)}
+  h1{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.04em;line-height:1.1}
+  .desc{font-size:13px;line-height:1.6;color:var(--mute)}
+  .ctrl{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:14px;transition:border-color .9s}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .row b{font-size:13.5px;font-weight:700}
+  .row small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+  .sw{position:relative;width:58px;height:32px;flex:none;border-radius:999px;border:0;cursor:pointer;background:#cfc7b5;transition:background .4s;padding:0}
+  .sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .45s cubic-bezier(.3,1.5,.5,1),background .4s}
+  .sw[aria-checked="true"]{background:#e9b52a;box-shadow:0 0 18px rgba(255,200,70,.45)}
+  .sw[aria-checked="true"] i{transform:translateX(26px);background:#fff8e2}
+  .sw:focus-visible,input[type=range]:focus-visible,.add:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .slide{display:grid;gap:8px;opacity:calc(.4 + var(--on)*.6);transition:opacity .6s}
+  .slide .row span{font:600 12px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;cursor:pointer;
+    background:linear-gradient(90deg,var(--accent) calc(var(--b)*100%),var(--line) 0)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  input:disabled{cursor:not-allowed}
+  .spec{display:flex;gap:16px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+  .spec b{color:var(--ink);font-weight:600;margin-left:4px}
+  .buy{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:6px}
+  .price b{font-size:24px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .price s{font-size:12px;color:var(--mute);margin-left:6px}
+  .add{border:0;cursor:pointer;border-radius:999px;padding:12px 20px;font:700 13.5px "Pretendard Variable",Pretendard,sans-serif;background:var(--ink);color:var(--bg);
+    transition:background .9s,color .9s,transform .2s;white-space:nowrap}
+  .add:hover{transform:translateY(-1px)}.add:active{transform:scale(.97)}
+  .add.done{background:var(--accent);color:#2b2a24}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="room"></div>
+<article class="card">
+  <div class="stage" aria-hidden="true">
+    <div class="pool"></div>
+    <div class="bloom"></div>
+    <svg class="lamp" viewBox="0 0 240 260">
+      <defs>
+        <radialGradient id="peelOff" cx="38%" cy="34%" r="70%">
+          <stop offset="0" stop-color="#fff3a6"/><stop offset=".45" stop-color="#f6d23f"/><stop offset="1" stop-color="#c99a12"/>
+        </radialGradient>
+        <radialGradient id="peelOn" cx="50%" cy="48%" r="60%">
+          <stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffec8a"/><stop offset=".8" stop-color="#ffc93a"/><stop offset="1" stop-color="#f0a21a"/>
+        </radialGradient>
+        <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fbf4a"/><stop offset="1" stop-color="#3f7a2c"/></linearGradient>
+        <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ede0"/><stop offset="1" stop-color="#bdb39c"/></linearGradient>
+        <path id="lshape" d="M120 40c-8-2-14 2-18 8-26 6-58 34-58 78 0 40 30 72 76 72s76-32 76-72c0-44-32-72-58-78-4-6-10-10-18-8z" transform="rotate(-8 120 120)"/>
+        <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+        <pattern id="pores" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="rgba(160,110,0,.18)"/><circle cx="6.5" cy="6" r=".7" fill="rgba(160,110,0,.14)"/></pattern>
+      </defs>
+      <ellipse class="shadow" cx="120" cy="246" rx="70" ry="9" fill="rgba(60,45,20,.28)" filter="url(#soft)"/>
+      <!-- 받침 -->
+      <path d="M78 236c0-10 18-16 42-16s42 6 42 16v4c0 4-18 8-42 8s-42-4-42-8z" fill="url(#base)"/>
+      <rect x="114" y="196" width="12" height="28" rx="4" fill="#cfc4ab"/>
+      <!-- 레몬 -->
+      <g id="lemon">
+        <use href="#lshape" class="peel" fill="url(#peelOff)"/>
+        <use href="#lshape" class="glowfill" fill="url(#peelOn)"/>
+        <use href="#lshape" fill="url(#pores)" opacity=".8"/>
+        <ellipse cx="94" cy="92" rx="16" ry="26" transform="rotate(-28 94 92)" fill="rgba(255,255,255,.35)"/>
+        <!-- 꼭지와 잎 -->
+        <path d="M114 44c2-8 8-12 12-12" stroke="#6b5a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M124 33c14-16 40-20 56-12-8 18-34 26-56 12z" fill="url(#leaf)"/>
+        <path d="M126 32c16-6 34-8 50-10" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/>
+      </g>
+    </svg>
+  </div>
+  <div class="info">
+    <span class="lab">새콤등 · 탁상 조명</span>
+    <h1>레몬 한 알 무드등</h1>
+    <p class="desc">손바닥만 한 레몬이 책상 위를 노랗게 물들여요. 유리를 입으로 불어 만들어서 하나하나 모양이 조금씩 달라요.</p>
+    <div class="ctrl">
+      <div class="row">
+        <div><b id="state">꺼져 있어요</b><small>스위치를 눌러 켜 보세요</small></div>
+        <button class="sw" id="sw" role="switch" aria-checked="false" aria-label="조명 켜기"><i></i></button>
+      </div>
+      <div class="slide">
+        <div class="row"><label for="br" style="font-size:12.5px">밝기</label><span id="bv">70%</span></div>
+        <input type="range" id="br" min="10" max="100" value="70" disabled>
+      </div>
+    </div>
+    <div class="spec"><span>크기<b>12×14cm</b></span><span>색온도<b>2700K</b></span><span>무게<b>480g</b></span></div>
+    <div class="buy">
+      <div class="price"><b>89,000원</b><s>112,000원</s></div>
+      <button class="add" id="add">장바구니 담기</button>
+    </div>
+  </div>
+</article>
+<script>
+(()=>{
+  const body=document.body,sw=document.getElementById('sw'),br=document.getElementById('br'),bv=document.getElementById('bv'),st=document.getElementById('state'),add=document.getElementById('add');
+  const root=document.documentElement;
+  sw.addEventListener('click',()=>{
+    const on=sw.getAttribute('aria-checked')!=='true';
+    sw.setAttribute('aria-checked',on);sw.setAttribute('aria-label',on?'조명 끄기':'조명 켜기');
+    body.classList.toggle('lit',on);br.disabled=!on;
+    st.textContent=on?'켜져 있어요':'꺼져 있어요';
+    st.nextElementSibling.textContent=on?'밝기를 조절해 보세요':'스위치를 눌러 켜 보세요';
+  });
+  const setB=()=>{const v=br.value/100;root.style.setProperty('--b',v.toFixed(2));bv.textContent=br.value+'%';};
+  br.addEventListener('input',setB);setB();
+  let tm;
+  add.addEventListener('click',()=>{add.classList.add('done');add.textContent='담았어요';clearTimeout(tm);
+    tm=setTimeout(()=>{add.classList.remove('done');add.textContent='장바구니 담기';},1800);});
+})();
+</script>
+</body>
+</html>

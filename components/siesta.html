@@ -1,0 +1,227 @@
+<!doctype html>
+<!-- meta: {"name":"여름 휴가 Gallery","cat":"갤러리","desc":"폰 뒤로 부채처럼 펼쳐진 여름 사진이 하나씩 화면 안으로 미끄러져 들어오고, 나머지 사진들은 부드럽게 자리를 바꿔요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>한낮 앨범</title>
+<style>
+  :root{--ink:#3d2e22;--mute:#a08a74;--W:220px;--H:468px;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+    background:radial-gradient(60% 50% at 50% 42%,#fff7e8,rgba(255,247,232,0) 70%),radial-gradient(40% 40% at 88% 8%,rgba(255,196,120,.35),transparent 70%),linear-gradient(180deg,#f4e7d3,#ecd8bc);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:14px 0}
+  .head{position:fixed;left:18px;top:14px;display:flex;gap:8px;align-items:baseline}
+  .head b{font-size:14px;font-weight:750;letter-spacing:-.02em}
+  .head span{font:500 11px var(--mono);color:var(--mute)}
+  .stage{position:relative;width:100%;height:calc(var(--H) + 24px);display:grid;place-items:center;flex:none}
+  .card{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);margin:calc(var(--H) / -2) 0 0 calc(var(--W) / -2);
+    border-radius:14px;overflow:hidden;background:#ddd;cursor:pointer;border:0;padding:0;
+    box-shadow:0 2px 3px rgba(80,50,20,.12),0 18px 34px rgba(80,50,20,.2);
+    transition:transform .75s cubic-bezier(.65,0,.2,1),border-radius .75s,opacity .5s,box-shadow .5s;will-change:transform}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 5px #fffaf1;transition:opacity .5s;pointer-events:none}
+  .card.on::after{opacity:0}
+  .card.on{border-radius:calc(var(--W) * .14);box-shadow:none;cursor:default}
+  .card svg{width:100%;height:100%;display:block}
+  .card:focus-visible{outline:3px solid #3d2e22;outline-offset:4px}
+  .stamp{position:absolute;right:12px;bottom:12px;font:700 10px var(--mono);color:#ff8a3c;letter-spacing:.06em;text-shadow:0 0 6px rgba(255,120,40,.6);transition:opacity .4s}
+  .card.on .stamp{opacity:0}
+  .grain{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .phone{position:absolute;left:50%;top:50%;width:calc(var(--W) + var(--W) * .08);height:calc(var(--H) + var(--W) * .08);transform:translate(-50%,-50%);
+    border-radius:calc(var(--W) * .18);background:linear-gradient(145deg,#f3efe8,#cfc7bb 45%,#e8e2d8);z-index:20;pointer-events:none;
+    box-shadow:0 30px 60px rgba(70,40,15,.32),0 8px 16px rgba(70,40,15,.18),inset 0 0 0 1.5px rgba(255,255,255,.7),inset 0 -2px 3px rgba(0,0,0,.12)}
+  .phone::before{content:"";position:absolute;inset:calc(var(--W) * .04 - 2px);border-radius:calc(var(--W) * .145);background:#141210}
+  .ui{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%);z-index:40;pointer-events:none;border-radius:calc(var(--W) * .14);overflow:hidden;
+    background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 14%,transparent 78%,rgba(0,0,0,.35));box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .ui::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22),rgba(255,255,255,0) 32%)}
+  .island{position:absolute;left:50%;top:calc(var(--W) * .045);width:30%;height:calc(var(--W) * .1);transform:translateX(-50%);background:#0b0a09;border-radius:99px}
+  .status{position:absolute;left:9%;right:9%;top:calc(var(--W) * .06);display:flex;justify-content:space-between;color:#fff;font:700 calc(var(--W) * .05) var(--mono)}
+  .status i{display:inline-block;width:calc(var(--W) * .09);height:calc(var(--W) * .045);border:1.5px solid #fff;border-radius:3px;position:relative;vertical-align:middle}
+  .status i::after{content:"";position:absolute;inset:1px 30% 1px 1px;background:#fff;border-radius:1px}
+  .count{position:absolute;left:0;right:0;bottom:calc(var(--W) * .1);text-align:center;color:#fff;font:600 calc(var(--W) * .05) var(--mono);letter-spacing:.1em}
+  .home{position:absolute;left:50%;bottom:calc(var(--W) * .035);width:34%;height:4px;margin-left:-17%;border-radius:4px;background:rgba(255,255,255,.85)}
+
+  .cap{text-align:center;min-height:42px;transition:opacity .35s,transform .35s;padding:0 16px}
+  .cap.out{opacity:0;transform:translateY(6px)}
+  .cap h2{font-size:clamp(15px,2vw,18px);font-weight:700;letter-spacing:-.03em}
+  .cap p{font:500 11.5px var(--mono);color:var(--mute);margin-top:5px;letter-spacing:.02em}
+  .ctrl{display:flex;align-items:center;gap:10px}
+  .ctrl button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(61,46,34,.18);background:rgba(255,250,241,.7);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background .2s}
+  .ctrl button:hover{background:#fffaf1}
+  .ctrl button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .ctrl svg{width:14px;height:14px}
+  .dots{display:flex;gap:6px}
+  .dots i{width:6px;height:6px;border-radius:3px;background:rgba(61,46,34,.2);transition:width .4s,background .4s}
+  .dots i.on{width:18px;background:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.card,.cap{transition:none}}
+</style>
+</head>
+<body>
+<div class="head"><b>한낮 앨범</b><span>2026 여름 · 8장</span></div>
+<div class="stage" id="stage">
+  <div class="phone"></div>
+  <div class="ui"><div class="island"></div><div class="status"><span id="clk">14:20</span><span><i></i></span></div><div class="count" id="cnt">1 / 8</div><div class="home"></div></div>
+</div>
+<div class="cap" id="cap"><h2 id="ct"></h2><p id="cs"></p></div>
+<div class="ctrl">
+  <button id="prev" aria-label="이전 사진"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>
+  <div class="dots" id="dots"></div>
+  <button id="next" aria-label="다음 사진"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg></button>
+</div>
+
+<script>
+(() => {
+  const V = 'viewBox="0 0 100 212" preserveAspectRatio="xMidYMid slice"';
+  const sun = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${c}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const P = [
+    { t: '물빛 수영장에서 낮잠', s: '파랑물 호텔 · 오후 2:10', d: '08 03', c: '14:10',
+      a: `<defs><linearGradient id="p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0e0"/><stop offset="1" stop-color="#1f8fb8"/></linearGradient></defs>
+      <rect width="100" height="212" fill="#f3e6d2"/><rect y="0" width="100" height="60" fill="#f7d9b8"/><rect y="56" width="100" height="10" fill="#fff7ea"/>
+      <rect y="66" width="100" height="146" fill="url(#p1)"/>
+      ${[80, 100, 122, 146, 172, 198].map((y, i) => `<path d="M-5 ${y} q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#c9f6ff" stroke-width="${1.6 - i * .1}" opacity=".7"/>`).join('')}
+      <path d="M70 52 v40 M80 52 v40" stroke="#e9eef0" stroke-width="2.4" fill="none"/><path d="M70 56 q5 -10 10 0" stroke="#e9eef0" stroke-width="2.4" fill="none"/>
+      <path d="M70 70 h10 M70 82 h10" stroke="#e9eef0" stroke-width="1.8"/>
+      <ellipse cx="34" cy="140" rx="18" ry="9" fill="#ff7a6e"/><ellipse cx="34" cy="140" rx="8" ry="4" fill="url(#p1)"/><path d="M18 138 q4 -6 10 -8 M44 132 q6 2 8 8" stroke="#fff" stroke-width="3" fill="none"/>
+      <ellipse cx="34" cy="152" rx="20" ry="4" fill="#0c5f80" opacity=".3"/>` },
+    { t: '아치 창문 너머 바다', s: '하얀 언덕 민박 · 오전 10:40', d: '08 04', c: '10:40',
+      a: `<defs><linearGradient id="p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8f2"/><stop offset="1" stop-color="#e4f4f8"/></linearGradient></defs>
+      <rect width="100" height="212" fill="#e7a982"/><rect width="100" height="212" fill="#c9764f" opacity=".25"/>
+      <path d="M22 160 V74 a28 28 0 0 1 56 0 V160Z" fill="#f6e3cc"/><path d="M27 156 V76 a23 23 0 0 1 46 0 V156Z" fill="url(#p2)"/>
+      <rect x="27" y="112" width="46" height="44" fill="#2b86b6"/><rect x="27" y="112" width="46" height="3" fill="#a9e0f2"/>
+      <path d="M30 124 h12 M52 132 h16 M36 142 h10" stroke="#9fdcf2" stroke-width="1.2"/>
+      <circle cx="58" cy="78" r="6" fill="#fff8df"/>
+      <path d="M50 64 V156 M27 108 H73" stroke="#f6e3cc" stroke-width="2"/>
+      <polygon points="0,212 0,150 40,212" fill="#a95a3a" opacity=".35"/>
+      <path d="M8 196 h40 v6 h-40Z" fill="#f6e3cc"/><path d="M14 196 l4 -22 h16 l4 22Z" fill="#d06a3f"/>
+      <path d="M26 174 c-10 -14 -14 -24 -6 -34 c2 10 6 18 6 34 c0 -16 6 -26 14 -30 c2 12 -6 22 -14 30Z" fill="#4f8d4a"/>` },
+    { t: '줄무늬 파라솔 아래', s: '모래알 해변 · 오후 3:30', d: '08 05', c: '15:30',
+      a: `<defs><linearGradient id="p3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ef"/><stop offset="1" stop-color="#d6f0fa"/></linearGradient></defs>
+      <rect width="100" height="212" fill="url(#p3)"/><rect y="88" width="100" height="44" fill="#2e9fcf"/><rect y="88" width="100" height="6" fill="#8fd6ef"/>
+      <path d="M0 132 q25 -8 50 0 t50 0 V212 H0Z" fill="#f2dcb3"/><path d="M0 134 q25 -6 50 0 t50 0" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+      <line x1="58" y1="80" x2="50" y2="190" stroke="#8a6a4a" stroke-width="2"/>
+      <path d="M18 92 Q58 46 98 70 Z" fill="#ff6f61"/><path d="M38 76 Q60 50 70 56 L58 80Z" fill="#fff6ea"/><path d="M82 62 Q92 64 98 70 L80 74Z" fill="#fff6ea"/>
+      <rect x="22" y="168" width="44" height="18" rx="2" fill="#ffd257" transform="rotate(-8 44 177)"/><path d="M24 172 h40 M24 178 h40" stroke="#f59a3a" stroke-width="2.4" transform="rotate(-8 44 177)"/>
+      <circle cx="78" cy="176" r="5" fill="#fff"/><circle cx="78" cy="176" r="5" fill="none" stroke="#ff6f61" stroke-width="1.6"/>
+      <path d="M16 30 q4 -3 8 0 q4 -3 8 0" stroke="#3f6d86" fill="none" stroke-width="1"/>` },
+    { t: '레몬 나무 그늘', s: '노란 지붕 마당 · 오전 11:15', d: '08 06', c: '11:15',
+      a: `<defs><linearGradient id="p4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9ee0"/><stop offset="1" stop-color="#a8daf5"/></linearGradient>
+      <radialGradient id="p4l" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff59a"/><stop offset="1" stop-color="#f4c21e"/></radialGradient></defs>
+      <rect width="100" height="212" fill="url(#p4)"/>
+      ${[[10,30,26,-20],[46,18,30,15],[84,34,26,30],[22,74,28,-40],[70,80,30,10],[44,56,24,-10],[96,96,22,40],[4,110,22,-30],[52,112,26,20]].map(([x,y,r,a],i)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.55}" ry="${r*.26}" fill="${['#2f7d3a','#3f9445','#246b31'][i%3]}" transform="rotate(${a} ${x} ${y})"/>`).join('')}
+      ${[[30,46],[62,40],[78,64],[40,92],[18,58],[88,112],[58,96],[24,124]].map(([x,y])=>`<line x1="${x}" y1="${y-10}" x2="${x}" y2="${y-5}" stroke="#2f5d2a" stroke-width="1"/><ellipse cx="${x}" cy="${y}" rx="7" ry="5.5" fill="url(#p4l)" transform="rotate(20 ${x} ${y})"/><circle cx="${x-2}" cy="${y-2}" r="1.6" fill="#fff" opacity=".6"/>`).join('')}
+      <path d="M0 212 V176 Q50 164 100 178 V212Z" fill="#f0e2c2"/><path d="M60 212 l10 -34 l8 0 l-6 34Z" fill="#6d4e36" opacity=".9"/>
+      <rect x="18" y="182" width="24" height="16" rx="3" fill="#fff6ea"/><path d="M20 186 h20" stroke="#4fa6c9" stroke-width="1.6"/>` },
+    { t: '하얀 골목 파란 문', s: '바람골 마을 · 오후 1:05', d: '08 07', c: '13:05',
+      a: `<rect width="100" height="212" fill="#8fd0f2"/><rect y="40" width="100" height="172" fill="#fbf6ee"/>
+      <polygon points="0,40 40,40 40,212 0,212" fill="#efe6d8"/>
+      <path d="M52 76 h30 v80 h-30Z" fill="#2c6fb3"/><path d="M52 76 a15 15 0 0 1 30 0" fill="#2c6fb3"/><path d="M57 82 h20 v28 h-20Z M57 116 h20 v34 h-20Z" fill="none" stroke="#5d97d1" stroke-width="1.4"/>
+      <circle cx="76" cy="118" r="1.6" fill="#ffd257"/>
+      ${[0,1,2,3,4].map(i=>`<rect x="${44 - i * 6}" y="${156 + i * 11}" width="${56 + i * 6}" height="11" fill="${i % 2 ? '#f4ece0' : '#fffaf2'}"/><rect x="${44 - i * 6}" y="${156 + i * 11}" width="${56 + i * 6}" height="2" fill="#dccfbc"/>`).join('')}
+      <path d="M0 40 L40 40 L40 212 L0 212Z" fill="#000" opacity=".06"/>
+      <path d="M86 40 c4 10 2 24 -6 34 M92 46 c-6 6 -14 6 -20 2" stroke="#3f8d44" stroke-width="2" fill="none"/>
+      ${[[80,74],[88,60],[94,72],[84,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#ff5fa2"/>`).join('')}
+      ${[[16,56],[26,66],[8,72]].map(([x,y])=>`<path d="M${x} ${y} q3 -3 6 0" stroke="#7a6a58" fill="none" stroke-width=".8"/>`).join('')}` },
+    { t: '해 질 녘 방파제', s: '등대 끝 산책로 · 오후 7:40', d: '08 08', c: '19:40',
+      a: `<defs><linearGradient id="p6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5fa8"/><stop offset=".45" stop-color="#f08a6a"/><stop offset=".62" stop-color="#ffcf8a"/></linearGradient>
+      <linearGradient id="p6s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e87e6e"/><stop offset="1" stop-color="#3b3a6e"/></linearGradient></defs>
+      <rect width="100" height="212" fill="url(#p6)"/>${sun(50, 118, 13, '#fff1c4')}
+      <rect y="124" width="100" height="88" fill="url(#p6s)"/>
+      ${[130,138,148,160,174].map((y,i)=>`<rect x="${50 - 14 + i * 2}" y="${y}" width="${28 - i * 4}" height="${2 - i * .2}" rx="1" fill="#ffe3a8" opacity="${.9 - i * .14}"/>`).join('')}
+      <path d="M0 196 L60 170 L64 172 L0 212Z" fill="#2a2440"/><rect x="62" y="150" width="5" height="22" fill="#fff4e4"/><rect x="62" y="156" width="5" height="4" fill="#e8513f"/><path d="M61 150 h7 l-3.5 -5Z" fill="#e8513f"/>
+      <path d="M20 62 q3 -2 6 0 q3 -2 6 0 M70 48 q2 -1.5 4 0 q2 -1.5 4 0" stroke="#3a2f5a" fill="none" stroke-width="1"/>` },
+    { t: '수박 한 통, 얼음 두 잔', s: '평상 위 툇마루 · 오후 4:20', d: '08 09', c: '16:20',
+      a: `<rect width="100" height="212" fill="#cfe7d2"/><rect y="0" width="100" height="96" fill="#9cc9a3"/>
+      <g opacity=".22">${[0,1,2,3,4,5,6].map(i=>`<rect x="${i * 16 - 4}" y="0" width="8" height="96" fill="#2f6d3a"/>`).join('')}</g>
+      <rect y="96" width="100" height="116" fill="#fff6ea"/>
+      <g opacity=".85">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${i * 14 - 2}" y="96" width="7" height="116" fill="#ff8f86"/>`).join('')}${[0,1,2,3,4,5,6,7].map(i=>`<rect x="0" y="${100 + i * 14}" width="100" height="7" fill="#ff8f86" opacity=".6"/>`).join('')}</g>
+      <ellipse cx="38" cy="172" rx="30" ry="8" fill="#000" opacity=".12"/>
+      <path d="M8 150 A30 30 0 0 0 68 150Z" fill="#3f8d44"/><path d="M11 150 A27 27 0 0 0 65 150Z" fill="#e6f5cf"/><path d="M14 150 A24 24 0 0 0 62 150Z" fill="#ff4f5e"/>
+      <ellipse cx="38" cy="150" rx="24" ry="5" fill="#ff6f7a"/>
+      ${[[28,158],[38,164],[48,158],[33,168],[44,168]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.2" ry="2" fill="#2b1d1d"/>`).join('')}
+      ${[70,86].map(x=>`<rect x="${x - 7}" y="118" width="14" height="30" rx="2" fill="#fff" opacity=".55"/><rect x="${x - 6}" y="128" width="12" height="19" rx="1.5" fill="#ffb347"/><rect x="${x - 4}" y="126" width="5" height="5" fill="#fff" opacity=".8" transform="rotate(15 ${x} 128)"/><line x1="${x + 2}" y1="108" x2="${x}" y2="132" stroke="#4fa6c9" stroke-width="1.6"/>`).join('')}` },
+    { t: '야자수 그림자가 지나가요', s: '바닷바람 테라스 · 정오', d: '08 10', c: '12:00',
+      a: `<rect width="100" height="212" fill="#f4b9a0"/><rect width="100" height="212" fill="#ffd9b8" opacity=".5"/>
+      <g fill="#c06a52" opacity=".45"><path d="M64 212 C60 160 58 110 66 50" stroke="#c06a52" stroke-width="5" fill="none"/>
+      ${[[-60,32],[-25,36],[10,34],[45,30],[80,28],[120,26]].map(([a,l])=>`<path d="M66 50 q${l * .5} -12 ${l} 0 q-${l * .5} 2 -${l} 0Z" transform="rotate(${a} 66 50)"/>`).join('')}</g>
+      <rect y="150" width="100" height="62" fill="#e8d8c4"/><rect y="150" width="100" height="3" fill="#cdb79d"/>
+      <path d="M10 176 h56 l8 -14 h-56Z" fill="#fff6ea"/><path d="M14 176 v14 M62 176 v14" stroke="#b48b62" stroke-width="2"/>
+      <path d="M18 162 h56" stroke="#4fa6c9" stroke-width="2"/><path d="M26 162 v14 M40 162 v14 M54 162 v14" stroke="#4fa6c9" stroke-width="1" opacity=".5"/>
+      <circle cx="84" cy="182" r="7" fill="#fff6ea"/><path d="M80 176 v-8 h8 v8" fill="#8fd0f2"/>` }
+  ];
+
+  const stage = document.getElementById('stage'), cap = document.getElementById('cap');
+  const ct = document.getElementById('ct'), cs = document.getElementById('cs'), cnt = document.getElementById('cnt'), clk = document.getElementById('clk');
+  const dotsEl = document.getElementById('dots');
+  const N = P.length, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 0, timer = 0, W = 220, H = 468, spread = 1, paused = false;
+
+  const cards = P.map((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'card';
+    b.setAttribute('aria-label', p.t);
+    b.innerHTML = `<svg ${V} aria-hidden="true">${p.a.replace(/id="(p\d+[a-z]?)"/g, 'id="$1"')}</svg><div class="grain"></div><span class="stamp">'26 ${p.d}</span>`;
+    b.addEventListener('click', () => { if (i === cur) go(cur + 1); else go(i); restart(); });
+    stage.insertBefore(b, stage.firstChild);
+    const dt = document.createElement('i'); dotsEl.appendChild(dt);
+    return b;
+  });
+  const dots = [...dotsEl.children];
+
+  function slot(o) {
+    const s = Math.abs(o), sg = Math.sign(o);
+    if (o === 0) return { x: 0, y: 0, r: 0, k: 1, z: 30, op: 1 };
+    const tb = [null, [.8, .05, 7, .84], [1.42, .13, 14, .74], [1.98, .25, 21, .64], [0, .04, 0, .8]][s];
+    return { x: sg * tb[0] * W * spread, y: tb[1] * H, r: sg * tb[2], k: tb[3], z: 10 - s, op: s === 4 ? 0 : 1 };
+  }
+  function layout() {
+    cards.forEach((c, i) => {
+      let o = ((i - cur) % N + N) % N; if (o > 4) o -= N;
+      const t = slot(o);
+      c.style.transform = `translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px) rotate(${t.r}deg) scale(${t.k})`;
+      c.style.zIndex = t.z; c.style.opacity = t.op;
+      c.classList.toggle('on', o === 0);
+      c.tabIndex = (o === 0 || Math.abs(o) === 4) ? -1 : 0;
+      c.setAttribute('aria-current', o === 0 ? 'true' : 'false');
+    });
+    dots.forEach((d, i) => d.classList.toggle('on', i === cur));
+    cnt.textContent = `${cur + 1} / ${N}`; clk.textContent = P[cur].c;
+  }
+  function caption() {
+    if (RM) { ct.textContent = P[cur].t; cs.textContent = P[cur].s; return; }
+    cap.classList.add('out');
+    setTimeout(() => { ct.textContent = P[cur].t; cs.textContent = P[cur].s; cap.classList.remove('out'); }, 320);
+  }
+  function go(i) { cur = ((i % N) + N) % N; layout(); caption(); }
+  function size() {
+    let h = Math.max(160, Math.min(innerHeight * .6, innerHeight - 160, 560)), w = h * .47;
+    if (w > innerWidth * .42) { w = innerWidth * .42; h = w / .47; }
+    W = w; H = h;
+    document.documentElement.style.setProperty('--W', w + 'px');
+    document.documentElement.style.setProperty('--H', h + 'px');
+    const maxX = innerWidth / 2 - w * .5 - 4;
+    spread = Math.min(1, Math.max(.3, maxX / (1.98 * w)));
+    layout();
+  }
+  function restart() {
+    clearInterval(timer);
+    if (RM || paused) return;
+    timer = setInterval(() => { if (!document.hidden) go(cur + 1); }, 3800);
+  }
+  document.getElementById('prev').onclick = () => { go(cur - 1); restart(); };
+  document.getElementById('next').onclick = () => { go(cur + 1); restart(); };
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { go(cur + 1); restart(); }
+    else if (e.key === 'ArrowLeft') { go(cur - 1); restart(); }
+  });
+  stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { paused = true; restart(); } });
+  stage.addEventListener('pointerleave', () => { paused = false; restart(); });
+  addEventListener('resize', size);
+  size(); ct.textContent = P[0].t; cs.textContent = P[0].s; restart();
+})();
+</script>
+</body>
+</html>

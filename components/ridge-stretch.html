@@ -1,0 +1,298 @@
+<!doctype html>
+<!-- meta: {"name":"능선 종주 Dashboard","cat":"화면","desc":"닷새짜리 능선길 고도표에서 날짜를 누르거나 그래프를 끌어 구간을 고르면, 거리와 오르막, 예상 시간이 새 값으로 바뀌어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>은빛능선길 종주</title>
+<style>
+  :root{--bg:#f3f6f6;--card:#ffffffcc;--ink:#1d2a2f;--mute:#7c8c91;--line:rgba(29,42,47,.09);--acc:#f0683c;--acc-soft:rgba(240,104,60,.1);--base:#8ea4ab}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;color:var(--ink);overflow-x:hidden;
+    background:linear-gradient(180deg,#eaf1f3 0%,#f6f7f3 55%,#f3f1ea 100%);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .app{width:min(1040px,100%);display:flex;flex-direction:column;gap:clamp(12px,1.8vw,18px)}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--mute)}
+  .brand h1{font-size:clamp(20px,2.6vw,28px);font-weight:750;letter-spacing:-.035em;margin-top:4px}
+  .brand h1 span{font-weight:400;color:var(--mute);font-size:.6em;letter-spacing:-.01em;margin-left:8px}
+  .hint{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .hint i{width:18px;height:10px;border-radius:3px;background:var(--acc-soft);border:1px solid rgba(240,104,60,.35)}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.7);color:var(--ink);border-radius:14px;padding:8px 13px;
+    font:inherit;cursor:pointer;text-align:left;transition:background .25s,border-color .25s,color .25s,transform .2s}
+  .chip b{display:block;font-size:12.5px;font-weight:700;letter-spacing:-.02em}
+  .chip span{display:block;font-size:11px;color:var(--mute);margin-top:2px;white-space:nowrap;transition:color .25s}
+  .chip:hover{background:#fff;transform:translateY(-1px)}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip[aria-pressed="true"] span{color:rgba(255,255,255,.65)}
+  .chip:focus-visible,.plot:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+  .panel{position:relative;background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:22px;
+    box-shadow:0 20px 50px rgba(60,90,100,.10),0 2px 6px rgba(60,90,100,.05);padding:clamp(12px,2vw,22px) clamp(12px,2vw,22px) 12px;overflow:hidden;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .sky{position:absolute;inset:0;pointer-events:none}
+  .sun{position:absolute;right:12%;top:10%;width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,214,170,.75),rgba(255,214,170,0) 70%)}
+  .bgm{position:absolute;left:0;right:0;bottom:0;width:100%;height:70%}
+  .row{position:relative;display:grid;grid-template-columns:42px 1fr;gap:6px}
+  .yaxis{position:relative}
+  .yaxis span{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .plot{position:relative;height:clamp(170px,40vh,360px);touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;border-radius:6px}
+  .plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .marks span{position:absolute;top:0;font-size:10.5px;color:var(--mute);transform:translateX(-50%);white-space:nowrap;padding:2px 6px;
+    background:rgba(255,255,255,.75);border-radius:6px}
+  .marks span.edge{transform:none}
+  .marks span.end{transform:translateX(-100%)}
+  .xh{position:absolute;top:0;bottom:0;width:1px;background:rgba(29,42,47,.35);pointer-events:none;opacity:0;transition:opacity .15s}
+  .dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);pointer-events:none;opacity:0;transition:opacity .15s}
+  .tip{position:absolute;top:26px;pointer-events:none;opacity:0;transition:opacity .15s;background:var(--ink);color:#fff;border-radius:10px;padding:7px 10px;
+    font-size:12px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+  .tip b{font-weight:700;font-variant-numeric:tabular-nums}
+  .tip small{display:block;font-size:10.5px;color:rgba(255,255,255,.6);margin-top:2px}
+  .on .xh,.on .dot,.on .tip{opacity:1}
+  .peak{position:absolute;pointer-events:none;transform:translate(-50%,-100%);margin-top:-10px;font-size:10.5px;font-weight:700;color:var(--acc);
+    white-space:nowrap;transition:left .5s cubic-bezier(.3,.7,.2,1),top .5s cubic-bezier(.3,.7,.2,1);text-align:center}
+  .peak::after{content:"";display:block;width:0;height:0;margin:3px auto 0;border:5px solid transparent;border-top-color:var(--acc);border-bottom:0}
+  .xaxis{position:relative;height:20px;margin-left:48px}
+  .xaxis span{position:absolute;top:6px;font-size:10.5px;color:var(--mute);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+  .xaxis span:first-child{transform:none}
+  .xaxis span:last-child{transform:translateX(-100%)}
+
+  .foot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .sel{font-size:13px;font-weight:600;letter-spacing:-.02em}
+  .sel em{font-style:normal;color:var(--mute);font-weight:400;margin-left:6px}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.stats .st:last-child{grid-column:span 2}}
+  .st{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px rgba(60,90,100,.06)}
+  .st small{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);font-weight:500}
+  .st small svg{width:13px;height:13px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .st p{font-size:clamp(20px,2.4vw,26px);font-weight:600;letter-spacing:-.035em;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .st p em{font-style:normal;font-size:12px;font-weight:500;color:var(--mute);margin:0 2px 0 2px;letter-spacing:0}
+  .st.hi p{color:var(--acc)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="brand">
+      <small>닷새 종주 코스</small>
+      <h1>은빛능선길<span>솔재에서 들꽃마을까지</span></h1>
+    </div>
+    <p class="hint"><i></i>그래프를 옆으로 끌면 원하는 구간만 볼 수 있어요</p>
+  </header>
+
+  <nav class="chips" id="chips" aria-label="일차별 구간"></nav>
+
+  <section class="panel">
+    <div class="sky" aria-hidden="true">
+      <div class="sun"></div>
+      <svg class="bgm" viewBox="0 0 1000 200" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9e5ea"/><stop offset="1" stop-color="#eef3f3" stop-opacity="0"/></linearGradient>
+          <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ece9"/><stop offset="1" stop-color="#f4f5f1" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path id="far" fill="url(#m1)"/>
+        <path id="near" fill="url(#m2)"/>
+      </svg>
+    </div>
+    <div class="row">
+      <div class="yaxis" id="yaxis" aria-hidden="true"></div>
+      <div class="plot" id="plot" tabindex="0" role="img" aria-label="고도 그래프. 좌우 화살표로 위치를 옮기고 Enter로 그 날 구간을 골라요">
+        <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6be" stop-opacity=".38"/><stop offset="1" stop-color="#9fb6be" stop-opacity="0"/></linearGradient>
+            <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0683c" stop-opacity=".32"/><stop offset="1" stop-color="#f0683c" stop-opacity="0"/></linearGradient>
+            <clipPath id="clip"><rect id="clipR" x="0" y="-20" width="1000" height="340"/></clipPath>
+          </defs>
+          <g id="grid"></g>
+          <rect id="band" x="0" y="0" width="1000" height="300" fill="rgba(240,104,60,.08)"/>
+          <path id="area" fill="url(#ga)"/>
+          <path id="line" fill="none" stroke="#8ea4ab" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          <g clip-path="url(#clip)">
+            <path id="area2" fill="url(#gb)"/>
+            <path id="line2" fill="none" stroke="#f0683c" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          </g>
+          <g id="bounds"></g>
+        </svg>
+        <div class="marks" id="marks"></div>
+        <div class="peak" id="peak"></div>
+        <div class="xh" id="xh"></div>
+        <div class="dot" id="dot"></div>
+        <div class="tip" id="tip"></div>
+      </div>
+    </div>
+    <div class="xaxis" id="xaxis" aria-hidden="true"></div>
+  </section>
+
+  <div class="foot">
+    <p class="sel" id="sel" aria-live="polite"></p>
+  </div>
+
+  <section class="stats" aria-label="구간 정보">
+    <div class="st"><small><svg viewBox="0 0 16 16"><path d="M2 12h12M2 12l3-3M14 12l-3-3"/></svg>거리</small><p id="sDist"></p></div>
+    <div class="st"><small><svg viewBox="0 0 16 16"><path d="M2 13l5-6 3 3 4-6"/></svg>오르막</small><p id="sUp"></p></div>
+    <div class="st"><small><svg viewBox="0 0 16 16"><path d="M2 4l5 6 3-3 4 6"/></svg>내리막</small><p id="sDown"></p></div>
+    <div class="st"><small><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>예상 시간</small><p id="sTime"></p></div>
+    <div class="st hi"><small><svg viewBox="0 0 16 16"><path d="M1.5 13.5L6 5l2.5 4L10.5 6l4 7.5z"/></svg>최고점</small><p id="sMax"></p></div>
+  </section>
+</main>
+
+<script>
+(()=>{
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $=id=>document.getElementById(id);
+  const N=480,TOTAL=68.4,EMIN=200,EMAX=1750;
+  const STAGES=[
+    {d:'1일차',from:'솔재',to:'바람재',a:0,b:12.6},
+    {d:'2일차',from:'바람재',to:'구름봉',a:12.6,b:27.1},
+    {d:'3일차',from:'구름봉',to:'안개골',a:27.1,b:41.8},
+    {d:'4일차',from:'안개골',to:'별무리봉',a:41.8,b:55},
+    {d:'5일차',from:'별무리봉',to:'들꽃마을',a:55,b:TOTAL}
+  ];
+  const KP=[[0,420],[3,780],[6,690],[9.5,1120],[12.6,980],[15,1240],[18,1050],[21.5,1460],[24,1320],[27.1,1508],[30,1210],[33,1340],
+    [36.5,880],[39,760],[41.8,640],[44,900],[47,1180],[50,1090],[52.5,1415],[55,1562],[58,1300],[61,1020],[63.5,860],[66,540],[68.4,310]];
+  function baseAt(k){
+    for(let i=0;i<KP.length-1;i++){
+      const [k0,e0]=KP[i],[k1,e1]=KP[i+1];
+      if(k<=k1){const t=(k-k0)/(k1-k0),s=(1-Math.cos(Math.PI*t))/2;return e0+(e1-e0)*s}
+    }
+    return KP[KP.length-1][1];
+  }
+  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const km=[],el=[];let walk=0;
+  for(let i=0;i<N;i++){
+    const k=i/(N-1)*TOTAL;walk=walk*.88+(rnd()-.5)*16;
+    const fade=Math.min(1,k/1.5,(TOTAL-k)/1.5);
+    km.push(k);el.push(baseAt(k)+(Math.sin(k*2.3)*20+Math.sin(k*5.1+1)*11+walk)*fade);
+  }
+  const X=i=>i/(N-1)*1000,Y=e=>290-(e-EMIN)/(EMAX-EMIN)*270;
+  const idx=k=>Math.max(0,Math.min(N-1,Math.round(k/TOTAL*(N-1))));
+  const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+
+  // 경로
+  let ln='';for(let i=0;i<N;i++)ln+=(i?'L':'M')+X(i).toFixed(1)+','+Y(el[i]).toFixed(1);
+  const ar=ln+'L1000,300L0,300Z';
+  $('line').setAttribute('d',ln);$('line2').setAttribute('d',ln);$('area').setAttribute('d',ar);$('area2').setAttribute('d',ar);
+
+  // 배경 산
+  function ridge(amp,base,f,ph){let d='M0,200';for(let x=0;x<=1000;x+=10){const y=base-amp*(Math.sin(x*f+ph)*.5+Math.sin(x*f*2.7+ph*2)*.3+Math.sin(x*f*6.1)*.12);d+='L'+x+','+y.toFixed(1)}return d+'L1000,200Z'}
+  $('far').setAttribute('d',ridge(60,90,.006,1.2));$('near').setAttribute('d',ridge(45,140,.009,3.1));
+
+  // 격자, 축
+  const ns='http://www.w3.org/2000/svg';
+  [400,800,1200,1600].forEach(e=>{
+    const l=document.createElementNS(ns,'line');l.setAttribute('x1',0);l.setAttribute('x2',1000);l.setAttribute('y1',Y(e));l.setAttribute('y2',Y(e));
+    l.setAttribute('stroke','rgba(29,42,47,.08)');l.setAttribute('stroke-dasharray','3 4');l.setAttribute('vector-effect','non-scaling-stroke');$('grid').appendChild(l);
+    const s=document.createElement('span');s.style.top=(Y(e)/300*100)+'%';s.textContent=fmt(e)+'m';$('yaxis').appendChild(s);
+  });
+  [0,10,20,30,40,50,60,TOTAL].forEach(k=>{const s=document.createElement('span');s.style.left=(k/TOTAL*100)+'%';s.textContent=(k===TOTAL?k.toFixed(1):k)+'km';$('xaxis').appendChild(s)});
+  const places=[STAGES[0].from,...STAGES.map(s=>s.to)],pk=[0,...STAGES.map(s=>s.b)];
+  pk.forEach((k,i)=>{
+    if(i>0&&i<pk.length-1){const l=document.createElementNS(ns,'line');const x=k/TOTAL*1000;
+      l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('y1',22);l.setAttribute('y2',300);l.setAttribute('stroke','rgba(29,42,47,.16)');
+      l.setAttribute('stroke-dasharray','2 4');l.setAttribute('vector-effect','non-scaling-stroke');$('bounds').appendChild(l)}
+    const s=document.createElement('span');s.style.left=(k/TOTAL*100)+'%';s.textContent=places[i];
+    if(i===0)s.className='edge';if(i===pk.length-1)s.className='end';$('marks').appendChild(s);
+  });
+
+  // 칩
+  const chips=[];
+  const mk=(b,s,i)=>{const c=document.createElement('button');c.className='chip';c.type='button';c.setAttribute('aria-pressed','false');
+    c.innerHTML='<b>'+b+'</b><span>'+s+'</span>';c.onclick=()=>pick(i);$('chips').appendChild(c);chips.push(c)};
+  mk('전체','68.4km 종주',-1);
+  STAGES.forEach((s,i)=>mk(s.d,s.from+' → '+s.to,i));
+
+  // 통계
+  function calc(a,b){
+    const i0=idx(a),i1=idx(b);let up=0,dn=0,mx=-1,mi=i0;
+    for(let i=i0;i<=i1;i++){if(i>i0){const d=el[i]-el[i-1];d>0?up+=d:dn-=d}if(el[i]>mx){mx=el[i];mi=i}}
+    const dist=km[i1]-km[i0],h=dist/3.6+up/600+dn/1400;
+    return {dist,up,dn,min:h*60,max:mx,mi};
+  }
+  const ease=t=>1-Math.pow(1-t,3),eio=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  let cur={dist:0,up:0,dn:0,min:0,max:0},from=null,to=null,t0=0,raf=0;
+  function paintStats(v){
+    $('sDist').innerHTML=v.dist.toFixed(1)+'<em>km</em>';
+    $('sUp').innerHTML=fmt(v.up)+'<em>m</em>';
+    $('sDown').innerHTML=fmt(v.dn)+'<em>m</em>';
+    const m=Math.round(v.min/5)*5,h=Math.floor(m/60);
+    $('sTime').innerHTML=h+'<em>시간</em>'+(m%60?' '+(m%60)+'<em>분</em>':'');
+    $('sMax').innerHTML=fmt(v.max)+'<em>m</em>';
+  }
+  // 띠
+  let band={a:0,b:TOTAL},bFrom=null,bTo={a:0,b:TOTAL};
+  function paintBand(){
+    const x=band.a/TOTAL*1000,w=Math.max(1,(band.b-band.a)/TOTAL*1000);
+    $('band').setAttribute('x',x);$('band').setAttribute('width',w);
+    $('clipR').setAttribute('x',x);$('clipR').setAttribute('width',w);
+  }
+  function loop(now){
+    const ts=Math.min(1,(now-t0)/(RM?1:700));
+    if(to){const e=ease(ts);const v={};for(const k in to)v[k]=from[k]+(to[k]-from[k])*e;cur=v;paintStats(v)}
+    if(bFrom){const e=eio(Math.min(1,(now-t0)/(RM?1:520)));band={a:bFrom.a+(bTo.a-bFrom.a)*e,b:bFrom.b+(bTo.b-bFrom.b)*e};paintBand()}
+    if(ts<1)raf=requestAnimationFrame(loop);else{raf=0;bFrom=null}
+  }
+  function setSel(a,b,live){
+    const s=calc(a,b);
+    from={...cur};to={dist:s.dist,up:s.up,dn:s.dn,min:s.min,max:s.max};
+    bTo={a,b};
+    if(live){bFrom=null;band={a,b};paintBand()}else bFrom={...band};
+    t0=performance.now();if(!raf)raf=requestAnimationFrame(loop);
+    const p=$('peak');p.style.left=(X(s.mi)/10)+'%';p.style.top=(Y(el[s.mi])/3)+'%';p.textContent='최고점';
+  }
+  function setLabel(i,a,b){
+    if(i===-1)$('sel').innerHTML='전체 종주<em>솔재 → 들꽃마을 · 4박 5일</em>';
+    else if(i>=0){const s=STAGES[i];$('sel').innerHTML=s.d+' · '+s.from+' → '+s.to+'<em>'+s.a.toFixed(1)+'–'+s.b.toFixed(1)+'km</em>'}
+    else $('sel').innerHTML='직접 고른 구간<em>'+a.toFixed(1)+'–'+b.toFixed(1)+'km</em>';
+    chips.forEach((c,j)=>c.setAttribute('aria-pressed',String(j===i+1)));
+  }
+  function pick(i){
+    const a=i<0?0:STAGES[i].a,b=i<0?TOTAL:STAGES[i].b;
+    setSel(a,b,false);setLabel(i);
+  }
+  const stageAt=k=>STAGES.findIndex(s=>k>=s.a&&k<=s.b);
+
+  // 호버, 드래그
+  const plot=$('plot');let hk=null,drag=null;
+  const kAt=e=>{const r=plot.getBoundingClientRect();return Math.max(0,Math.min(TOTAL,(e.clientX-r.left)/r.width*TOTAL))};
+  function hover(k){
+    hk=k;const i=idx(k),xp=X(i)/10,yp=Y(el[i])/3;
+    $('xh').style.left=xp+'%';$('dot').style.left=xp+'%';$('dot').style.top=yp+'%';
+    const tip=$('tip'),st=STAGES[stageAt(km[i])];
+    tip.innerHTML='<b>'+fmt(el[i])+'m</b> · '+km[i].toFixed(1)+'km<small>'+(st?st.d+' 구간 · '+st.from+'에서 '+(km[i]-st.a).toFixed(1)+'km':'')+'</small>';
+    if(xp>62){tip.style.left='auto';tip.style.right=(100-xp)+'%';tip.style.marginRight='10px';tip.style.marginLeft='0'}
+    else{tip.style.right='auto';tip.style.left=xp+'%';tip.style.marginLeft='10px';tip.style.marginRight='0'}
+    plot.classList.add('on');
+  }
+  plot.addEventListener('pointerdown',e=>{if(e.button)return;plot.setPointerCapture(e.pointerId);drag={x0:e.clientX,k0:kAt(e),moved:false}});
+  plot.addEventListener('pointermove',e=>{
+    const k=kAt(e);hover(k);
+    if(!drag)return;
+    if(Math.abs(e.clientX-drag.x0)>6)drag.moved=true;
+    if(drag.moved){const a=Math.min(drag.k0,k),b=Math.max(drag.k0,k);setSel(a,b,true);setLabel(-2,a,b)}
+  });
+  const end=e=>{
+    if(!drag)return;
+    if(!drag.moved){const i=stageAt(drag.k0);if(i>=0)pick(i)}
+    else{let a=bTo.a,b=bTo.b;if(b-a<.6){const m=(a+b)/2;a=Math.max(0,m-.3);b=Math.min(TOTAL,m+.3);setSel(a,b,false);setLabel(-2,a,b)}}
+    drag=null;if(e.pointerType!=='mouse')plot.classList.remove('on');
+  };
+  plot.addEventListener('pointerup',end);plot.addEventListener('pointercancel',end);
+  plot.addEventListener('pointerleave',()=>{if(!drag)plot.classList.remove('on')});
+  plot.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hover(Math.max(0,Math.min(TOTAL,(hk??0)+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?3:.5))))}
+    else if(e.key==='Enter'&&hk!=null){const i=stageAt(hk);if(i>=0)pick(i)}
+    else if(e.key==='Escape')plot.classList.remove('on');
+  });
+  plot.addEventListener('blur',()=>plot.classList.remove('on'));
+
+  paintBand();paintStats(cur);pick(-1);
+})();
+</script>
+</body>
+</html>

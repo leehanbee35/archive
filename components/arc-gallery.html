@@ -85,9 +85,9 @@ function art(seed,kind,w=300,h=400){
 }
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const items=[['여름 코트','portrait'],['수영장 오후','pool'],['늦은 초상','portrait'],['언덕 너머','hills'],
-  ['창가의 잎','plant'],['물결 일기','sea'],['빛의 방','orbs'],['저녁 산책','hills'],
-  ['푸른 정원','plant'],['바닷바람','sea'],['둥근 오후','orbs'],['주말 수영','pool']];
+const items=[['여름 코트','portrait'],['수영장 오후','pool'],['옆모습','portrait'],['언덕 너머','hills'],
+  ['창가 화분','plant'],['잔물결','sea'],['빛 드는 방','orbs'],['저녁 산책','hills'],
+  ['푸른 정원','plant'],['바닷바람','sea'],['느긋한 오후','orbs'],['주말 수영','pool']];
 const N=items.length,stage=document.getElementById('stage'),ring=document.getElementById('ring'),num=document.getElementById('num');
 const cards=items.map(([t,k],i)=>{
   const el=document.createElement('div');el.className='card';

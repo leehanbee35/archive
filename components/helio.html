@@ -1,0 +1,276 @@
+<!doctype html>
+<!-- meta: {"name":"옥상 햇빛 Dashboard","cat":"화면","desc":"시간 슬라이더를 끌면 하루 동안의 발전량 막대와 출력 다이얼, 배터리 잔량이 함께 따라 움직여요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>볕들 지붕</title>
+<style>
+  :root{--bg:#0c0c0d;--panel:#151516;--line:rgba(255,255,255,.07);--ink:#ecebe6;--mute:#77766f;--dim:#3a3936;--cream:#f1e3c2;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:radial-gradient(70% 50% at 50% 0%,#18181a,var(--bg));color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:16px;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{width:min(1160px,100%);display:flex;flex-direction:column;gap:12px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:2px 4px}
+  .brand b{font-size:16px;font-weight:750;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+  .brand b i{width:8px;height:8px;border-radius:50%;background:var(--cream);box-shadow:0 0 10px rgba(241,227,194,.6)}
+  .brand span{display:block;font:500 11px var(--mono);color:var(--mute);margin-top:5px;letter-spacing:.04em}
+  .stats{display:flex;gap:clamp(14px,3vw,34px)}
+  .stats small{display:block;font:600 10px var(--mono);color:var(--mute);letter-spacing:.12em}
+  .stats p{font:500 clamp(16px,2vw,21px) var(--mono);margin-top:4px;letter-spacing:-.02em;white-space:nowrap}
+  .stats p em{font-style:normal;font-size:10.5px;color:var(--mute);margin-left:3px}
+
+  .grid{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:12px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr 1fr}.chart{grid-column:1/-1}}
+  @media (max-width:580px){.grid{grid-template-columns:1fr}.stats{width:100%;justify-content:space-between}}
+  .pan{background:linear-gradient(180deg,#171718,#131314);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;position:relative;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+  .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+  .ph h2{font-size:12.5px;font-weight:650;letter-spacing:-.01em}
+  .ph span{font:500 10.5px var(--mono);color:var(--mute);letter-spacing:.06em;white-space:nowrap}
+
+  /* 막대 */
+  .plot{position:relative;height:clamp(150px,26vh,230px);margin-left:26px}
+  .gl{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.06)}
+  .gl b{position:absolute;right:100%;top:-6px;margin-right:6px;font:500 9.5px var(--mono);color:var(--mute);font-weight:500}
+  .bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:clamp(2px,.6vw,6px)}
+  .bar{flex:1;height:100%;display:flex;align-items:flex-end;background:none;border:0;cursor:pointer;padding:0;position:relative;min-width:0}
+  .bar i{display:block;width:100%;border-radius:3px 3px 1px 1px;height:var(--h);transform:scaleY(0);transform-origin:bottom;
+    background:transparent;box-shadow:inset 0 0 0 1px #3e3d39;transition:transform .7s cubic-bezier(.2,.8,.2,1),background .25s,box-shadow .25s}
+  .ready .bar i{transform:scaleY(1)}
+  .bar.past i{background:#4a4944;box-shadow:none}
+  .bar.now i{background:var(--cream);box-shadow:0 0 16px rgba(241,227,194,.25)}
+  .bar:hover i,.bar:focus-visible i{box-shadow:inset 0 0 0 1px var(--cream)}
+  .bar:focus-visible{outline:none}
+  .bar:focus-visible::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-6px;height:2px;background:var(--cream)}
+  .bar.now i{transform:scaleY(1)}
+  .fill{position:absolute;left:0;bottom:0;width:100%;border-radius:3px 3px 1px 1px;background:rgba(241,227,194,.55);transform-origin:bottom;transition:transform .2s}
+  .xl{display:flex;margin-left:26px;margin-top:8px;gap:clamp(2px,.6vw,6px)}
+  .xl span{flex:1;text-align:center;font:500 9.5px var(--mono);color:var(--mute);min-width:0}
+  .xl span:nth-child(odd){visibility:hidden}
+  .tip{position:absolute;pointer-events:none;background:#232322;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 9px;font:500 11px var(--mono);
+    white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .15s;z-index:3}
+  .tip.on{opacity:1}
+  .tip em{display:block;font-style:normal;color:var(--mute);font-size:10px;margin-bottom:2px}
+  .leg{display:flex;gap:14px;margin-top:12px;font:500 10px var(--mono);color:var(--mute)}
+  .leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+  /* 다이얼 */
+  .dial{display:flex;flex-direction:column;align-items:center}
+  .dial svg{width:100%;max-width:300px;display:block}
+  .needle{transform-origin:100px 100px;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+  .dread{font:500 30px var(--mono);fill:var(--ink);letter-spacing:-1px}
+  .dsub{font:500 8.5px var(--mono);fill:var(--mute);letter-spacing:1.2px}
+  .tl{font:500 8px var(--mono);fill:var(--mute)}
+  .drow{display:flex;justify-content:space-between;width:100%;font:500 10.5px var(--mono);color:var(--mute);margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
+  .drow b{color:var(--ink);font-weight:500}
+
+  /* 배터리 */
+  .bat{display:flex;flex-direction:column}
+  .big{display:flex;align-items:baseline;gap:6px}
+  .big b{font:400 clamp(30px,3.6vw,40px) var(--mono);letter-spacing:-2px}
+  .big span{font:500 11px var(--mono);color:var(--mute)}
+  .state{font-size:12px;color:#b4b2aa;margin-top:2px}
+  .faders{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;flex:1;min-height:150px}
+  .fd{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+  .fd output{font:500 11px var(--mono)}
+  .trk{position:relative;flex:1;width:6px;border-radius:3px;background:#262624;min-height:100px}
+  .trk i{position:absolute;left:0;right:0;bottom:0;height:100%;border-radius:3px;background:#55534e;transform-origin:bottom;transform:scaleY(var(--v,0));transition:transform .35s cubic-bezier(.3,.9,.3,1)}
+  .trk.c i{background:var(--cream)}
+  .trk u{position:absolute;left:50%;bottom:calc(var(--v,0) * 100%);width:22px;height:10px;margin:0 0 -5px -11px;border-radius:3px;
+    background:linear-gradient(180deg,#3b3a37,#262624);border:1px solid #55534e;box-shadow:0 2px 4px rgba(0,0,0,.5);transition:bottom .35s cubic-bezier(.3,.9,.3,1)}
+  .trk u::after{content:"";position:absolute;left:4px;right:4px;top:3.5px;height:1px;background:#8a8880}
+  .trk.c u{border-color:var(--cream)}
+  .fd small{font:500 10px var(--mono);color:var(--mute);white-space:nowrap}
+
+  /* 시간 */
+  .time{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:clamp(10px,2vw,20px)}
+  @media (max-width:580px){.time{grid-template-columns:auto 1fr}.time .rng{grid-column:1/-1}}
+  .clock{font:400 clamp(26px,3vw,34px) var(--mono);letter-spacing:-1.5px;min-width:5ch}
+  .play{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ink);font:600 11.5px "Pretendard Variable",Pretendard,sans-serif;
+    padding:7px 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .play:hover{background:rgba(255,255,255,.08)}
+  .play svg{width:9px;height:9px}
+  .play:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+  .rng{position:relative}
+  .rng input{width:100%;-webkit-appearance:none;appearance:none;background:none;height:28px;cursor:pointer;margin:0;display:block}
+  .rng input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cream) var(--p,50%),#2a2a28 var(--p,50%))}
+  .rng input::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cream) var(--p,50%),#2a2a28 var(--p,50%))}
+  .rng input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--cream);border:3px solid #151516;box-shadow:0 0 0 1px var(--cream)}
+  .rng input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--cream);border:3px solid #151516;box-shadow:0 0 0 1px var(--cream)}
+  .rng input:focus-visible{outline:2px solid var(--cream);outline-offset:4px;border-radius:4px}
+  .ticks{display:flex;justify-content:space-between;font:500 9.5px var(--mono);color:var(--mute);margin-top:2px}
+  @media (prefers-reduced-motion:reduce){.bar i,.needle,.trk i,.trk u,.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><b><i></i>볕들 지붕</b><span>해오름로 12 · 패널 14장 · 6.8 kWp</span></div>
+    <div class="stats">
+      <div><small>오늘 발전</small><p id="sGen">0.0<em>kWh</em></p></div>
+      <div><small>자가 소비</small><p id="sSelf">0<em>%</em></p></div>
+      <div><small>아낀 전기료</small><p id="sWon">0<em>원</em></p></div>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="pan chart">
+      <div class="ph"><h2>시간별 발전량</h2><span>kWh · 오늘</span></div>
+      <div class="plot" id="plot"><div class="bars" id="bars"></div><div class="tip" id="tip"></div></div>
+      <div class="xl" id="xl"></div>
+      <div class="leg"><span><i style="background:#4a4944"></i>지난 시간</span><span><i style="background:var(--cream)"></i>지금</span><span><i style="box-shadow:inset 0 0 0 1px #3e3d39"></i>예상</span></div>
+    </section>
+    <section class="pan dial">
+      <div class="ph" style="width:100%"><h2>현재 출력</h2><span id="dState">맑음</span></div>
+      <svg viewBox="0 0 200 165" role="img" aria-label="현재 출력 다이얼">
+        <g id="ticks"></g>
+        <path d="M32.45 139 A78 78 0 1 1 167.55 139" fill="none" stroke="#262624" stroke-width="5" stroke-linecap="round"/>
+        <path id="arc" d="M32.45 139 A78 78 0 1 1 167.55 139" fill="none" stroke="#f1e3c2" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .45s"/>
+        <g class="needle" id="needle"><path d="M98.6 100 L100 30 L101.4 100Z" fill="#f1e3c2"/><path d="M99 100 L100 118 L101 100Z" fill="#f1e3c2" opacity=".4"/></g>
+        <circle cx="100" cy="100" r="7" fill="#151516" stroke="#f1e3c2" stroke-width="2"/><circle cx="100" cy="100" r="2" fill="#f1e3c2"/>
+        <text x="100" y="140" text-anchor="middle" class="dread" id="dVal">0.00</text>
+        <text x="100" y="156" text-anchor="middle" class="dsub">kW 지금</text>
+      </svg>
+      <div class="drow"><span>최고 <b id="dPeak">0.00</b> kW</span><span>집 사용 <b id="dUse">0.00</b> kW</span></div>
+    </section>
+    <section class="pan bat">
+      <div class="ph"><h2>배터리</h2><span>13.5 kWh</span></div>
+      <div class="big"><b id="bPct">30</b><span>% · <span id="bKwh">4.0</span> kWh</span></div>
+      <p class="state" id="bState">기다리는 중이에요</p>
+      <div class="faders">
+        <div class="fd"><output id="o0">0</output><div class="trk c" id="f0"><i></i><u></u></div><small>저장량</small></div>
+        <div class="fd"><output id="o1">0</output><div class="trk" id="f1"><i></i><u></u></div><small>충전</small></div>
+        <div class="fd"><output id="o2">0</output><div class="trk" id="f2"><i></i><u></u></div><small>집 사용</small></div>
+        <div class="fd"><output id="o3">0</output><div class="trk" id="f3"><i></i><u></u></div><small>내보냄</small></div>
+      </div>
+    </section>
+  </div>
+  <section class="pan time">
+    <div class="clock" id="clock">13:00</div>
+    <button class="play" id="play" aria-pressed="false"><svg viewBox="0 0 10 10" id="pIco"><path d="M1 0 L9 5 L1 10Z" fill="currentColor"/></svg><span id="pTxt">하루 재생</span></button>
+    <div class="rng">
+      <input type="range" id="t" min="5" max="20" step="0.05" value="13" aria-label="시간">
+      <div class="ticks"><span>05시</span><span>09시</span><span>12시</span><span>16시</span><span>20시</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAP = 13.5, MAXK = 8, DT = .25, T0 = 5, T1 = 20;
+  const g = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
+  const Pf = t => { const s = Math.sin(Math.PI * (t - 6) / 13); return s <= 0 ? 0 : 6.4 * s ** 1.3 * (1 - .36 * g(t, 15.2, .55) - .22 * g(t, 10.5, .35)); };
+  const Cf = t => .45 + 1.1 * g(t, 7.5, .7) + .5 * g(t, 12.5, .8) + 1.6 * g(t, 19, 1.1);
+
+  // 15분 단위로 미리 계산
+  const S = []; let soc = 4.0, gen = 0, self = 0, exp = 0;
+  for (let t = T0; t <= T1 + 1e-6; t += DT) {
+    const p = Pf(t), c = Cf(t), net = p - c; let ch = 0, ex = 0;
+    if (net > 0) { ch = Math.min(net, 5, (CAP - soc) / DT); ex = net - ch; }
+    else ch = -Math.min(-net, 5, soc / DT);
+    S.push({ t, p, c, soc, ch, ex, gen, self, exp });
+    soc += ch * DT; gen += p * DT; self += Math.min(p, c + Math.max(0, ch)) * DT; exp += ex * DT;
+  }
+  const at = t => {
+    const f = (t - T0) / DT, i = Math.min(S.length - 2, Math.floor(f)), k = f - i, a = S[i], b = S[i + 1], o = {};
+    for (const key in a) o[key] = a[key] + (b[key] - a[key]) * k;
+    return o;
+  };
+  const HRS = []; for (let h = 5; h < 20; h++) { let e = 0; for (let q = 0; q < 4; q++) e += Pf(h + q * DT + DT / 2) * DT; HRS.push({ h, e }); }
+  const MAXE = 7, peak = Math.max(...S.map(s => s.p));
+
+  // 막대
+  const bars = $('bars'), plot = $('plot'), tip = $('tip'), xl = $('xl');
+  [0, 2, 4, 6].forEach(v => { const d = document.createElement('div'); d.className = 'gl'; d.style.bottom = (v / MAXE * 100) + '%'; d.innerHTML = `<b>${v}</b>`; plot.insertBefore(d, bars); });
+  const bEls = HRS.map((d, i) => {
+    const b = document.createElement('button');
+    b.className = 'bar'; b.style.setProperty('--h', Math.max(1.5, d.e / MAXE * 100) + '%');
+    b.setAttribute('aria-label', `${d.h}시 ${d.e.toFixed(2)}킬로와트시`);
+    b.innerHTML = `<i style="transition-delay:${RM ? 0 : i * 35}ms"></i><span class="fill" style="height:${Math.max(1.5, d.e / MAXE * 100)}%;transform:scaleY(0)"></span>`;
+    const show = () => {
+      const r = b.getBoundingClientRect(), pr = plot.getBoundingClientRect();
+      tip.innerHTML = `<em>${String(d.h).padStart(2, '0')}:00 – ${String(d.h + 1).padStart(2, '0')}:00</em>${d.e.toFixed(2)} kWh`;
+      tip.style.left = (r.left - pr.left + r.width / 2) + 'px';
+      tip.style.top = (pr.height - pr.height * d.e / MAXE - 8) + 'px';
+      tip.classList.add('on');
+    };
+    b.addEventListener('pointerenter', show); b.addEventListener('focus', show);
+    b.addEventListener('pointerleave', () => tip.classList.remove('on')); b.addEventListener('blur', () => tip.classList.remove('on'));
+    b.addEventListener('click', () => { stop(); set(d.h + .5); });
+    bars.appendChild(b);
+    const s = document.createElement('span'); s.textContent = String(d.h).padStart(2, '0'); xl.appendChild(s);
+    return b;
+  });
+
+  // 다이얼 눈금
+  let tk = '';
+  for (let i = 0; i <= 16; i++) {
+    const v = i / 2, a = (-120 + 240 * v / MAXK) * Math.PI / 180, major = i % 4 === 0;
+    const r1 = 68, r2 = major ? 58 : 63, sx = Math.sin(a), cy = Math.cos(a);
+    tk += `<line x1="${(100 + r1 * sx).toFixed(2)}" y1="${(100 - r1 * cy).toFixed(2)}" x2="${(100 + r2 * sx).toFixed(2)}" y2="${(100 - r2 * cy).toFixed(2)}" stroke="${major ? '#8a8880' : '#45443f'}" stroke-width="${major ? 1.6 : 1}" stroke-linecap="round"/>`;
+    if (major) tk += `<text class="tl" x="${(100 + 49 * sx).toFixed(2)}" y="${(100 - 49 * cy + 3).toFixed(2)}" text-anchor="middle">${v}</text>`;
+  }
+  $('ticks').innerHTML = tk;
+  $('dPeak').textContent = peak.toFixed(2);
+
+  const fd = [0, 1, 2, 3].map(i => ({ t: $('f' + i), o: $('o' + i) }));
+  const fv = (i, v, txt) => { fd[i].t.style.setProperty('--v', Math.max(0, Math.min(1, v)).toFixed(3)); fd[i].o.textContent = txt; };
+  const inp = $('t');
+  const hm = t => { const m = Math.round(t * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+  function set(t) {
+    t = Math.max(T0, Math.min(T1, t));
+    inp.value = t; inp.style.setProperty('--p', ((t - T0) / (T1 - T0) * 100) + '%');
+    const s = at(t), hr = Math.floor(t);
+    $('clock').textContent = hm(t);
+    bEls.forEach((b, i) => {
+      const h = HRS[i].h;
+      b.classList.toggle('past', h < hr); b.classList.toggle('now', h === hr);
+      const f = b.querySelector('.fill'); f.style.transform = `scaleY(${h === hr ? Math.min(1, t - h) : 0})`;
+    });
+    $('needle').style.transform = `rotate(${-120 + 240 * s.p / MAXK}deg)`;
+    $('arc').setAttribute('stroke-dasharray', `${(s.p / MAXK * 100).toFixed(2)} 100`);
+    $('dVal').textContent = s.p.toFixed(2);
+    $('dUse').textContent = s.c.toFixed(2);
+    const cloud = 1 - .36 * g(t, 15.2, .55) - .22 * g(t, 10.5, .35);
+    $('dState').textContent = s.p < .05 ? '해가 없어요' : cloud < .85 ? '구름 지나가요' : '맑음';
+    const pct = s.soc / CAP * 100;
+    $('bPct').textContent = Math.round(pct);
+    $('bKwh').textContent = s.soc.toFixed(1);
+    $('bState').textContent = s.ch > .05 ? '햇빛으로 채우는 중이에요' : s.ch < -.05 ? (s.soc < .2 ? '거의 비었어요' : '집에 전기를 보내는 중이에요') : pct > 99 ? '가득 찼어요' : '쉬는 중이에요';
+    fv(0, pct / 100, Math.round(pct) + '%');
+    fv(1, Math.abs(s.ch) / 5, (s.ch < 0 ? '−' : '') + Math.abs(s.ch).toFixed(1));
+    fv(2, s.c / 4, s.c.toFixed(1));
+    fv(3, s.ex / 5, s.ex.toFixed(1));
+    $('sGen').innerHTML = `${s.gen.toFixed(1)}<em>kWh</em>`;
+    $('sSelf').innerHTML = `${s.gen > .05 ? Math.round(Math.min(1, s.self / s.gen) * 100) : 0}<em>%</em>`;
+    $('sWon').innerHTML = `${Math.round(s.self * 182).toLocaleString('ko-KR')}<em>원</em>`;
+  }
+
+  // 재생
+  let playing = false, raf = 0, last = 0;
+  const play = $('play');
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    let t = +inp.value + dt * .9;
+    if (t >= T1) t = T0;
+    set(t);
+    raf = requestAnimationFrame(loop);
+  }
+  function start() { playing = true; play.setAttribute('aria-pressed', 'true'); $('pTxt').textContent = '멈추기'; $('pIco').innerHTML = '<path d="M1 0h3v10H1zM6 0h3v10H6z" fill="currentColor"/>'; last = performance.now(); raf = requestAnimationFrame(loop); }
+  function stop() { if (!playing) return; playing = false; cancelAnimationFrame(raf); play.setAttribute('aria-pressed', 'false'); $('pTxt').textContent = '하루 재생'; $('pIco').innerHTML = '<path d="M1 0 L9 5 L1 10Z" fill="currentColor"/>'; }
+  play.addEventListener('click', () => playing ? stop() : start());
+  inp.addEventListener('input', () => { stop(); set(+inp.value); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+  set(13);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
+})();
+</script>
+</body>
+</html>

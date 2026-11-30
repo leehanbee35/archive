@@ -203,7 +203,7 @@
     [...slats.children].forEach((s, i) => {
       s.style.transitionDelay = ((on ? i : N - 1 - i) * 0.035) + 's';
     });
-    swapText(title, on ? '블라인드 내림. 깊은 집중.' : '밝고 시끄러운 오후.');
+    swapText(title, on ? '블라인드를 내렸어요. 집중할 시간.' : '밝고 시끄러운 오후.');
     sub.classList.add('out');
     setTimeout(() => { started = Date.now(); renderSub(); sub.classList.remove('out'); }, 300);
   }

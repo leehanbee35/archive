@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- meta: {"name":"실타래 모래시계 Canvas","cat":"화면","desc":"수많은 실이 위아래 타원을 이어 무지갯빛 모래시계를 만들어요. 옆으로 끌면 실이 꼬였다가 스프링처럼 돌아오고, 슬라이더로 실 개수를 바꿀 수 있어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>실타래 모래시계</title>
+<style>
+  :root{--bg:#07070b;--ink:#ecebf2;--mute:#7b7a88;--line:rgba(255,255,255,.09);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:radial-gradient(70% 60% at 50% 45%,#13121c,var(--bg));color:var(--ink);overflow:hidden;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;outline:none}
+  canvas.drag{cursor:grabbing}
+  canvas:focus-visible{box-shadow:inset 0 0 0 2px rgba(180,150,255,.6)}
+  .title{position:fixed;left:clamp(16px,3vw,32px);top:clamp(14px,3vw,28px);pointer-events:none}
+  .title b{display:block;font-size:clamp(16px,2vw,20px);font-weight:700;letter-spacing:-.03em}
+  .title span{font:500 10.5px var(--mono);color:var(--mute);letter-spacing:.12em}
+  .hint{position:fixed;left:50%;bottom:clamp(14px,3vw,26px);transform:translateX(-50%);font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;transition:opacity .6s}
+  .panel{position:fixed;right:clamp(12px,3vw,28px);top:clamp(12px,3vw,26px);width:min(220px,calc(100vw - 24px));padding:14px;border-radius:16px;
+    background:rgba(20,19,28,.62);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;gap:12px;font-size:12px}
+  .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .r span{color:var(--mute)}
+  .r b{font:600 13px var(--mono);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;cursor:pointer;
+    background:linear-gradient(90deg,#4fe3ff,#a77bff var(--p,50%),rgba(255,255,255,.12) var(--p,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(200,160,255,.7)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+  input:focus-visible,button:focus-visible{outline:2px solid #c9a8ff;outline-offset:3px}
+  .meter{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+  .meter i{position:absolute;top:0;bottom:0;left:50%;width:2px;background:linear-gradient(90deg,#4fe3ff,#ff7ad1);transform:translateX(var(--x,0px))}
+  .btns{display:flex;gap:6px}
+  .btns button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:9px;padding:7px 0;font:600 11.5px "Pretendard Variable",Pretendard,sans-serif;cursor:pointer}
+  .btns button:hover{background:rgba(255,255,255,.09)}
+  .btns button[aria-pressed="true"]{border-color:rgba(167,123,255,.5);color:#d9c7ff}
+  @media (max-width:520px){.panel{top:auto;bottom:44px;right:50%;transform:translateX(50%)}.title{top:14px}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="실로 엮은 모래시계. 좌우로 끌거나 화살표 키로 꼬아 보세요"></canvas>
+<div class="title"><b>실타래 모래시계</b><span>STRING STUDY · 03</span></div>
+<div class="panel">
+  <div class="r"><span>실 개수</span><b id="nv">140</b></div>
+  <input type="range" id="n" min="24" max="280" step="2" value="140" aria-label="실 개수">
+  <div class="r"><span>꼬임</span><b id="tv">0°</b></div>
+  <div class="meter"><i id="tm"></i></div>
+  <div class="btns"><button id="auto" aria-pressed="true">자동 회전</button><button id="reset">처음으로</button></div>
+</div>
+<div class="hint" id="hint">좌우로 끌어서 꼬아 보세요</div>
+<script>
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DPR=Math.min(2,devicePixelRatio||1);
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  const nIn=document.getElementById('n'),nv=document.getElementById('nv'),tv=document.getElementById('tv'),tm=document.getElementById('tm');
+  const autoB=document.getElementById('auto'),resetB=document.getElementById('reset'),hint=document.getElementById('hint');
+  let W=0,H=0,N=140;
+  const BASE=Math.PI*0.78; // 기본 꼬임
+  let twist=BASE,vel=0,target=BASE,rot=0,auto=!reduce,raf=0,last=0,drag=null,idle=0;
+
+  function resize(){W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);kick();}
+  addEventListener('resize',resize);
+
+  const setN=()=>{N=+nIn.value;nv.textContent=N;nIn.style.setProperty('--p',((N-24)/(280-24)*100).toFixed(1)+'%');kick();};
+  nIn.addEventListener('input',setN);
+
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:target};cv.setPointerCapture(e.pointerId);cv.classList.add('drag');hint.style.opacity=0;kick();});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;target=drag.t+(e.clientX-drag.x)/Math.max(200,W)*Math.PI*2.4;kick();});
+  const up=()=>{if(!drag)return;drag=null;cv.classList.remove('drag');kick();};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();vel+=(e.key==='ArrowRight'?1:-1)*1.6;hint.style.opacity=0;kick();}
+  });
+  autoB.addEventListener('click',()=>{auto=!auto;autoB.setAttribute('aria-pressed',auto);kick();});
+  resetB.addEventListener('click',()=>{target=BASE;vel+=(BASE-twist)*2;rot=0;kick();});
+
+  function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(loop);}}
+  function loop(now){
+    raf=0;const dt=Math.min(40,now-last)/1000;last=now;
+    // 놓으면 기본 꼬임으로 스프링 복귀
+    const goal=drag?target:BASE;
+    const k=drag?120:38,d=drag?18:5.2;
+    vel+=((goal-twist)*k-vel*d)*dt;twist+=vel*dt;
+    if(auto)rot+=dt*.25;
+    draw();
+    const moving=Math.abs(vel)>.002||Math.abs(goal-twist)>.002;
+    if(auto||moving||drag){raf=requestAnimationFrame(loop);}
+  }
+
+  function draw(){
+    ctx.globalCompositeOperation='source-over';
+    ctx.clearRect(0,0,W,H);
+    const S=Math.min(W*.9,H*.82);
+    const cx=W/2,cy=H/2+ (W<520?-30:0);
+    const rx=S*.36,ry=rx*.26,hh=S*.42;
+    const tilt=.18;
+    const pts=[];
+    ctx.globalCompositeOperation='lighter';
+    ctx.lineWidth=Math.max(.6,S/900);
+    for(let i=0;i<N;i++){
+      const a=i/N*Math.PI*2+rot;
+      const b=a+twist;
+      const x1=cx+Math.cos(a)*rx,y1=cy-hh+Math.sin(a)*ry;
+      const x2=cx+Math.cos(b)*rx,y2=cy+hh+Math.sin(b)*ry;
+      const z=(Math.sin(a)+Math.sin(b))/2; // 앞(+)/뒤(-)
+      const f=i/N;
+      const hue1=190+50*Math.sin(f*6.283+rot*.5), hue2=300+40*Math.cos(f*6.283-rot*.4);
+      const al=.16+.22*(z+1)/2;
+      const g=ctx.createLinearGradient(x1,y1,x2,y2);
+      g.addColorStop(0,`hsla(${hue1},95%,62%,${al})`);
+      g.addColorStop(.5,`hsla(265,90%,70%,${al*.8})`);
+      g.addColorStop(1,`hsla(${hue2},95%,66%,${al})`);
+      ctx.strokeStyle=g;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      pts.push(x1,y1,x2,y2,z);
+    }
+    // 고리 테두리
+    ctx.lineWidth=1;
+    for(const s of [-1,1]){
+      ctx.strokeStyle=s<0?'rgba(120,230,255,.35)':'rgba(255,140,220,.35)';
+      ctx.beginPath();ctx.ellipse(cx,cy+s*hh,rx,ry,0,0,Math.PI*2);ctx.stroke();
+    }
+    // 핀(점)
+    for(let i=0;i<pts.length;i+=5){
+      const z=pts[i+4],r=.8+.9*(z+1)/2;
+      ctx.fillStyle=`rgba(210,240,255,${.35+.4*(z+1)/2})`;ctx.beginPath();ctx.arc(pts[i],pts[i+1],r,0,6.283);ctx.fill();
+      ctx.fillStyle=`rgba(255,200,240,${.35+.4*(z+1)/2})`;ctx.beginPath();ctx.arc(pts[i+2],pts[i+3],r,0,6.283);ctx.fill();
+    }
+    // 허리 빛
+    const wg=ctx.createRadialGradient(cx,cy,0,cx,cy,rx*.9);
+    wg.addColorStop(0,'rgba(170,130,255,.10)');wg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=wg;ctx.fillRect(cx-rx,cy-rx,rx*2,rx*2);
+    ctx.globalCompositeOperation='source-over';
+    const deg=Math.round(twist*180/Math.PI);
+    tv.textContent=deg+'°';
+    tm.style.setProperty('--x',Math.max(-100,Math.min(100,(twist-BASE)*30)).toFixed(1)+'px');
+  }
+  setN();resize();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick();});
+})();
+</script>
+</body>
+</html>

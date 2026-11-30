@@ -1,0 +1,275 @@
+<!doctype html>
+<!-- meta: {"name":"수동 손목시계 Configurator","cat":"화면","desc":"다이얼 아래 작은 창으로 밸런스 휠이 흔들리는 시계를 그려 두었고, 색 견본을 누르면 다이얼과 줄, 배경이 천천히 바뀌어요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>한결 공방 수동 시계</title>
+<style>
+  :root{--serif:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo","Batang",serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:16px;overflow-x:hidden;background-color:#f6eee9;color:#3a2b26;
+    transition:background-color .9s ease,color .9s ease;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{width:min(980px,100%);display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:clamp(16px,4vw,56px)}
+  @media (max-width:760px){.wrap{grid-template-columns:1fr;justify-items:center}.info{text-align:center;align-items:center}.specs{text-align:left}}
+  .stage{position:relative;display:flex;justify-content:center;align-items:center;width:100%}
+  .shadow{position:absolute;left:50%;top:52%;width:62%;height:28%;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(0,0,0,.18),rgba(0,0,0,0));pointer-events:none}
+  svg.watch{position:relative;height:min(84vh,640px);width:auto;max-width:100%;display:block}
+  @media (max-width:760px){svg.watch{height:min(56vh,440px)}}
+  svg.watch *{transition:fill .9s ease,stroke .9s ease,stop-color .9s ease}
+  svg.watch stop{transition:stop-color .9s ease}
+  #bal{transform-box:view-box;transform-origin:160px 338px;animation:osc .25s ease-in-out infinite alternate}
+  #spring{transform-box:view-box;transform-origin:160px 338px;animation:breathe .25s ease-in-out infinite alternate}
+  @keyframes osc{from{transform:rotate(-150deg)}to{transform:rotate(150deg)}}
+  @keyframes breathe{from{transform:rotate(-12deg) scale(.94)}to{transform:rotate(12deg) scale(1.04)}}
+
+  .info{display:flex;flex-direction:column;align-items:flex-start;max-width:420px}
+  .eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.16em;opacity:.6}
+  .title{position:relative;display:grid;margin-top:14px;font-family:var(--serif);font-weight:700;font-size:clamp(44px,7vw,80px);line-height:1;letter-spacing:-.02em}
+  .title span{grid-area:1/1;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease}
+  .title span.out{opacity:0;transform:translateY(10px);filter:blur(6px)}
+  .sub{font-size:12.5px;opacity:.6;margin-top:12px;letter-spacing:.01em}
+  .desc{font-size:14px;line-height:1.7;margin-top:18px;opacity:.85;min-height:3.4em;transition:opacity .35s}
+  .desc.fade{opacity:0}
+  .sw{display:flex;gap:12px;margin-top:22px}
+  .sw button{position:relative;width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;padding:0;background:none}
+  .sw button i{position:absolute;inset:4px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 2px 5px rgba(0,0,0,.15)}
+  .sw button::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;transform:scale(.85);transition:opacity .3s,transform .3s}
+  .sw button[aria-checked="true"]::after{opacity:.75;transform:scale(1)}
+  .sw button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .swname{font-size:12px;opacity:.6;margin-top:10px;height:1.2em}
+  .specs{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;margin-top:24px;padding-top:20px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 15%,transparent);width:100%}
+  .specs small{display:block;font-size:11px;opacity:.55}
+  .specs b{display:block;font-size:13.5px;font-weight:600;margin-top:3px;letter-spacing:-.01em}
+  .buy{display:flex;align-items:center;gap:16px;margin-top:26px;flex-wrap:wrap}
+  .price{font-size:18px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stock{font-size:12px;opacity:.65}
+  .stock b{font-variant-numeric:tabular-nums;font-weight:700;opacity:1}
+  .cta{font:inherit;font-size:13.5px;font-weight:600;padding:12px 22px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;
+    transition:background-color .3s,color .3s}
+  .cta:hover,.cta.done{background:var(--ink,#3a2b26);color:var(--bgc,#fff);border-color:transparent}
+  .cta:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){#bal,#spring{animation:none}.title span{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="stage">
+    <div class="shadow"></div>
+    <svg class="watch" viewBox="0 0 320 560" role="img" aria-label="수동 손목시계 그림">
+      <defs>
+        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f4f4f2" class="c0"/><stop offset=".35" stop-color="#b9bbbc" class="c1"/>
+          <stop offset=".55" stop-color="#eeeeec" class="c0"/><stop offset="1" stop-color="#8c8f91" class="c2"/>
+        </linearGradient>
+        <linearGradient id="steel2" x1="1" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#f4f4f2" class="c0"/><stop offset=".5" stop-color="#a9acae" class="c1"/><stop offset="1" stop-color="#e6e6e4" class="c0"/>
+        </linearGradient>
+        <radialGradient id="dialG" cx=".42" cy=".36" r=".75">
+          <stop offset="0" id="d0" stop-color="#f6c3ae"/><stop offset=".65" id="d1" stop-color="#eca48b"/><stop offset="1" id="d2" stop-color="#d98a72"/>
+        </radialGradient>
+        <linearGradient id="strapShade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".18" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/>
+        </linearGradient>
+        <linearGradient id="strapV" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/>
+        </linearGradient>
+        <radialGradient id="mv" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#4a4239"/><stop offset="1" stop-color="#14110e"/></radialGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d79a"/><stop offset=".5" stop-color="#b88a45"/><stop offset="1" stop-color="#e9c47c"/></linearGradient>
+        <linearGradient id="glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="win"><circle cx="160" cy="338" r="21"/></clipPath>
+        <clipPath id="dialClip"><circle cx="160" cy="280" r="102"/></clipPath>
+      </defs>
+      <!-- 줄 -->
+      <g class="strap">
+        <path class="sf" d="M104,192 L110,0 L210,0 L216,192 Z" fill="#3b2a24"/>
+        <path d="M104,192 L110,0 L210,0 L216,192 Z" fill="url(#strapShade)"/>
+        <path d="M104,192 L110,0 L210,0 L216,192 Z" fill="url(#strapV)" opacity=".6"/>
+        <path class="st" d="M115,186 L120,0 M205,186 L200,0" stroke="#c9a68f" stroke-width="1.2" stroke-dasharray="4 3" fill="none" opacity=".7"/>
+        <path class="sf" d="M104,368 L110,560 L210,560 L216,368 Z" fill="#3b2a24"/>
+        <path d="M104,368 L110,560 L210,560 L216,368 Z" fill="url(#strapShade)"/>
+        <path class="st" d="M115,374 L120,560 M205,374 L200,560" stroke="#c9a68f" stroke-width="1.2" stroke-dasharray="4 3" fill="none" opacity=".7"/>
+        <g fill="#000" opacity=".55"><ellipse cx="160" cy="470" rx="3.6" ry="3"/><ellipse cx="160" cy="500" rx="3.6" ry="3"/><ellipse cx="160" cy="530" rx="3.6" ry="3"/></g>
+      </g>
+      <!-- 러그, 용두 -->
+      <g fill="url(#steel)">
+        <rect x="110" y="160" width="22" height="50" rx="8"/><rect x="188" y="160" width="22" height="50" rx="8"/>
+        <rect x="110" y="350" width="22" height="50" rx="8"/><rect x="188" y="350" width="22" height="50" rx="8"/>
+        <rect x="272" y="270" width="12" height="20" rx="2"/>
+        <rect x="281" y="262" width="15" height="36" rx="4"/>
+      </g>
+      <g stroke="#7e8183" stroke-width=".8" opacity=".6" id="ridges"></g>
+      <!-- 케이스 -->
+      <circle cx="160" cy="280" r="120" fill="url(#steel)"/>
+      <circle cx="160" cy="280" r="112" fill="url(#steel2)"/>
+      <circle cx="160" cy="280" r="106" fill="#2a2522" opacity=".35"/>
+      <!-- 다이얼 -->
+      <circle cx="160" cy="280" r="103" fill="url(#dialG)"/>
+      <g id="burst" clip-path="url(#dialClip)"></g>
+      <g id="ticks"></g>
+      <g id="idx"></g>
+      <text id="brand" x="160" y="228" text-anchor="middle" font-family="Nanum Myeongjo,Noto Serif KR,Batang,serif" font-size="12" font-weight="700" letter-spacing="4" fill="#3a2b26">한결</text>
+      <text id="brand2" x="160" y="241" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="5.6" letter-spacing="1.6" fill="#3a2b26" opacity=".7">손으로 감는 시계</text>
+      <!-- 오픈 하트 -->
+      <g clip-path="url(#win)">
+        <circle cx="160" cy="338" r="22" fill="url(#mv)"/>
+        <g opacity=".22" stroke="#fff" stroke-width=".4" fill="none" id="perl"></g>
+        <g id="spring" fill="none" stroke="#c9ccd0" stroke-width=".55"><path id="sp"/></g>
+        <g id="bal">
+          <circle cx="160" cy="338" r="14.5" fill="none" stroke="url(#gold)" stroke-width="2.8"/>
+          <g stroke="url(#gold)" stroke-width="1.6"><line x1="160" y1="323.5" x2="160" y2="352.5"/><line x1="147.4" y1="345.2" x2="172.6" y2="330.8"/><line x1="147.4" y1="330.8" x2="172.6" y2="345.2"/></g>
+          <g fill="#f0d79f" id="screws"></g>
+        </g>
+        <path d="M134,348 Q160,326 186,348 L186,354 Q160,334 134,354 Z" fill="url(#gold)" opacity=".95"/>
+        <circle cx="160" cy="338" r="2.6" fill="#b52a40" stroke="url(#gold)" stroke-width="1"/>
+      </g>
+      <circle cx="160" cy="338" r="22" fill="none" stroke="url(#steel)" stroke-width="2.6"/>
+      <!-- 바늘 -->
+      <g id="hH">
+        <path class="hand" d="M160,287 L156,279 L160,222 Z" fill="#3a2b26"/><path class="hand" d="M160,287 L164,279 L160,222 Z" fill="#3a2b26"/>
+        <path d="M160,287 L164,279 L160,222 Z" fill="#000" opacity=".22"/>
+      </g>
+      <g id="hM">
+        <path class="hand" d="M160,288 L156.6,279 L160,190 Z" fill="#3a2b26"/><path class="hand" d="M160,288 L163.4,279 L160,190 Z" fill="#3a2b26"/>
+        <path d="M160,288 L163.4,279 L160,190 Z" fill="#000" opacity=".22"/>
+      </g>
+      <g id="hS" class="sec" fill="#1f3a5a" stroke="#1f3a5a">
+        <line x1="160" y1="304" x2="160" y2="184" stroke-width="1.1"/>
+        <circle cx="160" cy="298" r="3.4" stroke="none"/>
+      </g>
+      <circle cx="160" cy="280" r="4.6" fill="url(#steel)"/>
+      <circle cx="160" cy="280" r="1.6" class="sec" fill="#1f3a5a"/>
+      <!-- 유리 반사 -->
+      <path d="M78,230 A92,92 0 0 1 200,186 A110,110 0 0 0 90,250 Z" fill="url(#glare)" opacity=".55" pointer-events="none"/>
+      <circle cx="160" cy="280" r="103" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>
+    </svg>
+  </div>
+
+  <section class="info">
+    <p class="eyebrow">한결 공방 · 38밀리 수동 감기</p>
+    <h1 class="title" aria-live="polite"><span id="t1">연어빛</span><span id="t2" class="out" aria-hidden="true"></span></h1>
+    <p class="sub" id="sub">결 38 · 연어빛 다이얼</p>
+    <p class="desc" id="desc"></p>
+    <div class="sw" id="sw" role="radiogroup" aria-label="색 고르기"></div>
+    <p class="swname" id="swname"></p>
+    <div class="specs">
+      <div><small>지름과 두께</small><b>38mm · 10.4mm</b></div>
+      <div><small>무브먼트</small><b>손으로 감는 HK-21</b></div>
+      <div><small>태엽 지속</small><b>약 46시간</b></div>
+      <div><small>방수</small><b>50m 생활 방수</b></div>
+    </div>
+    <div class="buy">
+      <div>
+        <p class="price" id="price"></p>
+        <p class="stock">이번 달 남은 수량 <b id="stock">0</b>점</p>
+      </div>
+      <button class="cta" id="cta" type="button">예약하기</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(()=>{
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $=id=>document.getElementById(id);
+  const ns='http://www.w3.org/2000/svg';
+  const C=[
+    {name:'연어빛',sw:'은은한 분홍빛 다이얼에 짙은 밤색 가죽줄',desc:'아침 햇살에 비치면 살구색, 저녁에는 연한 장밋빛으로 보여요. 손목 위에서 가장 부드러운 얼굴이에요.',
+     d:['#f7c6b1','#eca48b','#d68670'],strap:'#3b2a24',stitch:'#c9a68f',bg:'#f6eee9',ink:'#3a2b26',hand:'#3a2b26',sec:'#1f3a5a',
+     c:['#f4f4f2','#b9bbbc','#8c8f91'],price:'1,280,000원',stock:18},
+    {name:'빙하',sw:'얼음처럼 맑은 하늘색 다이얼에 회청색 스웨이드',desc:'빛을 받으면 결이 얼음 속처럼 깊어져요. 맑은 날 셔츠 소매 밑에서 특히 잘 어울려요.',
+     d:['#e4f2f6','#b6d6e2','#86b3c6'],strap:'#5b6c75',stitch:'#dbe6ea',bg:'#ebf1f3',ink:'#1f3440',hand:'#1f3440',sec:'#c8553d',
+     c:['#f7f8f9','#bfc6ca','#8a959b'],price:'1,280,000원',stock:9},
+    {name:'숲 래커',sw:'깊은 초록 래커 다이얼에 황동빛 바늘',desc:'여러 번 칠하고 갈아 낸 래커라 숲속 웅덩이처럼 깊게 비쳐요. 바늘과 눈금은 황동빛으로 맞췄어요.',
+     d:['#3f7258','#24503b','#112b20'],strap:'#8a5f3a',stitch:'#e8cfa6',bg:'#e9ede5',ink:'#22302a',hand:'#e6c88f',sec:'#e6c88f',
+     c:['#f3eee2','#c4b48e','#8f7c55'],price:'1,460,000원',stock:24},
+    {name:'흑칠',sw:'옻칠한 검은 다이얼에 짙은 와인색 가죽',desc:'옻을 일곱 번 올려 거울처럼 매끈해요. 어두운 곳에서는 바늘만 떠 있는 것처럼 보여요.',
+     d:['#3a3a3d','#18181a','#060607'],strap:'#4a1d22',stitch:'#a56b6f',bg:'#19191a',ink:'#ece7dc',hand:'#ece4d2',sec:'#d6a85c',
+     c:['#e8e8e6','#8e9194','#4f5255'],price:'1,620,000원',stock:6}
+  ];
+
+  // 다이얼 장식
+  const add=(p,tag,at)=>{const e=document.createElementNS(ns,tag);for(const k in at)e.setAttribute(k,at[k]);p.appendChild(e);return e};
+  for(let i=0;i<120;i++){const a=i/120*Math.PI*2;add($('burst'),'line',{x1:160,y1:280,x2:160+Math.cos(a)*104,y2:280+Math.sin(a)*104,stroke:i%2?'#000':'#fff','stroke-opacity':i%2?.035:.06,'stroke-width':.8})}
+  const ticks=[],idx=[];
+  for(let i=0;i<60;i++){
+    if(i%5===0)continue;
+    const a=i/60*Math.PI*2,r1=95,r2=98.5;
+    ticks.push(add($('ticks'),'line',{x1:160+Math.sin(a)*r1,y1:280-Math.cos(a)*r1,x2:160+Math.sin(a)*r2,y2:280-Math.cos(a)*r2,'stroke-width':.8,stroke:'#3a2b26','stroke-opacity':.6}));
+  }
+  for(let h=0;h<12;h++){
+    if(h===6)continue;
+    const g=add($('idx'),'g',{transform:'rotate('+(h*30)+' 160 280)'});
+    if(h===0){idx.push(add(g,'rect',{x:154.2,y:186,width:4.4,height:20,rx:1}));idx.push(add(g,'rect',{x:161.4,y:186,width:4.4,height:20,rx:1}))}
+    else idx.push(add(g,'rect',{x:157.6,y:188,width:4.8,height:h%3?14:18,rx:1}));
+    add(g,'rect',{x:159.3,y:188.5,width:1.2,height:h%3?13:17,fill:'#fff','fill-opacity':.35});
+  }
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add($('screws'),'circle',{cx:160+Math.cos(a)*14.5,cy:338+Math.sin(a)*14.5,r:1.15})}
+  for(let r=4;r<24;r+=3.2)add($('perl'),'circle',{cx:146,cy:326,r});
+  let sp='';for(let t=0;t<=6*Math.PI*2;t+=.2){const r=1.6+t*.22;sp+=(t?'L':'M')+(160+Math.cos(t)*r).toFixed(2)+','+(338+Math.sin(t)*r).toFixed(2)}
+  $('sp').setAttribute('d',sp);
+  for(let i=0;i<9;i++)add($('ridges'),'line',{x1:285+i*1.4,y1:264,x2:285+i*1.4,y2:296});
+
+  // 색 견본
+  const sw=$('sw'),btns=[];
+  C.forEach((c,i)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-label',c.name);
+    b.innerHTML='<i style="background:linear-gradient(135deg,'+c.d[0]+' 0 48%,'+c.strap+' 52% 100%)"></i>';
+    b.onclick=()=>apply(i);sw.appendChild(b);btns.push(b);
+  });
+  sw.addEventListener('keydown',e=>{
+    const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;
+    if(!d)return;e.preventDefault();const n=(cur+d+C.length)%C.length;apply(n);btns[n].focus();
+  });
+
+  let cur=-1,front=$('t1'),back=$('t2'),stockV=0,stockRaf=0;
+  const setAll=(sel,prop,v)=>document.querySelectorAll(sel).forEach(e=>e.style[prop]=v);
+  function apply(i){
+    if(i===cur)return;const first=cur<0;cur=i;const c=C[i];
+    btns.forEach((b,j)=>{b.setAttribute('aria-checked',String(j===i));b.tabIndex=j===i?0:-1});
+    document.body.style.backgroundColor=c.bg;document.body.style.color=c.ink;
+    document.body.style.setProperty('--ink',c.ink);document.body.style.setProperty('--bgc',c.bg);
+    ['d0','d1','d2'].forEach((id,k)=>$(id).style.stopColor=c.d[k]);
+    setAll('.sf','fill',c.strap);setAll('.st','stroke',c.stitch);
+    setAll('.hand','fill',c.hand);idx.forEach(e=>e.style.fill=c.hand);ticks.forEach(e=>e.style.stroke=c.hand);
+    $('brand').style.fill=c.hand;$('brand2').style.fill=c.hand;
+    document.querySelectorAll('.sec').forEach(e=>{e.style.fill=c.sec;if(e.tagName==='g')e.style.stroke=c.sec});
+    setAll('.c0','stopColor',c.c[0]);setAll('.c1','stopColor',c.c[1]);setAll('.c2','stopColor',c.c[2]);
+    // 제목 교차
+    if(first){front.textContent=c.name}
+    else{back.textContent=c.name;back.classList.remove('out');back.removeAttribute('aria-hidden');front.classList.add('out');front.setAttribute('aria-hidden','true');[front,back]=[back,front]}
+    $('sub').textContent='결 38 · '+c.name+' 다이얼';
+    const d=$('desc');d.classList.add('fade');setTimeout(()=>{d.textContent=c.desc;d.classList.remove('fade')},first?0:300);
+    $('swname').textContent=c.sw;$('price').textContent=c.price;
+    $('cta').classList.remove('done');$('cta').textContent='예약하기';
+    countTo(c.stock);
+  }
+  function countTo(n){
+    const s=stockV,t0=performance.now(),D=RM?1:800;cancelAnimationFrame(stockRaf);
+    const f=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);stockV=s+(n-s)*e;$('stock').textContent=Math.round(stockV);if(t<1)stockRaf=requestAnimationFrame(f);else stockV=n};
+    stockRaf=requestAnimationFrame(f);
+  }
+  $('cta').onclick=()=>{const b=$('cta');const on=!b.classList.contains('done');b.classList.toggle('done',on);b.textContent=on?'예약해 두었어요':'예약하기'};
+
+  // 바늘
+  const hH=$('hH'),hM=$('hM'),hS=$('hS');
+  function tick(){
+    const d=new Date(),ms=d.getMilliseconds();
+    const s=d.getSeconds()+(RM?0:Math.floor(ms/125)*.125),m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+    hS.setAttribute('transform','rotate('+(s*6)+' 160 280)');
+    hM.setAttribute('transform','rotate('+(m*6)+' 160 280)');
+    hH.setAttribute('transform','rotate('+(h*30)+' 160 280)');
+  }
+  if(RM){tick();setInterval(tick,1000)}
+  else{let last=-1;const f=now=>{const q=Math.floor(now/125);if(q!==last){last=q;tick()}requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+  apply(0);
+})();
+</script>
+</body>
+</html>

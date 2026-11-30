@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- meta: {"name":"광택 책갈피 Button","cat":"버튼","desc":"카드 모서리의 책갈피를 누르면 리본이 툭 내려오며 색이 차오르고, 그림이 선명해지면서 숫자가 올라가요","added":"2026-11-30"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>광택 책갈피</title>
+<style>
+  :root{--bg:#0b0b0e;--ink:#f3f0ea;--mute:#7f7c86;--line:rgba(255,255,255,.08);--spring:cubic-bezier(.34,1.56,.64,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:24px 16px;overflow-x:hidden;color:var(--ink);
+    background:radial-gradient(70% 55% at 50% 0%,#18171d,var(--bg));
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,28px);width:min(960px,100%);perspective:1000px}
+  @media (max-width:700px){.row{grid-template-columns:minmax(0,320px);justify-content:center}}
+
+  .card{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#18181d,#121216);
+    box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--line);
+    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s;
+    transform-style:preserve-3d;will-change:transform}
+  .card.tilting{transition:transform .08s linear}
+  .card:hover{box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.12)}
+  .sheen{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;mix-blend-mode:screen;
+    background:radial-gradient(40% 35% at var(--mx,50%) var(--my,30%),rgba(255,255,255,.28),transparent 70%),
+      linear-gradient(calc(110deg + var(--ang,0deg)),transparent 35%,rgba(255,255,255,.1) 48%,transparent 60%)}
+  .card:hover .sheen{opacity:1}
+
+  .pic{position:relative;aspect-ratio:4/3;overflow:hidden}
+  .art{position:absolute;inset:0;filter:saturate(.35) brightness(.82);transition:filter .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .card.on .art{filter:saturate(1.25) brightness(1.02);transform:scale(1.04)}
+  .art::before,.art::after{content:"";position:absolute}
+
+  /* 크롬 물방울 */
+  .a1{background:radial-gradient(80% 70% at 30% 100%,#2c2346,transparent 70%),linear-gradient(160deg,#1a1830,#0c0b14)}
+  .a1::before{left:18%;top:14%;width:64%;height:74%;border-radius:58% 42% 52% 48%/48% 56% 44% 52%;
+    background:conic-gradient(from 200deg at 45% 45%,#f4f6ff,#8f9bc4,#23243a,#b8a8ff,#ffe0f4,#5e6896,#1c1d2e,#cfe0ff,#f4f6ff);
+    box-shadow:inset -14px -18px 30px rgba(0,0,0,.45),inset 10px 12px 20px rgba(255,255,255,.35),0 20px 40px rgba(120,100,255,.25)}
+  .a1::after{left:30%;top:22%;width:18%;height:12%;border-radius:50%;background:rgba(255,255,255,.85);filter:blur(4px);transform:rotate(-24deg)}
+  /* 젤리 소용돌이 */
+  .a2{background:radial-gradient(70% 60% at 80% 10%,#4a1a2c,transparent 70%),linear-gradient(200deg,#1d0d14,#0d0a0c)}
+  .a2::before{left:50%;top:50%;width:66%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 22%),
+      conic-gradient(from 0deg,#ff5f6d,#ffc371,#ff2e8a,#ff7a3c,#ffd27a,#ff3f6c,#ff5f6d);
+    box-shadow:inset -18px -22px 40px rgba(90,0,40,.55),0 24px 50px rgba(255,80,100,.3)}
+  .a2::after{left:50%;top:50%;width:66%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:repeating-conic-gradient(from 30deg,rgba(255,255,255,.14) 0 6deg,transparent 6deg 30deg);
+    -webkit-mask:radial-gradient(circle,transparent 18%,#000 19%,#000 68%,transparent 70%);mask:radial-gradient(circle,transparent 18%,#000 19%,#000 68%,transparent 70%)}
+  /* 유리 고리 */
+  .a3{background:radial-gradient(70% 60% at 20% 20%,#0f3a3e,transparent 70%),linear-gradient(180deg,#071214,#0b1a1f)}
+  .a3::before{left:50%;top:52%;width:72%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-18deg) scaleY(.62);border-radius:50%;
+    background:radial-gradient(circle,transparent 0 33%,#2ff0d0 34%,#2a9df4 46%,#7a5cff 56%,#c3ffef 64%,transparent 66%);
+    filter:drop-shadow(0 16px 30px rgba(40,200,220,.35))}
+  .a3::after{left:50%;top:52%;width:72%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-18deg) scaleY(.62);border-radius:50%;
+    background:conic-gradient(from 300deg,rgba(255,255,255,.75),transparent 18%,transparent 50%,rgba(255,255,255,.35) 62%,transparent 75%);
+    -webkit-mask:radial-gradient(circle,transparent 0 34%,#000 35%,#000 64%,transparent 66%);mask:radial-gradient(circle,transparent 0 34%,#000 35%,#000 64%,transparent 66%)}
+
+  /* 책갈피 */
+  .mark{position:absolute;top:0;right:16px;z-index:5;width:34px;height:52px;border:0;background:none;cursor:pointer;padding:0;
+    -webkit-tap-highlight-color:transparent}
+  .mark:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+  .rb{position:absolute;left:5px;top:0;width:24px;height:44px;transform:translateY(-18px);transition:transform .55s var(--spring)}
+  .rb i{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+  .rb .o{background:rgba(255,255,255,.85)}
+  .rb .h{inset:1.5px 1.5px 2.5px;background:rgba(20,20,26,.78);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+  .rb .f{background:linear-gradient(180deg,var(--c1),var(--c2));transform:scaleY(0);transform-origin:50% 0;transition:transform .45s cubic-bezier(.2,.8,.2,1) .08s}
+  .rb .f::after{content:"";position:absolute;left:3px;top:0;width:4px;height:100%;background:rgba(255,255,255,.35)}
+  .mark:hover .rb{transform:translateY(-12px)}
+  .card.on .rb{transform:translateY(0)}
+  .card.on .rb .f{transform:scaleY(1)}
+  .rb::after{content:"";position:absolute;left:50%;top:60%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;
+    border:2px solid var(--c1);opacity:0;transform:scale(.3);pointer-events:none}
+  .card.pop .rb::after{animation:ring .6s ease-out}
+  @keyframes ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
+
+  .body{padding:14px 16px 16px}
+  .body small{font-size:11px;color:var(--mute);letter-spacing:.06em}
+  .body h2{font-size:15px;font-weight:700;letter-spacing:-.02em;margin:3px 0 12px}
+  .stat{display:flex;align-items:end;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+  .stat b{font-size:24px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#55535c;transition:color .5s;line-height:1}
+  .card.on .stat b{color:var(--c1)}
+  .stat span{font-size:12px;color:var(--mute);text-align:right;line-height:1.4}
+  .stat em{font-style:normal;display:block;color:var(--ink);font-size:12px;font-weight:600;opacity:.45;transition:opacity .4s}
+  .card.on .stat em{opacity:1}
+  @media (prefers-reduced-motion:reduce){.card,.rb,.rb .f,.art{transition:none!important}.card.pop .rb::after{animation:none}}
+</style>
+</head>
+<body>
+  <div class="row" id="row"></div>
+<script>
+(() => {
+  const data = [
+    { k: '물성 연구 01', t: '크롬 물방울', c1: '#b9a6ff', c2: '#6d5ce8', v: 240, unit: '%', lbl: '이번 주 관심' },
+    { k: '물성 연구 02', t: '젤리 소용돌이', c1: '#ff7a7a', c2: '#e0365f', v: 128, unit: '%', lbl: '저장 늘어남' },
+    { k: '물성 연구 03', t: '유리 고리', c1: '#4ff0d2', c2: '#2a9df4', v: 86, unit: '%', lbl: '다시 본 비율' }
+  ];
+  const row = document.getElementById('row');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+
+  data.forEach((d, i) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.cssText = `--c1:${d.c1};--c2:${d.c2}`;
+    card.innerHTML = `<div class="pic"><div class="art a${i + 1}"></div></div>
+      <button class="mark" type="button" aria-pressed="false" aria-label="${d.t} 책갈피에 담기">
+        <span class="rb"><i class="o"></i><i class="h"></i><i class="f"></i></span></button>
+      <div class="body"><small>${d.k}</small><h2>${d.t}</h2>
+        <div class="stat"><b aria-live="polite">+0${d.unit}</b><span>${d.lbl}<em>담아 두지 않았어요</em></span></div></div>
+      <div class="sheen"></div>`;
+    row.appendChild(card);
+
+    const btn = card.querySelector('.mark'), num = card.querySelector('.stat b'), em = card.querySelector('.stat em');
+    let on = false, val = 0, raf = 0;
+    function countTo(to) {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) { val = to; num.textContent = '+' + to + d.unit; return; }
+      const from = val, t0 = performance.now(), dur = to > from ? 1000 : 500;
+      const tick = now => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        val = Math.round(from + (to - from) * e);
+        num.textContent = '+' + val + d.unit;
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
+    btn.addEventListener('click', () => {
+      on = !on;
+      card.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on);
+      btn.setAttribute('aria-label', on ? `${d.t} 책갈피에서 빼기` : `${d.t} 책갈피에 담기`);
+      em.textContent = on ? '책갈피에 담았어요' : '담아 두지 않았어요';
+      card.classList.remove('pop');
+      if (on) { card.offsetWidth; card.classList.add('pop'); }
+      countTo(on ? d.v : 0);
+    });
+
+    // 포인터 쪽으로 기울기
+    let pend = null, fr = 0;
+    card.addEventListener('pointermove', e => {
+      if (!fine.matches || reduce.matches) return;
+      pend = e;
+      if (fr) return;
+      fr = requestAnimationFrame(() => {
+        fr = 0;
+        const r = card.getBoundingClientRect();
+        const x = (pend.clientX - r.left) / r.width, y = (pend.clientY - r.top) / r.height;
+        card.classList.add('tilting');
+        card.style.setProperty('--ry', ((x - .5) * 14).toFixed(2) + 'deg');
+        card.style.setProperty('--rx', ((.5 - y) * 12).toFixed(2) + 'deg');
+        card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+        card.style.setProperty('--ang', ((x - .5) * 40).toFixed(1) + 'deg');
+      });
+    });
+    card.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(fr); fr = 0;
+      card.classList.remove('tilting');
+      card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg');
+    });
+  });
+})();
+</script>
+</body>
+</html>
