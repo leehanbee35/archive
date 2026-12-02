@@ -38,6 +38,15 @@ if (Test-Path $gFile) {
   $gJson = $gRaw.Trim() -replace '</', '<\/'
 }
 
+# sites.json: 사이트 모음 [{ "name", "url", "cat", "desc", "tags": [], "added" }]
+$sJson = '[]'
+$sFile = Join-Path $here 'sites.json'
+if (Test-Path $sFile) {
+  $sRaw = [IO.File]::ReadAllText($sFile, $utf8)
+  $null = $sRaw | ConvertFrom-Json   # 형식이 틀렸으면 여기서 멈춘다
+  if ($sRaw.Trim()) { $sJson = $sRaw.Trim() -replace '</', '<\/' }
+}
+
 # demos 폴더: 용어사전 미리보기 스크립트들을 이어 붙인다
 $demoJs = ''
 $demoDir = Join-Path $here 'demos'
@@ -49,9 +58,9 @@ if (Test-Path $demoDir) {
 
 $idx = Join-Path $here 'index.html'
 $page = [IO.File]::ReadAllText($idx, $utf8)
-$dataBlock = "// DATA-START (build.ps1이 자동으로 채워요. 직접 고치지 마세요)`nwindow.LIBRARY = $json;`nwindow.GLOSSARY = $gJson;`n// DATA-END"
+$dataBlock = "// DATA-START (build.ps1이 자동으로 채워요. 직접 고치지 마세요)`nwindow.LIBRARY = $json;`nwindow.GLOSSARY = $gJson;`nwindow.SITES = $sJson;`n// DATA-END"
 $demoBlock = "// DEMOS-START (build.ps1이 demos 폴더의 미리보기를 여기에 채워요. 직접 고치지 마세요)$demoJs`n// DEMOS-END"
 $page = [regex]::Replace($page, '(?s)// DATA-START.*?// DATA-END', { param($m) $dataBlock })
 $page = [regex]::Replace($page, '(?s)// DEMOS-START.*?// DEMOS-END', { param($m) $demoBlock })
 [IO.File]::WriteAllText($idx, $page, $utf8)
-"묶음 완료: 조각 $($items.Count)개, 용어 $([regex]::Matches($gJson, '"t":').Count)개"
+"묶음 완료: 조각 $($items.Count)개, 용어 $([regex]::Matches($gJson, '"t":').Count)개, 사이트 $([regex]::Matches($sJson, '"url":').Count)개"
