@@ -1,0 +1,308 @@
+<!doctype html>
+<!-- meta: {"name":"초록 가게 Filter Chips","cat":"입력","desc":"조건 칩을 누르면 초록 물감이 흘러가 칩을 채우며 개수 알약 안으로 빨려 들어가고, 숫자가 굴러가며 맞는 식물 점들이 켜져요","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>초록 가게 Filter Chips</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{ --paper:#f3f0e8; --ink:#23302a; --green:#1f6a47; --green2:#2b7d55; --muted:#8a8c80; }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:
+      radial-gradient(90% 70% at 50% 35%, #f8f6f0 0%, var(--paper) 60%, #ebe6da 100%);
+    color:var(--ink); min-height:100vh; display:grid; place-items:center; overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  main{width:100%; max-width:720px; padding:40px 20px 36px}
+  .eyebrow{font-size:11px; letter-spacing:.16em; color:var(--muted); text-align:center; font-weight:600}
+  h1{margin:8px 0 26px; font-size:21px; font-weight:680; text-align:center; letter-spacing:-.01em}
+
+  .wrap{position:relative; margin:0 auto; transition:height .45s cubic-bezier(.3,.7,.2,1)}
+  .stage{position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform}
+  svg.goo{position:absolute; left:0; top:0; overflow:visible; pointer-events:none;
+    filter:drop-shadow(0 6px 10px rgba(20,70,45,.22))}
+  .count, .chip{position:absolute; left:0; top:0; height:38px; will-change:transform}
+  .count{display:flex; align-items:center; padding:0 0 0 16px; color:#f2fbf5; font-size:14.5px; font-weight:680; font-variant-numeric:tabular-nums; pointer-events:none; white-space:nowrap}
+  .count .unit{font-weight:500; opacity:.75; margin-left:2px}
+  .count .bar{width:1px; height:15px; background:rgba(255,255,255,.35); margin-left:13px; transition:opacity .3s}
+  .col{display:inline-block; height:1.15em; line-height:1.15em; overflow:hidden; width:.6em; text-align:center; transition:width .3s}
+  .col.hide{width:0}
+  .strip{display:block; will-change:transform}
+  .strip span{display:block; height:1.15em}
+
+  .chip{
+    appearance:none; border:0; background:none; padding:0 16px; margin:0; cursor:pointer;
+    font:inherit; font-size:14px; font-weight:560; color:var(--green); border-radius:19px; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .chip .ring{position:absolute; inset:0; border-radius:19px; border:1.5px solid var(--green); background:rgba(255,255,255,.35); pointer-events:none}
+  .chip:hover .ring{background:rgba(255,255,255,.75)}
+  .chip:focus-visible{outline:2px solid #8fc9a8; outline-offset:3px}
+  .chip .lbl{position:relative; display:block; line-height:38px; pointer-events:none}
+  .chip .w{position:absolute; left:16px; top:0; color:#fff; clip-path:inset(0 100% 0 0)}
+  .chip.on:hover .w{opacity:.8}
+
+  .meta{display:flex; justify-content:space-between; align-items:baseline; margin:34px auto 12px; max-width:420px; font-size:12px; color:var(--muted)}
+  .meta b{color:var(--ink); font-weight:600}
+  .field{display:grid; grid-template-columns:repeat(12,1fr); gap:10px 8px; max-width:420px; margin:0 auto}
+  .leaf{aspect-ratio:1; display:grid; place-items:center}
+  .leaf svg{width:100%; height:100%; transition:transform .5s cubic-bezier(.3,1.5,.5,1), opacity .4s; transform:scale(.55); opacity:.28}
+  .leaf path{fill:#a7ab9d; transition:fill .4s}
+  .leaf.on svg{transform:scale(1) rotate(var(--r)); opacity:1}
+  .leaf.on path{fill:var(--green2)}
+  .hint{margin:26px auto 0; text-align:center; font-size:11.5px; color:#a3a497; line-height:1.6; word-break:keep-all; text-wrap:balance}
+  @media (max-width:480px){ h1{font-size:19px} .field{gap:8px 6px} }
+  @media (prefers-reduced-motion:reduce){
+    .wrap,.leaf svg,.leaf path,.col{transition:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">GREEN CORNER</div>
+  <h1>우리 집에 들일 식물 찾기</h1>
+
+  <div class="wrap" id="wrap">
+    <div class="stage" id="stage">
+      <svg class="goo" id="goo" width="10" height="10" aria-hidden="true">
+        <defs>
+          <!-- 흐릿하게 번진 뒤 문턱값으로 잘라 액체처럼 붙어요 -->
+          <filter id="gooF" filterUnits="userSpaceOnUse" x="-200" y="-200" width="4000" height="4000" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="6.5" result="b"/>
+            <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11"/>
+          </filter>
+        </defs>
+        <g filter="url(#gooF)" fill="#1f6a47" id="blobs"></g>
+      </svg>
+      <div class="count" id="count" aria-live="polite">
+        <span class="col" data-k="1"><span class="strip"></span></span><span class="col" data-k="0"><span class="strip"></span></span><span class="unit">종</span><span class="bar" id="bar"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="meta"><span id="caption">조건에 맞는 식물이 초록으로 켜져요</span><span><b id="matchN">72</b> / 72</span></div>
+  <div class="field" id="field"></div>
+  <p class="hint">조건을 누르면 초록 물감이 흘러가 담겨요. 담긴 조건을 다시 누르면 빠져나와요.</p>
+</main>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const H = 38, GAP = 10, RGAP = 12, NS = 'http://www.w3.org/2000/svg';
+  const LABELS = ['그늘 OK', '물 조금', '꽃 피는', '작은 화분', '향기', '반려동물 OK'];
+  const PROB = [.55, .5, .45, .5, .4, .5];
+
+  // 시드 고정 난수로 식물 72종의 속성을 정해요
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const plants = Array.from({ length: 72 }, () => PROB.map(p => rnd() < p));
+
+  const wrap = document.getElementById('wrap'), stage = document.getElementById('stage');
+  const goo = document.getElementById('goo'), blobs = document.getElementById('blobs');
+  const countEl = document.getElementById('count'), bar = document.getElementById('bar');
+  const field = document.getElementById('field'), caption = document.getElementById('caption'), matchN = document.getElementById('matchN');
+
+  // 식물 점(잎) 그리기
+  const leaves = plants.map((_, i) => {
+    const d = document.createElement('div'); d.className = 'leaf on';
+    const r = (rnd() * 80 - 40).toFixed(0);
+    d.style.setProperty('--r', r + 'deg');
+    d.innerHTML = `<svg viewBox="0 0 20 20"><path d="M10 2C15 6 16 12 10 18C4 12 5 6 10 2Z"/></svg>`;
+    field.append(d); return d;
+  });
+
+  // 스프링 값
+  const spring = (v) => ({ v, t: v, vel: 0 });
+  function stepS(s, dt, k = 190, z = 0.86){
+    if (RM){ s.v = s.t; s.vel = 0; return; }
+    const c = 2 * Math.sqrt(k) * z; s.vel += (k * (s.t - s.v) - c * s.vel) * dt; s.v += s.vel * dt;
+  }
+  const idle = s => Math.abs(s.t - s.v) < 0.05 && Math.abs(s.vel) < 0.05;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // 개수 알약
+  const cnt = { x: spring(0), y: spring(0), w: 0, rect: mk('rect') };
+  function mk(tag){ const r = document.createElementNS(NS, tag); r.setAttribute('rx', H / 2); r.setAttribute('height', H); blobs.append(r); return r; }
+
+  // 칩들
+  const chips = LABELS.map((label, i) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<span class="ring"></span><span class="lbl">${label}</span><span class="lbl w" aria-hidden="true">${label}</span>`;
+    stage.append(b);
+    const c = { i, label, el: b, ring: b.firstChild, white: b.lastChild, x: spring(0), y: spring(0), w: 0,
+      p: 0, tw: null, active: false, rect: mk('rect'), fade: 1 };
+    b.addEventListener('click', () => toggle(c));
+    return c;
+  });
+
+  let actives = [], inactives = [...chips];
+  let scale = spring(1), W = 600, stageW = 600, busy = 0;
+
+  // 개수 숫자 (오도미터)
+  const dcols = [...countEl.querySelectorAll('.col')].map(c => {
+    c.firstChild.innerHTML = '01234567890'.split('').map(d => `<span>${d}</span>`).join('');
+    return { el: c, strip: c.firstChild, k: +c.dataset.k };
+  });
+  let num = { v: 72, from: 72, to: 72, t0: 0, dur: 650 };
+  function drawNum(val, speed){
+    const ones = val % 10, tens = Math.floor(val / 10) % 10;
+    const frac = val - Math.floor(val);
+    const carry = Math.floor(val) % 10 === 9 ? frac : 0;
+    const pos = [ones, tens + carry];
+    for (const c of dcols){
+      const p = RM ? Math.round(pos[c.k]) % 10 : pos[c.k];
+      c.strip.style.transform = `translateY(${-p * 1.15}em)`;
+      c.strip.style.filter = speed > 0.5 && !RM ? `blur(${Math.min(2.2, speed * (c.k ? .02 : .08)).toFixed(2)}px)` : '';
+    }
+    dcols[0].el.classList.toggle('hide', Math.round(val) < 10 && Math.abs(num.to - val) < 1);
+  }
+
+  function measure(){
+    for (const c of chips){ c.w = c.el.offsetWidth; c.rect.setAttribute('width', c.w); }
+    bar.style.display = 'block';
+    cnt.w = countEl.offsetWidth + 13;
+  }
+
+  // 위치 계산: 알약(개수+담긴 칩) 다음에 남은 칩이 줄바꿈하며 이어져요
+  function layout(instant){
+    const full = cnt.w + chips.reduce((a, c) => a + c.w + GAP, 0);
+    W = wrap.parentElement.clientWidth - 40;
+    stageW = Math.min(W, full);
+    wrap.style.width = stageW + 'px';
+    const pillW = cnt.w + actives.reduce((a, c) => a + c.w, 0);
+    scale.t = Math.min(1, stageW / pillW);
+    const avail = stageW / scale.t;
+    cnt.x.t = 0; cnt.y.t = 0;
+    let x = cnt.w, y = 0;
+    for (const c of actives){ c.x.t = x; c.y.t = 0; x += c.w; }
+    x += GAP;
+    for (const c of inactives){
+      if (x + c.w > avail + 0.5 && x > 0){ x = 0; y += H + RGAP; }
+      c.x.t = x; c.y.t = y; x += c.w + GAP;
+    }
+    wrap.style.height = ((y + H) * scale.t) + 'px';
+    bar.style.opacity = actives.length ? 1 : 0;
+    if (instant) for (const s of [cnt.x, cnt.y, scale, ...chips.flatMap(c => [c.x, c.y])]){ s.v = s.t; s.vel = 0; }
+    kick();
+  }
+
+  function setP(c, to, dur, delay = 0){
+    c.tw = { from: c.p, to, t0: performance.now() + delay, dur: RM ? 1 : dur };
+  }
+
+  function recount(){
+    const on = actives.map(c => c.i);
+    let n = 0;
+    plants.forEach((p, k) => {
+      const ok = on.every(i => p[i]); if (ok) n++;
+      const L = leaves[k];
+      if (L.classList.contains('on') !== ok){
+        L.firstChild.style.transitionDelay = RM ? '0s' : ((k % 12) * 14 + Math.floor(k / 12) * 22) + 'ms';
+        L.classList.toggle('on', ok);
+      }
+    });
+    num.from = num.v; num.to = n; num.t0 = performance.now();
+    matchN.textContent = n;
+    caption.textContent = n === 0 ? '앗, 다 맞는 식물이 없어요. 조건을 하나 빼 보세요' : actives.length ? '초록 잎이 조건에 다 맞는 식물이에요' : '조건에 맞는 식물이 초록으로 켜져요';
+    countEl.setAttribute('aria-label', `맞는 식물 ${n}종`);
+  }
+
+  function toggle(c){
+    if (!c.active){
+      // 담기: 알약 끝으로 보내고 물감을 흘려 채워요
+      c.active = true; inactives = inactives.filter(o => o !== c); actives.push(c);
+      c.el.setAttribute('aria-pressed', 'true'); c.el.classList.add('on');
+      c.el.style.zIndex = 3;
+      setP(c, 1, 560, 40);
+      layout(); recount();
+    } else {
+      // 빼기: 먼저 알약 맨 끝으로 미끄러진 다음 물감이 빠져나가요
+      const last = actives[actives.length - 1] === c;
+      actives = actives.filter(o => o !== c); actives.push(c);
+      c.el.style.zIndex = 4; c.fadeTo = last ? 1 : .25;
+      layout();
+      const go = () => {
+        c.active = false; c.fadeTo = 1;
+        actives = actives.filter(o => o !== c); inactives.unshift(c);
+        c.el.setAttribute('aria-pressed', 'false'); c.el.classList.remove('on');
+        setP(c, 0, 480);
+        layout(); recount();
+      };
+      if (last || RM) go(); else setTimeout(go, 260);
+    }
+  }
+
+  let running = false, prev = 0;
+  function frame(t){
+    const dt = Math.min(0.04, (t - prev) / 1000 || 0.016); prev = t;
+    let moving = false;
+    stepS(scale, dt, 120, 1);
+    const sc = scale.v;
+    stage.style.transform = `scale(${sc.toFixed(4)})`;
+    stepS(cnt.x, dt); stepS(cnt.y, dt);
+    countEl.style.transform = `translate(${cnt.x.v}px,${cnt.y.v}px)`;
+    cnt.rect.setAttribute('x', cnt.x.v); cnt.rect.setAttribute('y', cnt.y.v); cnt.rect.setAttribute('width', cnt.w + 1);
+    moving ||= !idle(scale) || !idle(cnt.x);
+
+    // 앞 칸의 오른쪽 끝(물감이 흘러나오는 자리)
+    let anchor = cnt.x.v + cnt.w;
+    const order = [...actives, ...chips.filter(c => !c.active && c.p > 0.001)];
+    for (const c of chips){
+      stepS(c.x, dt); stepS(c.y, dt);
+      if (c.tw){
+        const u = Math.max(0, Math.min(1, (t - c.tw.t0) / c.tw.dur));
+        c.p = c.tw.from + (c.tw.to - c.tw.from) * ease(u);
+        if (u >= 1) c.tw = null; else moving = true;
+      }
+      c.fade += ((c.fadeTo ?? 1) - c.fade) * Math.min(1, dt * 14);
+      if (Math.abs((c.fadeTo ?? 1) - c.fade) > 0.01) moving = true;
+      moving ||= !idle(c.x) || !idle(c.y);
+    }
+    for (const c of order){
+      const x = c.x.v, y = c.y.v, w = c.w;
+      c.el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
+      // 같은 줄에 있으면 앞 칸 끝에서부터 물감이 이어져 흘러요
+      const join = Math.abs(y) < 6;
+      // 앞 칸과 겹치게 그려 이음매 잘록함을 줄여요
+      const left = join ? Math.min(x, anchor) - 15 : x;
+      const fw = (x + w - left) * c.p;
+      if (fw < 2){ c.rect.setAttribute('width', 0); }
+      else {
+        c.rect.setAttribute('x', left.toFixed(2)); c.rect.setAttribute('y', y.toFixed(2)); c.rect.setAttribute('width', fw.toFixed(2));
+      }
+      const cover = Math.max(0, Math.min(w, left + fw - x));
+      c.white.style.clipPath = `inset(0 ${(w - 16 - cover).toFixed(1)}px 0 0)`;
+      c.ring.style.opacity = (1 - Math.min(1, c.p * 1.4)).toFixed(3);
+      c.el.style.opacity = c.fade.toFixed(3);
+      if (c.active) anchor = Math.max(anchor, x + w);
+    }
+    for (const c of chips) if (!order.includes(c)){
+      c.el.style.transform = `translate(${c.x.v.toFixed(2)}px,${c.y.v.toFixed(2)}px)`;
+      c.rect.setAttribute('width', 0); c.white.style.clipPath = 'inset(0 100% 0 0)';
+      c.ring.style.opacity = 1; c.el.style.opacity = c.fade.toFixed(3);
+      if (!c.tw && c.p < .001) c.el.style.zIndex = '';
+    }
+
+    // 숫자 굴리기
+    const u = Math.min(1, (t - num.t0) / (RM ? 1 : num.dur));
+    const nv = num.from + (num.to - num.from) * (1 - Math.pow(1 - u, 3));
+    const speed = Math.abs(num.to - num.from) * (u < 1 ? 3 * Math.pow(1 - u, 2) : 0) / (num.dur / 1000);
+    num.v = nv; drawNum(nv, speed);
+    if (u < 1) moving = true;
+
+    if (moving) requestAnimationFrame(frame); else running = false;
+  }
+  function kick(){ if (!running){ running = true; prev = performance.now(); requestAnimationFrame(frame); } }
+
+  function init(){ measure(); goo.setAttribute('width', 10); layout(true); drawNum(72, 0); }
+  init();
+  if (document.fonts) document.fonts.ready.then(() => { measure(); layout(true); });
+  addEventListener('resize', () => layout());
+})();
+</script>
+</body>
+</html>

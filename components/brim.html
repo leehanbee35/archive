@@ -1,0 +1,494 @@
+<!doctype html>
+<!-- meta: {"name":"한 잔 기록 Pour Logger","cat":"입력","desc":"잔 옆 손잡이를 위아래로 끌면 음료가 출렁이며 차오르고, 음료를 고르면 잔 모양이 바뀌어 새로 따라지면서 오늘 마신 양에 기록돼요","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 잔 기록 Pour Logger</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#e8e3d9;--card:#f8f6f1;--ink:#1d1b18;--muted:#8e887d;--line:#e4dfd5;--soft:#efebe3}
+  html,body{min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:18px 12px;overflow-x:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(120% 80% at 50% 0%,#f1ede5 0%,rgba(241,237,229,0) 60%)}
+  .card{width:min(392px,100%);background:var(--card);border-radius:30px;padding:18px 18px 16px;
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -28px rgba(70,55,30,.35),0 6px 18px -10px rgba(70,55,30,.2)}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+  .count{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--soft);color:#5d574d;font-weight:500}
+  .count i{width:6px;height:6px;border-radius:50%;background:#7fb6c4;display:block}
+  .head{text-align:center;margin-top:14px}
+  .name{font-size:15px;font-weight:600;letter-spacing:-.01em;transition:opacity .22s ease,transform .22s ease}
+  .name.out{opacity:0;transform:translateY(-4px)}
+  .amount{display:flex;justify-content:center;align-items:baseline;gap:3px;margin-top:2px}
+  .amount b{font-size:50px;font-weight:600;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .amount span{font-size:14px;color:var(--muted);font-weight:500}
+  .stats{display:flex;justify-content:center;gap:14px;margin-top:6px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stats em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+  .stats em::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dot,#7fb6c4)}
+  .stats em.kcal{--dot:#e2a35a}.stats em.caf{--dot:#6b4a35}
+  .stats em[hidden]{display:none}
+  .stage{position:relative;margin:4px -6px 0;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+  .stage svg{display:block;width:100%;height:auto;overflow:visible}
+  #vessel{transition:opacity .2s ease,transform .26s cubic-bezier(.3,.7,.3,1);transform-origin:140px 220px}
+  #vessel.swap{opacity:0;transform:translateY(8px) scale(.96)}
+  #knob{cursor:grab;outline:none}
+  #knob:focus-visible .ring{stroke:var(--ink);stroke-width:1.6}
+  .dragging #knob{cursor:grabbing}
+  .steam path{fill:none;stroke:rgba(150,135,115,.32);stroke-width:2.4;stroke-linecap:round;filter:url(#soft);animation:steam 3.4s ease-in-out infinite;opacity:0}
+  .steam path:nth-child(2){animation-delay:1.1s}.steam path:nth-child(3){animation-delay:2.2s}
+  @keyframes steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+  .chips{display:flex;gap:6px;justify-content:center;margin-top:2px}
+  .chip{border:0;font:inherit;font-size:12px;font-weight:500;padding:7px 12px;border-radius:99px;background:var(--soft);color:#5d574d;cursor:pointer;
+    transition:background .2s,color .2s;font-variant-numeric:tabular-nums}
+  .chip:hover{background:#e7e2d8}
+  .chip.on{background:var(--ink);color:#fff}
+  .chip:focus-visible,.drink:focus-visible,.add:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .label{font-size:11px;color:var(--muted);text-align:center;margin:14px 0 8px}
+  .drinks{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -4px}
+  .drinks::-webkit-scrollbar{display:none}
+  .drink{flex:0 0 66px;scroll-snap-align:start;border:1.5px solid transparent;background:#fff;border-radius:14px;padding:6px 2px 6px;cursor:pointer;
+    font:inherit;font-size:10.5px;color:#5d574d;display:flex;flex-direction:column;align-items:center;gap:3px;transition:border-color .2s,transform .2s}
+  .drink:hover{transform:translateY(-1px)}
+  .drink.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+  .drink svg{width:44px;height:44px;display:block}
+  .add{display:block;width:100%;margin-top:14px;border:0;border-radius:16px;background:var(--ink);color:#fff;font:inherit;font-size:14px;font-weight:600;
+    padding:14px;cursor:pointer;transition:transform .15s,opacity .2s;font-variant-numeric:tabular-nums}
+  .add:active{transform:scale(.985)}
+  .add:disabled{opacity:.4;cursor:default}
+  .today{margin-top:14px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .today b{color:var(--ink);font-weight:600}
+  .bar{height:5px;border-radius:9px;background:var(--soft);overflow:hidden;position:relative}
+  .fill{position:absolute;inset:0;transform-origin:0 50%;border-radius:9px;background:linear-gradient(90deg,#9ccbd6,#5fa3b6);transition:transform .9s cubic-bezier(.3,.8,.3,1)}
+  .log{display:flex;gap:4px;justify-content:center;margin-top:10px;min-height:8px}
+  .log i{width:14px;height:6px;border-radius:9px;display:block;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{from{transform:scale(0)}}
+  .hint{font-size:11px;color:#a49e93;text-align:center;margin-top:8px;min-height:15px;transition:opacity .25s}
+  @media (max-width:400px){.card{padding:16px 14px 14px;border-radius:26px}.amount b{font-size:44px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.steam{display:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="top"><span id="date">오늘</span><span class="count"><i></i><span id="cups">3잔</span></span></div>
+  <div class="head">
+    <div class="name" id="name">보리차</div>
+    <div class="amount"><b id="num">0</b><span>ml</span></div>
+    <div class="stats"><em class="hyd" id="hyd">수분 100%</em><em class="kcal" id="kcal">0kcal</em><em class="caf" id="caf" hidden>카페인 0mg</em></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <svg viewBox="0 44 320 206" id="svg" aria-hidden="false">
+      <defs>
+        <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
+        <filter id="blur6" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="knobSh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#5a4a30" flood-opacity=".22"/></filter>
+        <linearGradient id="glassFill" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".18" stop-color="#fff" stop-opacity=".22"/>
+          <stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/>
+        </linearGradient>
+        <linearGradient id="baseTint" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="200" y2="223">
+          <stop offset="0" stop-color="#a6cfc3" stop-opacity="0"/><stop offset=".02" stop-color="#a6cfc3" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#86b9ab" stop-opacity=".75"/>
+        </linearGradient>
+        <linearGradient id="liqGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="214" y2="100"></linearGradient>
+        <linearGradient id="liqShade" gradientUnits="userSpaceOnUse" x1="90" x2="190" y1="0" y2="0">
+          <stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".22" stop-color="#fff" stop-opacity=".1"/>
+          <stop offset=".34" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".04"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".22"/>
+        </linearGradient>
+        <radialGradient id="caustic"><stop offset="0" stop-color="#c98a3f" stop-opacity=".55"/><stop offset="1" stop-color="#c98a3f" stop-opacity="0"/></radialGradient>
+        <clipPath id="clipI"><path id="clipPath"/></clipPath>
+      </defs>
+      <g id="vessel">
+        <g id="under"></g>
+        <g id="back"></g>
+        <g clip-path="url(#clipI)" id="liquid">
+          <path id="body" fill="url(#liqGrad)"/>
+          <path id="bodyShade" fill="url(#liqShade)"/>
+          <g id="garnishLow"></g>
+          <path id="face"/>
+          <path id="lip" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1"/>
+          <g id="garnishTop"></g>
+        </g>
+        <g id="front"></g>
+        <g id="ruler"></g>
+        <g class="steam" id="steam"></g>
+      </g>
+      <line id="guide" stroke="#b9b2a5" stroke-width="1" stroke-dasharray="2 3"/>
+      <g id="knob" tabindex="0" role="slider" aria-label="따를 양" aria-valuemin="0">
+        <circle r="17" fill="transparent"/>
+        <circle class="ring" r="13" fill="#fff" stroke="#e2ddd2" stroke-width="1" filter="url(#knobSh)"/>
+        <path d="M-3.5 -2.2 L0 -5.6 L3.5 -2.2 M-3.5 2.2 L0 5.6 L3.5 2.2" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="label">음료 고르기</div>
+  <div class="drinks" id="drinks" role="radiogroup" aria-label="음료"></div>
+  <button class="add" id="add">기록하기</button>
+  <div class="today"><span>오늘</span><div class="bar"><div class="fill" id="fill"></div></div><span><b id="total">0</b> / 2,000ml</span></div>
+  <div class="log" id="log"></div>
+  <p class="hint" id="hint">잔이나 오른쪽 손잡이를 위아래로 끌어 양을 맞춰요</p>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CX = 140, FILLMAX = .9, GOAL = 2000;
+
+  // 음료와 잔 모양 정의 (hw: 바닥 0 → 위 1 높이에서 안쪽 반폭)
+  const DRINKS = [
+    { id:'barley', name:'보리차', bot:200, H:80, r:16, cap:220, def:160, presets:[120,160,200], hyd:100, kcal:0, caf:0, hot:true,
+      hw:t=>30+52*Math.pow(Math.sin(t*Math.PI/2),.75), handle:[.82,.36,22], saucer:true,
+      stops:[['#8a5220',0],['#c0803a',.7],['#cf9149',1]], face:'#e2ae66', dot:'#c98a3f' },
+    { id:'brew', name:'콜드브루', bot:214, H:150, r:7, cap:400, def:300, presets:[200,300,380], hyd:95, kcal:2, caf:55, ice:true,
+      hw:t=>37+6*t, stops:[['#120a05',0],['#2b1a0f',.6],['#3d2717',1]], face:'#5e4029', dot:'#4a3020' },
+    { id:'water', name:'물', bot:214, H:118, r:8, cap:330, def:250, presets:[150,250,300], hyd:100, kcal:0, caf:0,
+      hw:t=>40+9*t, stops:[['#a9d4df',0,.75],['#c9e6ed',1,.55]], face:'#e6f4f7', dot:'#8cc5d3' },
+    { id:'omija', name:'오미자 에이드', bot:214, H:140, r:12, cap:360, def:280, presets:[200,280,340], hyd:88, kcal:38, caf:0, fizz:true,
+      hw:t=>33+17*Math.sin(Math.min(1,t*1.12)*Math.PI*.8), stops:[['#9c1834',0],['#d6455d',.75],['#e45e72',1]], face:'#f39aa6', dot:'#d6455d' },
+    { id:'berry', name:'딸기 우유', bot:214, H:136, r:10, cap:420, def:300, presets:[200,300,400], hyd:86, kcal:64, caf:0, jar:true,
+      hw:t=>t>.9?52-(t-.9)/.1*6:52, stops:[['#d65f79',0],['#e88a9c',.27],['#f0d3cf',.4],['#f5e6df',1]], face:'#fbf3ee', dot:'#e88a9c' },
+    { id:'yuja', name:'유자차', bot:214, H:104, r:9, cap:320, def:220, presets:[150,220,300], hyd:90, kcal:45, caf:0, hot:true, peel:true,
+      hw:()=>46, handle:[.86,.2,32], stops:[['#cf861c',0],['#ebb743',.7],['#f2c95a',1]], face:'#f8dc8a', dot:'#ebb743' },
+  ];
+
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const f1 = n => Math.round(n*10)/10;
+
+  // 잔 형태 경로 생성
+  function shape(v, inset, extraBot, top){
+    const N = 26, hw = t => v.hw(t) + inset, b = v.bot + extraBot, r = v.r + (inset>0?3:0), tr = Math.min(.5, (r)/v.H);
+    let L = [], R = [];
+    for (let i = N; i >= 0; i--){ const t = tr + (1-tr)*i/N, y = v.bot - t*v.H; L.push([CX-hw(t), y]); }
+    for (let i = 0; i <= N; i++){ const t = tr + (1-tr)*i/N, y = v.bot - t*v.H; R.push([CX+hw(t), y]); }
+    L[0][1] = top; R[R.length-1][1] = top;
+    const p = L.map((q,i)=>(i?'L':'M')+f1(q[0])+' '+f1(q[1])).join(' ');
+    const lb = L[L.length-1], rb = R[0], h0 = hw(0);
+    return p + ` Q${f1(CX-h0)} ${b} ${f1(CX-h0+r)} ${b} L${f1(CX+h0-r)} ${b} Q${f1(CX+h0)} ${b} ${f1(rb[0])} ${f1(rb[1])} ` +
+      R.map(q=>'L'+f1(q[0])+' '+f1(q[1])).join(' ') + ' Z';
+  }
+  const levelY = (v, ml) => v.bot - (ml/v.cap)*v.H*FILLMAX;
+  const hwAt = (v, y) => v.hw(Math.max(0, Math.min(1, (v.bot - y)/v.H)));
+  const maxHW = v => { let m = 0; for (let i=0;i<=20;i++) m = Math.max(m, v.hw(i/20)); return m; };
+
+  // 액체 단면(윗면 타원 + 몸통) 경로
+  function liquidPaths(v, L, amp, ph, tilt){
+    const w = Math.max(0, hwAt(v, L) - .2), ry = w*.1, N = 26, M = maxHW(v) + 20;
+    const F = [], B = [];
+    for (let i = 0; i <= N; i++){
+      const u = -1 + 2*i/N, x = CX + u*w, s = Math.sqrt(Math.max(0, 1-u*u));
+      const off = tilt*u*w + amp*Math.sin(x*.085 + ph) + amp*.45*Math.sin(x*.19 - ph*1.35);
+      F.push([x, L + ry*s + off]); B.push([x, L - ry*s + off]);
+    }
+    const pf = F.map((q,i)=>(i?'L':'M')+f1(q[0])+' '+f1(q[1])).join(' ');
+    const body = pf + ` L${f1(CX+M)} ${f1(F[N][1])} L${f1(CX+M)} ${v.bot+30} L${f1(CX-M)} ${v.bot+30} L${f1(CX-M)} ${f1(F[0][1])} Z`;
+    const face = 'M' + B.map(q=>f1(q[0])+' '+f1(q[1])).join(' L') + ' ' + F.slice().reverse().map(q=>'L'+f1(q[0])+' '+f1(q[1])).join(' ') + ' Z';
+    return { body, face, lip: pf, w };
+  }
+
+  // 손잡이 경로
+  function handlePath(v){
+    const [a, b, bulge] = v.handle, ya = v.bot - a*v.H, yb = v.bot - b*v.H, xa = CX + v.hw(a) + 3, xb = CX + v.hw(b) + 3;
+    return `M${f1(xa)} ${f1(ya)} C${f1(xa+bulge*1.25)} ${f1(ya-4)} ${f1(xb+bulge*1.25)} ${f1(yb+4)} ${f1(xb)} ${f1(yb)}`;
+  }
+
+  // 정적인 잔 레이어 그리기 (메인 무대와 아이콘 공용)
+  function drawGlass(v, under, back, front, ids){
+    const wall = 4, base = v.saucer ? 6 : 9, top = v.bot - v.H, outer = shape(v, wall, base, top), mw = maxHW(v);
+    const rimRx = v.hw(1) + wall/2, rimRy = rimRx*.1;
+    const groundY = v.bot + base + (v.saucer ? 9 : 2);
+    el('ellipse', { cx:CX+4, cy:groundY+2, rx:mw+(v.saucer?40:16), ry:5, fill:'#6b5a3a', opacity:.16, filter:'url(#blur6)' }, under);
+    if (ids.caustic) ids.caustic.el = el('ellipse', { cx:CX+mw*.7, cy:groundY+1, rx:mw*.9, ry:7, fill:'url(#caustic)', opacity:.0 }, under);
+    if (v.saucer){
+      el('ellipse', { cx:CX, cy:v.bot+base+5, rx:mw+30, ry:9, fill:'rgba(255,255,255,.75)', stroke:'#a7c4bc', 'stroke-opacity':.7, 'stroke-width':1 }, under);
+      el('ellipse', { cx:CX, cy:v.bot+base+3, rx:mw-14, ry:4.5, fill:'none', stroke:'#a7c4bc', 'stroke-opacity':.45, 'stroke-width':.8 }, under);
+    }
+    if (v.handle){
+      const d = handlePath(v);
+      el('path', { d, fill:'none', stroke:'#a7c4bc', 'stroke-opacity':.75, 'stroke-width':10, 'stroke-linecap':'round' }, under);
+      el('path', { d, fill:'none', stroke:'#f7faf8', 'stroke-width':7.4, 'stroke-linecap':'round' }, under);
+      el('path', { d, fill:'none', stroke:'#fff', 'stroke-width':1.6, 'stroke-linecap':'round', transform:'translate(-1 -1)' }, under);
+    }
+    el('path', { d:outer, fill:'url(#glassFill)' }, back);
+    el('ellipse', { cx:CX, cy:top, rx:rimRx, ry:rimRy, fill:'rgba(255,255,255,.35)', stroke:'#a7c4bc', 'stroke-opacity':.55, 'stroke-width':1 }, back);
+    // 앞면: 바닥 유리, 하이라이트, 외곽선
+    el('path', { d:outer, fill:`url(#${ids.base})` }, front);
+    el('path', { d:shape(v, 0, 0, top), fill:'none', stroke:'#cfe1dc', 'stroke-opacity':.7, 'stroke-width':.8 }, front);
+    const hl = []; for (let i=0;i<=10;i++){ const t=.2+.68*i/10; hl.push([CX - v.hw(t) + 3.5, v.bot - t*v.H]); }
+    el('path', { d:'M'+hl.map(q=>f1(q[0])+' '+f1(q[1])).join(' L'), fill:'none', stroke:'#fff', 'stroke-opacity':.75, 'stroke-width':3.2, 'stroke-linecap':'round' }, front);
+    const hr = []; for (let i=0;i<=8;i++){ const t=.35+.45*i/8; hr.push([CX + v.hw(t) - 3, v.bot - t*v.H]); }
+    el('path', { d:'M'+hr.map(q=>f1(q[0])+' '+f1(q[1])).join(' L'), fill:'none', stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':1.4, 'stroke-linecap':'round' }, front);
+    if (v.jar){ for (const k of [.935,.965]){ const y=v.bot-k*v.H, w=v.hw(k)+wall; el('path',{ d:`M${f1(CX-w)} ${f1(y)} Q${CX} ${f1(y+w*.16)} ${f1(CX+w)} ${f1(y)}`, fill:'none', stroke:'#a7c4bc', 'stroke-opacity':.6, 'stroke-width':1 }, front); } }
+    el('path', { d:outer, fill:'none', stroke:'#9fbfb6', 'stroke-opacity':.85, 'stroke-width':1.1 }, front);
+    el('path', { d:`M${f1(CX-rimRx)} ${f1(top)} A${f1(rimRx)} ${f1(rimRy)} 0 0 0 ${f1(CX+rimRx)} ${f1(top)}`, fill:'none', stroke:'#fff', 'stroke-width':1.6, 'stroke-opacity':.9 }, front);
+    return { top, outer };
+  }
+
+  function setStops(grad, v){
+    grad.replaceChildren();
+    v.stops.forEach(([c, o, a]) => el('stop', { offset:o, 'stop-color':c, 'stop-opacity':a==null?1:a }, grad));
+  }
+
+  // ===== 음료 고르기 아이콘 =====
+  const drinksEl = $('drinks');
+  DRINKS.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'drink'; b.setAttribute('role','radio'); b.dataset.i = i;
+    const mw = maxHW(v) + (v.handle ? v.handle[2] + 18 : 10), top = v.bot - v.H;
+    const pad = 12, x0 = CX - mw - pad + (v.handle ? v.handle[2]*.5 : 0), w = (mw + pad)*2, yb = v.bot + 22;
+    const side = Math.max(w, yb - top + 14);
+    const svg = el('svg', { viewBox:`${f1(x0 + w/2 - side/2)} ${f1(yb - side)} ${f1(side)} ${f1(side)}` });
+    const defs = el('defs', {}, svg), gid = 'ig'+i, bid = 'ib'+i, cid = 'ic'+i;
+    const g = el('linearGradient', { id:gid, gradientUnits:'userSpaceOnUse', x1:0, x2:0, y1:v.bot, y2:levelY(v, v.def) }, defs); setStops(g, v);
+    const bt = el('linearGradient', { id:bid, gradientUnits:'userSpaceOnUse', x1:0, x2:0, y1:v.bot-2, y2:v.bot+9 }, defs);
+    el('stop',{offset:0,'stop-color':'#a6cfc3','stop-opacity':0},bt); el('stop',{offset:.05,'stop-color':'#a6cfc3','stop-opacity':.6},bt); el('stop',{offset:1,'stop-color':'#86b9ab','stop-opacity':.8},bt);
+    el('path', { d:shape(v, 0, 0, top) }, el('clipPath', { id:cid }, defs));
+    const under = el('g',{},svg), back = el('g',{},svg), liq = el('g',{ 'clip-path':`url(#${cid})` },svg), front = el('g',{},svg);
+    drawGlass(v, under, back, front, { base:bid });
+    const lp = liquidPaths(v, levelY(v, v.def), 0, 0, 0);
+    el('path', { d:lp.body, fill:`url(#${gid})` }, liq); el('path', { d:lp.face, fill:v.face }, liq);
+    // 아이콘 안 그림자는 빼서 깔끔하게
+    under.firstChild.remove();
+    b.appendChild(svg);
+    const s = document.createElement('span'); s.textContent = v.name; b.appendChild(s);
+    b.addEventListener('click', () => select(i));
+    drinksEl.appendChild(b);
+  });
+
+  // ===== 상태 =====
+  let cur = 0, v = DRINKS[0], target = 0, x = 0, vel = 0, tilt = 0, tiltV = 0, amp = .6, ph = 0;
+  let dragging = false, busy = false, total = 640, cups = 3, shown = -1;
+  const log = [{ c:'#8cc5d3' }, { c:'#4a3020' }, { c:'#c98a3f' }];
+  const parts = {};
+  let garn = { ice:[], bub:[], peel:[] };
+
+  function buildStage(){
+    ['under','back','front','ruler','steam','garnishLow','garnishTop'].forEach(k => $(k).replaceChildren());
+    const ids = { base:'baseTint', caustic:{} };
+    $('baseTint').setAttribute('y1', v.bot - 2); $('baseTint').setAttribute('y2', v.bot + 9);
+    const { top } = drawGlass(v, $('under'), $('back'), $('front'), ids);
+    parts.caustic = ids.caustic.el;
+    $('caustic').querySelectorAll('stop').forEach(s => s.setAttribute('stop-color', v.dot));
+    $('clipPath').setAttribute('d', shape(v, 0, 0, top - 2));
+    setStops($('liqGrad'), v);
+    $('liqGrad').setAttribute('y1', v.bot);
+    const mw = maxHW(v);
+    $('liqShade').setAttribute('x1', CX - mw); $('liqShade').setAttribute('x2', CX + mw);
+    $('face').setAttribute('fill', v.face);
+    // 눈금자
+    const RX = 274, ru = $('ruler'), y0 = levelY(v, 0), y1 = levelY(v, v.cap), n = 20;
+    for (let i = 0; i <= n; i++){
+      const y = y0 + (y1 - y0)*i/n, major = i % 5 === 0;
+      el('line', { x1:RX + 10, x2:RX + 10 + (major ? 9 : 5), y1:f1(y), y2:f1(y), stroke:'#bdb6a9', 'stroke-width':major?1.1:.8, 'stroke-linecap':'round' }, ru);
+    }
+    const lab = el('text', { x:RX + 21, y:f1(y1 + 3.5), 'font-size':8, fill:'#aaa397', 'font-family':'Pretendard Variable, Pretendard, sans-serif', 'font-weight':500 }, ru);
+    lab.textContent = v.cap;
+    // 김
+    if (v.hot && !reduce){
+      const st = $('steam');
+      [-16, 2, 18].forEach((dx, i) => el('path', { d:`M${CX+dx} ${top-8} c-6 -8 6 -12 0 -20 c-5 -7 4 -11 1 -17`, style:`transform-box:fill-box` }, st));
+    }
+    // 장식
+    garn = { ice:[], bub:[], peel:[] };
+    if (v.ice){
+      [[-19, 23, -12, 0], [15, 21, 16, .55], [-1, 19, 7, 1.1]].forEach(([dx, s, rot, k]) => {
+        const g = el('g', {}, $('garnishTop'));
+        el('rect', { x:-s/2, y:-s/2, width:s, height:s, rx:5, fill:'rgba(255,255,255,.2)', stroke:'rgba(255,255,255,.55)', 'stroke-width':1 }, g);
+        el('path', { d:`M${-s/2+4} ${-s/2+5} L${s/2-6} ${-s/2+4}`, stroke:'rgba(255,255,255,.7)', 'stroke-width':1.6, 'stroke-linecap':'round' }, g);
+        garn.ice.push({ g, dx, s, rot, k });
+      });
+    }
+    if (v.fizz){
+      for (let i = 0; i < 14; i++){
+        const c = el('circle', { r:(.8 + Math.random()*1.4).toFixed(2), fill:'rgba(255,255,255,.6)' }, $('garnishLow'));
+        garn.bub.push({ c, u:Math.random()*1.6-.8, y:v.bot - Math.random()*v.H*.8, sp:14 + Math.random()*26, ph:Math.random()*6 });
+      }
+    }
+    if (v.peel){
+      for (let i = 0; i < 9; i++){
+        const e = el('ellipse', { rx:(3 + Math.random()*2.5).toFixed(1), ry:1.3, fill: i%3 ? '#f2a22b' : '#e8892a', opacity:.85 }, $('garnishLow'));
+        garn.peel.push({ e, u:-.78 + 1.56*((i*4)%9)/8 + (Math.random()-.5)*.12, f:.1 + .78*i/8 + (Math.random()-.5)*.06, rot:Math.random()*180, ph:Math.random()*6 });
+      }
+    }
+    // 프리셋 칩
+    const chips = $('chips'); chips.replaceChildren();
+    v.presets.forEach(p => { const c = document.createElement('button'); c.className = 'chip'; c.textContent = p + 'ml'; c.dataset.ml = p; c.onclick = () => setTarget(p); chips.appendChild(c); });
+    const cu = document.createElement('button'); cu.className = 'chip custom'; cu.textContent = '직접'; cu.onclick = () => { $('knob').focus(); hint('손잡이를 끌거나 ↑↓ 키로 맞춰요'); };
+    chips.appendChild(cu);
+    // 통계
+    $('kcal').hidden = false; $('caf').hidden = !v.caf;
+    $('hyd').textContent = `수분 ${v.hyd}%`;
+    $('knob').setAttribute('aria-valuemax', v.cap);
+    [...drinksEl.children].forEach((b, i) => { b.classList.toggle('on', i === cur); b.setAttribute('aria-checked', i === cur); });
+  }
+
+  function setTarget(ml){
+    target = Math.max(0, Math.min(v.cap, Math.round(ml/5)*5));
+    if (reduce){ x = target; }
+    syncChips();
+  }
+  function syncChips(){
+    let hit = false;
+    $('chips').querySelectorAll('.chip').forEach(c => {
+      if (c.classList.contains('custom')) return;
+      const on = +c.dataset.ml === target; c.classList.toggle('on', on); hit = hit || on;
+    });
+    const cu = $('chips').querySelector('.custom');
+    cu.classList.toggle('on', !hit);
+    cu.textContent = hit ? '직접' : `${target}ml ✎`;
+    $('add').textContent = target ? `기록하기 · ${target}ml` : '양을 먼저 정해 주세요';
+    $('add').disabled = !target || busy;
+    $('knob').setAttribute('aria-valuenow', target);
+    $('knob').setAttribute('aria-valuetext', `${target}ml`);
+  }
+
+  // 음료 바꾸기: 잔이 살짝 가라앉았다가 새 잔으로 바뀌고, 바닥부터 다시 따라져요
+  let swapT;
+  function select(i, first){
+    if (i === cur && !first) return;
+    cur = i;
+    const go = () => {
+      v = DRINKS[i]; buildStage();
+      x = 0; vel = 0; tilt = 0; tiltV = 0;
+      setTarget(v.def);
+      $('name').textContent = v.name; $('name').classList.remove('out');
+      $('vessel').classList.remove('swap');
+    };
+    if (first || reduce){ go(); return; }
+    $('vessel').classList.add('swap'); $('name').classList.add('out');
+    [...drinksEl.children].forEach((b, k) => b.classList.toggle('on', k === i));
+    drinksEl.children[i].scrollIntoView({ block:'nearest', inline:'nearest', behavior:'smooth' });
+    clearTimeout(swapT); swapT = setTimeout(go, 180);
+  }
+
+  // ===== 끌기 =====
+  const svg = $('svg'), stage = $('stage');
+  const toY = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()).y; };
+  const fromY = y => (v.bot - y)/(v.H*FILLMAX)*v.cap;
+  stage.addEventListener('pointerdown', e => {
+    if (busy) return;
+    dragging = true; stage.classList.add('dragging'); stage.setPointerCapture(e.pointerId);
+    setTarget(fromY(toY(e))); e.preventDefault();
+  });
+  stage.addEventListener('pointermove', e => { if (dragging) setTarget(fromY(toY(e))); });
+  const end = () => { dragging = false; stage.classList.remove('dragging'); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  $('knob').addEventListener('keydown', e => {
+    const step = { ArrowUp:5, ArrowRight:5, ArrowDown:-5, ArrowLeft:-5, PageUp:25, PageDown:-25 }[e.key];
+    if (step){ setTarget(target + step); e.preventDefault(); }
+    if (e.key === 'Home'){ setTarget(0); e.preventDefault(); }
+    if (e.key === 'End'){ setTarget(v.cap); e.preventDefault(); }
+  });
+
+  // ===== 기록하기 =====
+  let hintT;
+  function hint(t){ const h = $('hint'); h.style.opacity = 0; clearTimeout(hintT); hintT = setTimeout(() => { h.textContent = t; h.style.opacity = 1; }, 160); }
+  function renderToday(){
+    $('fill').style.transform = `scaleX(${Math.min(1, total/GOAL)})`;
+    $('cups').textContent = `${cups}잔`;
+  }
+  function countTo(from, to){
+    const t0 = performance.now(), d = reduce ? 1 : 900;
+    const step = now => { const k = Math.min(1, (now - t0)/d), e = 1 - Math.pow(1-k, 3);
+      $('total').textContent = Math.round(from + (to-from)*e).toLocaleString(); if (k < 1) setTimeout(() => step(performance.now()), 16); };
+    step(t0);
+  }
+  $('add').addEventListener('click', () => {
+    if (busy || !target) return;
+    busy = true;
+    const ml = target, from = total;
+    total += ml; cups++;
+    const i = document.createElement('i'); i.style.background = v.dot; $('log').appendChild(i);
+    if ($('log').children.length > 14) $('log').firstChild.remove();
+    target = 0; if (reduce) x = 0;
+    $('add').disabled = true; $('add').textContent = '기록했어요 ✓';
+    renderToday(); countTo(from, total);
+    hint(`${v.name} ${ml}ml를 기록했어요`);
+    setTimeout(() => { busy = false; setTarget(v.def); }, reduce ? 300 : 1100);
+  });
+
+  // ===== 한 개의 rAF 루프 =====
+  let last = performance.now(), tSec = 0;
+  function frame(now){
+    const dt = Math.max(0, Math.min(.05, (now - last)/1000)); last = now; tSec += dt;
+    // 양: 스프링 (끌 때는 더 단단하게)
+    if (!reduce){
+      const k = dragging ? 260 : (busy ? 55 : 72), c = 2*Math.sqrt(k)*(dragging ? .82 : .92);
+      const sub = 4, h = dt/sub;
+      for (let s = 0; s < sub; s++){ vel += (k*(target - x) - c*vel)*h; x += vel*h; }
+      if (Math.abs(target - x) < .05 && Math.abs(vel) < .5){ x = target; vel = 0; }
+      // 출렁임: 속도에 따라 수면이 기울었다가 흔들리며 가라앉아요
+      const pxv = vel*(v.H*FILLMAX/v.cap);
+      const tt = Math.max(-.08, Math.min(.08, -pxv*.0011));
+      tiltV += (90*(tt - tilt) - 2.2*tiltV)*dt; tilt += tiltV*dt;
+      amp += (Math.min(2.2, .5 + Math.abs(pxv)*.009) - amp)*Math.min(1, dt*(Math.abs(pxv) > 5 ? 10 : 1.6));
+      ph += dt*(2.2 + Math.abs(pxv)*.02);
+    } else { x = target; amp = 0; tilt = 0; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  function draw(){
+    const ml = Math.max(0, x), L = levelY(v, ml), has = ml > .8;
+    const lp = liquidPaths(v, L, has ? amp*Math.min(1, ml/40) : 0, ph, tilt);
+    $('body').setAttribute('d', has ? lp.body : '');
+    $('bodyShade').setAttribute('d', has ? lp.body : '');
+    $('face').setAttribute('d', has ? lp.face : '');
+    $('lip').setAttribute('d', has ? lp.lip : '');
+    $('liqGrad').setAttribute('y2', Math.min(v.bot - 1, L));
+    if (parts.caustic) parts.caustic.setAttribute('opacity', (Math.min(1, ml/v.cap)*.9).toFixed(3));
+    // 얼음: 수면 위에 떠 있다가 바닥에 닿으면 멈춰요
+    garn.ice.forEach((c, i) => {
+      const bob = reduce ? 0 : Math.sin(tSec*1.6 + c.k*3)*1.2;
+      const floatY = L + c.s*(.1 + c.k*.42) + bob + tilt*c.dx*.8;
+      const y = Math.min(floatY, v.bot - c.s*.55 - i*3);
+      c.g.setAttribute('transform', `translate(${f1(CX + c.dx)} ${f1(y)}) rotate(${c.rot + (reduce ? 0 : Math.sin(tSec + c.k)*3)})`);
+    });
+    // 기포
+    garn.bub.forEach(b => {
+      if (!reduce){ b.y -= b.sp*(1/60); }
+      if (b.y < L + 4 || !has){ b.y = v.bot - 2 - Math.random()*8; b.u = Math.random()*1.6 - .8; }
+      const w = hwAt(v, b.y) - 3, bx = CX + b.u*w + Math.sin(tSec*3 + b.ph)*1.2;
+      b.c.setAttribute('cx', f1(bx)); b.c.setAttribute('cy', f1(b.y));
+      b.c.setAttribute('opacity', has && b.y > L + 4 ? .7 : 0);
+    });
+    // 유자 껍질
+    garn.peel.forEach(p => {
+      const y = v.bot - 3 - p.f*Math.max(0, v.bot - 3 - L - 3) + (reduce ? 0 : Math.sin(tSec*.9 + p.ph)*1.5);
+      const x2 = CX + p.u*(hwAt(v, y) - 4) + (reduce ? 0 : Math.sin(tSec*.6 + p.ph)*2);
+      p.e.setAttribute('transform', `translate(${f1(x2)} ${f1(y)}) rotate(${f1(p.rot + Math.sin(tSec*.7 + p.ph)*20)})`);
+      p.e.setAttribute('opacity', has && ml > 15 ? .85 : 0);
+    });
+    // 손잡이와 안내선
+    const ky = Math.max(levelY(v, v.cap), Math.min(v.bot, L));
+    $('knob').setAttribute('transform', `translate(274 ${f1(ky)})`);
+    const gx = CX + (has ? lp.w : hwAt(v, L)) + 8 + (v.handle && L > v.bot - v.handle[0]*v.H - 4 && L < v.bot - v.handle[1]*v.H + 4 ? v.handle[2] + 8 : 0);
+    const g = $('guide'); g.setAttribute('x1', f1(gx)); g.setAttribute('x2', 258); g.setAttribute('y1', f1(ky)); g.setAttribute('y2', f1(ky));
+    g.setAttribute('opacity', gx < 250 ? 1 : 0);
+    // 숫자와 통계
+    const r = Math.round(ml);
+    if (r !== shown){
+      shown = r;
+      $('num').textContent = r;
+      $('kcal').textContent = `${Math.round(v.kcal*r/100)}kcal`;
+      $('caf').textContent = `카페인 ${Math.round(v.caf*r/100)}mg`;
+    }
+  }
+
+  // 날짜
+  try { const d = new Date(); $('date').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`; } catch(e){}
+  log.forEach(l => { const i = document.createElement('i'); i.style.background = l.c; i.style.animation = 'none'; $('log').appendChild(i); });
+  $('total').textContent = total.toLocaleString();
+  renderToday();
+  select(0, true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

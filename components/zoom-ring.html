@@ -1,0 +1,630 @@
+<!doctype html>
+<!-- meta: {"name":"망원 렌즈 Zoom Ring","cat":"입력","desc":"렌즈의 줌 링을 위아래로 돌리면 경통이 늘어나고, 뷰파인더 속 산장 풍경이 점점 가까이 당겨져요","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>망원 렌즈 Zoom Ring</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#e3e1dc; --card:#f5f3ef; --ink:#1b1c20; --sub:#8a877f; --line:#cfccc4;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;
+    --amber:#e89a2c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%,#ecebe7 0%,var(--bg) 70%);
+    color:var(--ink); display:grid; place-items:center; padding:24px 16px; overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:min(1080px,100%); background:var(--card); border-radius:26px;
+    box-shadow:0 1px 0 #fff inset,0 30px 60px -30px rgba(40,36,28,.35),0 2px 6px rgba(40,36,28,.06);
+    padding:26px 28px 20px; position:relative; user-select:none; -webkit-user-select:none;
+  }
+  /* 머리말 */
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .brand{display:flex;gap:12px;align-items:center;min-width:0}
+  .eye{width:28px;height:28px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 40% 38%,#8ea0ff 0 12%,#3b3f8e 30%,#14152a 58%,#2a2b30 62%,#0d0d10 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .title{font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+  .title span{font-weight:300;color:#77746c}
+  .spec{font:500 10px/1.4 var(--mono);letter-spacing:.16em;color:#9c998f;margin-top:3px;white-space:nowrap}
+  .read{display:flex;align-items:flex-end;gap:12px;flex:none}
+  .meta{font:11px/1.55 var(--mono);color:#8d8a82;text-align:right}
+  .meta b{color:#4a4842;font-weight:500}
+  .big{font-weight:200;font-size:52px;line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums;min-width:2.1ch;text-align:right}
+  .big small{font-size:17px;font-weight:300;color:#8a877f;margin-left:3px;letter-spacing:0}
+
+  .body{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:28px;align-items:center;margin-top:18px}
+  /* 렌즈 무대 */
+  .stage{position:relative}
+  .stage svg{width:100%;height:auto;display:block;overflow:visible}
+  .ringhit{cursor:grab;touch-action:none;outline:none}
+  .ringhit:active{cursor:grabbing}
+  .ringhit:focus-visible + .focusmark{opacity:1}
+  .chip{position:absolute;left:31%;bottom:2%;transform:translateX(-50%);
+    font:600 9.5px/1 var(--mono);letter-spacing:.14em;color:#e9e6de;background:#1d1d21;border-radius:99px;
+    padding:6px 10px 6px 9px;display:flex;gap:6px;align-items:center;white-space:nowrap;
+    box-shadow:0 4px 10px -4px rgba(0,0,0,.4);transition:background .25s}
+  .chip i{width:6px;height:6px;border-radius:50%;background:#6d6a63;transition:background .2s,box-shadow .2s}
+  .chip.on i{background:var(--amber);box-shadow:0 0 0 3px rgba(232,154,44,.22)}
+  .eng{cursor:pointer}
+
+  /* 뷰파인더 */
+  .vf{position:relative;aspect-ratio:1000/620;border-radius:18px;background:#0e0f14;padding:6px;
+    box-shadow:0 18px 30px -18px rgba(20,18,30,.55),0 0 0 1px rgba(0,0,0,.6)}
+  .screen{position:relative;width:100%;height:100%;border-radius:13px;overflow:hidden;background:#2a2c4d}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hud{position:absolute;inset:0;pointer-events:none;color:#f4f1ea;font:600 10.5px/1 var(--mono);letter-spacing:.04em;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .grid i{position:absolute;background:rgba(255,255,255,.16)}
+  .grid i:nth-child(1){left:33.33%;top:0;bottom:0;width:1px}
+  .grid i:nth-child(2){left:66.66%;top:0;bottom:0;width:1px}
+  .grid i:nth-child(3){top:33.33%;left:0;right:0;height:1px}
+  .grid i:nth-child(4){top:66.66%;left:0;right:0;height:1px}
+  .tl{position:absolute;left:12px;top:11px;display:flex;gap:8px;align-items:center}
+  .tl .m{border:1.3px solid currentColor;border-radius:4px;padding:2px 4px;font-size:9.5px}
+  .tr{position:absolute;right:12px;top:11px;display:flex;gap:9px;align-items:center}
+  .af{display:flex;align-items:center;gap:5px}
+  .af i{width:6px;height:6px;border-radius:50%;background:#8b8a92;transition:background .2s}
+  .af.lock i{background:#7fe08a;box-shadow:0 0 6px #7fe08a}
+  .bat{width:19px;height:9px;border:1.3px solid currentColor;border-radius:2px;position:relative;padding:1px;display:flex;gap:1px}
+  .bat b{flex:1;background:currentColor;border-radius:.5px}
+  .bot{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;display:flex;gap:16px;align-items:center;
+    background:linear-gradient(to top,rgba(10,10,20,.55),transparent)}
+  .bot .sp{flex:1}
+  .meter{display:flex;gap:2px;align-items:flex-end}
+  .meter i{width:1.5px;height:5px;background:rgba(255,255,255,.55)}
+  .meter i.c{height:9px;background:#fff}
+  .tele{position:absolute;right:13px;top:22%;bottom:22%;width:12px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9px}
+  .tele .rail{flex:1;width:2px;background:rgba(255,255,255,.25);border-radius:2px;position:relative}
+  .tele .knob{position:absolute;left:50%;width:9px;height:3px;margin-left:-4.5px;background:var(--amber);border-radius:2px;box-shadow:0 0 6px rgba(232,154,44,.8)}
+  .bracket{position:absolute;left:0;top:0;width:40px;height:40px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.45))}
+  .bracket i{position:absolute;width:9px;height:9px;border:0 solid #fff;transition:border-color .2s}
+  .bracket i:nth-child(1){left:0;top:0;border-left-width:1.6px;border-top-width:1.6px}
+  .bracket i:nth-child(2){right:0;top:0;border-right-width:1.6px;border-top-width:1.6px}
+  .bracket i:nth-child(3){left:0;bottom:0;border-left-width:1.6px;border-bottom-width:1.6px}
+  .bracket i:nth-child(4){right:0;bottom:0;border-right-width:1.6px;border-bottom-width:1.6px}
+  .bracket.lock i{border-color:#7fe08a}
+
+  .foot{display:flex;justify-content:space-between;gap:14px;margin-top:18px;font-size:11.5px;color:#a19e95;flex-wrap:wrap}
+  .foot .r{font:10.5px var(--mono);letter-spacing:.06em}
+
+  @media (max-width:760px){
+    .card{padding:20px 16px 16px;border-radius:22px}
+    .body{grid-template-columns:1fr;gap:14px}
+    .stage{max-width:440px;margin:0 auto;width:100%}
+    .big{font-size:42px}
+    .meta{display:none}
+    .spec{letter-spacing:.08em}
+  }
+  @media (max-width:440px){
+    .title{font-size:14px}
+    .spec{font-size:9px}
+    .bot{gap:10px;font-size:9.5px}
+    .bot .opt{display:none}
+    .tl .fovtxt{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="head">
+    <div class="brand">
+      <div class="eye"></div>
+      <div>
+        <div class="title">kiri <span>18–180 mm F3.5–6.3</span></div>
+        <div class="spec">TRAVEL ZOOM · 16 EL / 12 GR</div>
+      </div>
+    </div>
+    <div class="read">
+      <div class="meta"><b id="fovR">100.4°</b> 화각<br><b id="reachR">1.0×</b> 배율</div>
+      <div class="big"><span id="mm">18</span><small>mm</small></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="stage">
+      <svg id="lens" viewBox="0 0 420 250" aria-label="렌즈 옆모습">
+        <defs>
+          <linearGradient id="gSil" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f4f4f2"/><stop offset=".35" stop-color="#bdbdbb"/><stop offset=".55" stop-color="#ececea"/><stop offset="1" stop-color="#8f8f8d"/>
+          </linearGradient>
+          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4a4a4f"/><stop offset=".18" stop-color="#2a2a2f"/><stop offset=".5" stop-color="#131317"/><stop offset=".85" stop-color="#1e1e22"/><stop offset="1" stop-color="#0b0b0d"/>
+          </linearGradient>
+          <linearGradient id="gRing" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3a3a40"/><stop offset=".2" stop-color="#232328"/><stop offset=".55" stop-color="#151518"/><stop offset="1" stop-color="#08080a"/>
+          </linearGradient>
+          <linearGradient id="gBarrel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3e3e44"/><stop offset=".15" stop-color="#202025"/><stop offset=".5" stop-color="#111114"/><stop offset=".8" stop-color="#1b1b1f"/><stop offset="1" stop-color="#09090b"/>
+          </linearGradient>
+          <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9aa4ff"/><stop offset=".3" stop-color="#4b4fb8"/><stop offset=".6" stop-color="#25285e"/><stop offset=".85" stop-color="#3f7a6c"/><stop offset="1" stop-color="#1a1c33"/>
+          </linearGradient>
+          <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd78c"/><stop offset=".5" stop-color="#c98a26"/><stop offset="1" stop-color="#7a4f12"/>
+          </linearGradient>
+          <linearGradient id="gShade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#000" stop-opacity=".0"/><stop offset=".75" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/>
+          </linearGradient>
+          <radialGradient id="gFloor" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="ringClip"><rect x="84" y="57" width="84" height="146" rx="3"/></clipPath>
+        </defs>
+
+        <!-- 바닥 그림자 -->
+        <ellipse id="floor" cx="190" cy="226" rx="170" ry="9" fill="url(#gFloor)"/>
+
+        <!-- 치수선 -->
+        <g id="dim" stroke="#b8b5ad" stroke-width="1" fill="none">
+          <line x1="22" y1="30" x2="22" y2="52" stroke-dasharray="2 3"/>
+          <line id="dimR" x1="330" y1="30" x2="330" y2="52" stroke-dasharray="2 3"/>
+          <line id="dimL1" x1="22" y1="34" x2="150" y2="34"/>
+          <line id="dimL2" x1="200" y1="34" x2="330" y2="34"/>
+          <path d="M18 38 L26 30"/><path id="dimTick" d="M326 38 L334 30"/>
+        </g>
+        <text id="dimTxt" x="176" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#45433e">98 <tspan fill="#a5a29a">mm</tspan></text>
+
+        <!-- 앞쪽 경통 (늘어나는 부분) -->
+        <g id="barrel">
+          <rect x="226" y="72" width="80" height="116" fill="url(#gBarrel)"/>
+          <rect x="226" y="72" width="80" height="116" fill="url(#gShade)"/>
+          <rect x="226" y="72" width="80" height="1.2" fill="#6a6a70" opacity=".7"/>
+        </g>
+        <g id="front">
+          <text x="296" y="180" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="6" fill="#77767c" letter-spacing=".6">1:3.5–6.3</text>
+          <!-- 앞 테두리 + 유리 -->
+          <rect x="304" y="66" width="12" height="128" rx="3" fill="url(#gSil)"/>
+          <rect x="306" y="66" width="2" height="128" fill="#fff" opacity=".5"/>
+          <ellipse cx="318" cy="130" rx="9" ry="60" fill="#0d0d12"/>
+          <ellipse cx="319" cy="130" rx="7.5" ry="56" fill="url(#gGlass)"/>
+          <path d="M318 82 Q324 110 322 150" stroke="#e6e8ff" stroke-width="1.4" fill="none" opacity=".75" stroke-linecap="round"/>
+          <path d="M320 160 Q322 172 320 180" stroke="#9fe0c9" stroke-width="1" fill="none" opacity=".6" stroke-linecap="round"/>
+        </g>
+
+        <!-- 고정 앞쪽 몸통 -->
+        <rect x="200" y="62" width="30" height="136" rx="2" fill="url(#gBody)"/>
+        <g id="focusRidges"></g>
+        <rect x="200" y="62" width="30" height="136" rx="2" fill="url(#gShade)"/>
+        <rect x="226" y="64" width="4" height="132" fill="#2e2e33"/>
+
+        <!-- 뒤쪽 몸통 + 마운트 -->
+        <rect x="14" y="68" width="14" height="124" rx="2" fill="url(#gSil)"/>
+        <rect x="10" y="74" width="5" height="10" rx="1" fill="#cfcfcd"/>
+        <rect x="27" y="56" width="54" height="148" rx="3" fill="url(#gBody)"/>
+        <rect x="27" y="56" width="54" height="148" rx="3" fill="url(#gShade)"/>
+        <text x="33" y="104" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="700" font-size="13" fill="#f1efe9" letter-spacing="-.2">kiri</text>
+        <!-- 기준 화살표 -->
+        <g id="arrow" transform="translate(0 130)">
+          <line x1="57" y1="0" x2="73" y2="0" stroke="var(--amber)" stroke-width="1.6"/>
+          <path d="M70 -3.6 L76 0 L70 3.6 Z" fill="var(--amber)"/>
+        </g>
+        <rect x="80" y="54" width="4" height="152" rx="1" fill="url(#gGold)"/>
+
+        <!-- 줌 링 -->
+        <rect x="84" y="54" width="84" height="152" rx="4" fill="url(#gRing)"/>
+        <g clip-path="url(#ringClip)">
+          <g id="ribs"></g>
+          <g id="engr" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"></g>
+        </g>
+        <rect x="84" y="54" width="84" height="152" rx="4" fill="url(#gShade)" pointer-events="none"/>
+        <rect x="84" y="54" width="84" height="5" fill="#000" opacity=".25" pointer-events="none"/>
+        <!-- 링 사이 홈 -->
+        <rect x="168" y="58" width="4" height="144" fill="#0a0a0c"/>
+        <rect x="172" y="57" width="28" height="146" rx="2" fill="url(#gRing)"/>
+        <g id="knurl"></g>
+        <rect x="172" y="57" width="28" height="146" rx="2" fill="url(#gShade)"/>
+        <rect x="198" y="60" width="2" height="140" fill="#0a0a0c"/>
+
+        <!-- 드래그 영역 -->
+        <rect class="ringhit" id="ringHit" x="84" y="50" width="116" height="160" fill="transparent" tabindex="0"
+          role="slider" aria-label="줌 링" aria-valuemin="18" aria-valuemax="180" aria-valuenow="18" aria-valuetext="18mm"/>
+        <rect class="focusmark" x="82" y="50" width="120" height="160" rx="6" fill="none" stroke="var(--amber)" stroke-width="1.5" opacity="0" pointer-events="none"/>
+
+        <!-- 지름 표시 -->
+        <g id="dia" stroke="#b8b5ad" stroke-width="1">
+          <line x1="336" y1="66" x2="348" y2="66"/><line x1="336" y1="194" x2="348" y2="194"/>
+          <line x1="342" y1="66" x2="342" y2="194"/>
+          <text x="352" y="134" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10" fill="#45433e" stroke="none" transform="rotate(-90 352 134)" text-anchor="middle" dy="4">ø 72</text>
+        </g>
+      </svg>
+      <div class="chip" id="chip"><i></i><span id="chipTxt">↕ 돌려서 줌</span></div>
+    </div>
+
+    <div class="vf">
+      <div class="screen" id="screen">
+        <canvas id="cv"></canvas>
+        <div class="hud">
+          <div class="grid"><i></i><i></i><i></i><i></i></div>
+          <div class="bracket" id="br"><i></i><i></i><i></i><i></i></div>
+          <div class="tl"><span class="m">A</span><span class="fovtxt">FOV <span id="fovH">100.4°</span></span></div>
+          <div class="tr"><span class="af" id="af"><i></i>AF-C</span><span class="opt">RAW</span><span class="bat"><b></b><b></b><b></b></span></div>
+          <div class="tele"><span>T</span><div class="rail"><div class="knob" id="knob"></div></div><span>W</span></div>
+          <div class="bot">
+            <span id="fH">18mm</span><span id="apH">F3.5</span><span id="shH">1/160</span><span class="opt">ISO 200</span>
+            <span class="sp"></span>
+            <span class="meter opt"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>링을 위아래로 돌리거나 숫자를 눌러 보세요. 카드 위에서 스크롤해도 돼요.</span>
+    <span class="r">ø72 · 615 g · 최단 0.45 m</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const FMIN = 18, FMAX = 180, LN = Math.log(FMAX / FMIN);
+  const SWEEP = 170 * Math.PI / 180;           // 링 전체 회전각
+  const R = 74, CY = 130;                      // 링 반지름(시각), 중심선
+  const ENG = [18, 24, 35, 50, 70, 105, 135, 180];
+  const tOf = f => Math.log(f / FMIN) / LN;
+  const fOf = t => FMIN * Math.exp(t * LN);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // 상태: t(0~1) 실제값, goal 목표값
+  let t = 0, goal = 0, vel = 0, dragging = false, lastT = 0;
+  let focusErr = 0, afLock = true, hunt = 0;
+
+  /* ---------- 렌즈 SVG 만들기 ---------- */
+  const ribs = $('ribs'), engr = $('engr');
+  const RIB_N = 60, ribEls = [];
+  for (let i = 0; i < RIB_N; i++) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', 112); r.setAttribute('width', 56);
+    ribs.appendChild(r); ribEls.push(r);
+  }
+  // 숫자 띠 경계선
+  const sep = document.createElementNS(NS, 'rect');
+  sep.setAttribute('x', 110); sep.setAttribute('y', 54); sep.setAttribute('width', 1.2); sep.setAttribute('height', 152); sep.setAttribute('fill', '#000'); sep.setAttribute('opacity', '.6');
+  ribs.appendChild(sep);
+  const engEls = ENG.map(f => {
+    const g = document.createElementNS(NS, 'text');
+    g.textContent = f; g.setAttribute('x', 89); g.setAttribute('class', 'eng');
+    g.addEventListener('pointerdown', e => { e.stopPropagation(); goTo(tOf(f)); });
+    engr.appendChild(g); return g;
+  });
+  // 초점 링 무늬(정적)
+  const kn = $('knurl');
+  for (let i = 0; i < 26; i++) {
+    const a = -Math.PI / 2 + (i + .5) * Math.PI / 26, y = CY + Math.sin(a) * 72, h = Math.max(.6, Math.cos(a) * 4.2);
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', 175); r.setAttribute('width', 22); r.setAttribute('y', y - h / 2); r.setAttribute('height', h * .55);
+    r.setAttribute('fill', `rgba(255,255,255,${(.05 + .12 * Math.cos(a) * (a < 0 ? 1.4 : .6)).toFixed(3)})`);
+    kn.appendChild(r);
+  }
+  const fr = $('focusRidges');
+  for (let i = 0; i < 10; i++) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', 203 + i * 2.3); r.setAttribute('y', 66); r.setAttribute('width', .7); r.setAttribute('height', 128); r.setAttribute('fill', 'rgba(255,255,255,.06)');
+    fr.appendChild(r);
+  }
+
+  function drawRing(rot) {
+    // 고무 그립 홈: 각도에 따라 위아래로 흐름
+    const step = (2 * Math.PI) / RIB_N;
+    for (let i = 0; i < RIB_N; i++) {
+      let a = ((i * step - rot) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      const el = ribEls[i];
+      if (Math.abs(a) > 1.5) { el.setAttribute('height', 0); continue; }
+      const c = Math.cos(a), y = CY - Math.sin(a) * R, h = c * 3.6;
+      const lit = a > 0 ? .09 + .16 * c : .03 + .07 * c;     // 위쪽이 더 밝음
+      el.setAttribute('y', (y - h / 2).toFixed(2)); el.setAttribute('height', h.toFixed(2));
+      el.setAttribute('fill', `rgba(255,255,255,${lit.toFixed(3)})`);
+    }
+    ENG.forEach((f, i) => {
+      const a = tOf(f) * SWEEP - rot, el = engEls[i];
+      if (Math.abs(a) > 1.45) { el.setAttribute('opacity', 0); el.style.pointerEvents = 'none'; return; }
+      const c = Math.cos(a), y = CY - Math.sin(a) * R;
+      const near = Math.abs(a) < .09;
+      el.setAttribute('y', (y + 3.6 * c).toFixed(2));
+      el.setAttribute('font-size', (10.5 * (.35 + .65 * c)).toFixed(2));
+      el.setAttribute('transform', `translate(0 ${y.toFixed(2)}) scale(1 ${c.toFixed(3)}) translate(0 ${(-y).toFixed(2)})`);
+      el.setAttribute('fill', near ? '#ffffff' : `rgba(200,198,190,${(.15 + .6 * c * c).toFixed(3)})`);
+      el.setAttribute('opacity', 1); el.style.pointerEvents = c > .35 ? 'auto' : 'none';
+    });
+  }
+
+  function drawLens(tt) {
+    const ext = tt * 72;                              // 경통이 나오는 길이
+    $('front').setAttribute('transform', `translate(${ext.toFixed(2)} 0)`);
+    for (const r of $('barrel').children) r.setAttribute('width', (80 + ext).toFixed(2));
+    const xr = 330 + ext;
+    $('dimR').setAttribute('x1', xr); $('dimR').setAttribute('x2', xr);
+    $('dimTick').setAttribute('d', `M${xr - 4} 38 L${xr + 4} 30`);
+    const mid = (22 + xr) / 2;
+    $('dimL1').setAttribute('x2', mid - 26); $('dimL2').setAttribute('x1', mid + 26); $('dimL2').setAttribute('x2', xr);
+    $('dimTxt').setAttribute('x', mid);
+    $('dimTxt').firstChild.nodeValue = Math.round(98 + tt * 49) + ' ';
+    $('dia').setAttribute('transform', `translate(${ext.toFixed(2)} 0)`);
+    $('floor').setAttribute('cx', 176 + ext / 2); $('floor').setAttribute('rx', 165 + ext / 2);
+    drawRing(tt * SWEEP);
+  }
+
+  /* ---------- 수치 표시 ---------- */
+  const STOPS = [3.5, 4, 4.5, 5, 5.6, 6.3];
+  const SH = [160, 200, 250, 320, 400, 500];
+  let lastShown = -1;
+  function readouts(tt) {
+    const f = Math.round(fOf(tt));
+    if (f === lastShown) return; lastShown = f;
+    const fov = 2 * Math.atan(43.27 / (2 * fOf(tt))) * 180 / Math.PI;
+    $('mm').textContent = f; $('fH').textContent = f + 'mm';
+    $('fovR').textContent = fov.toFixed(1) + '°'; $('fovH').textContent = fov.toFixed(1) + '°';
+    $('reachR').textContent = (f / 18).toFixed(1) + '×';
+    const k = Math.min(5, Math.floor(tt * 6));
+    $('apH').textContent = 'F' + STOPS[k]; $('shH').textContent = '1/' + SH[k];
+    const hit = $('ringHit'); hit.setAttribute('aria-valuenow', f); hit.setAttribute('aria-valuetext', f + 'mm');
+    $('knob').style.top = ((1 - tt) * 100) + '%';
+  }
+
+  /* ---------- 뷰파인더 장면 (월드 1000×620) ---------- */
+  const cv = $('cv'), ctx = cv.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
+  let CW = 0, CH = 0, DPR = 1;
+  function resize() {
+    const r = $('screen').getBoundingClientRect();
+    DPR = Math.min(2, devicePixelRatio || 1); CW = r.width; CH = r.height;
+    cv.width = off.width = Math.round(CW * DPR); cv.height = off.height = Math.round(CH * DPR);
+    dirty = true;
+  }
+  let dirty = true;
+  new ResizeObserver(resize).observe($('screen'));
+
+  // 고정 난수
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: 90 }, () => [rnd() * 1000, rnd() * 260, rnd() * .9 + .3, rnd() * 6.28]);
+  const shimmer = Array.from({ length: 70 }, () => [rnd() * 1000, 432 + Math.pow(rnd(), 1.6) * 185, 6 + rnd() * 26, rnd() * 6.28]);
+  const TARGET = { x: 655, y: 366 };
+  const WC = { x: 500, y: 310 };
+
+  function ridge(c, y0, amp, seeds, color, x0 = -400, x1 = 1400) {
+    c.beginPath(); c.moveTo(x0, 900);
+    for (let x = x0; x <= x1; x += 6) {
+      let y = y0;
+      seeds.forEach(([f, a, p]) => y -= Math.sin(x * f + p) * a * amp);
+      c.lineTo(x, y);
+    }
+    c.lineTo(x1, 900); c.closePath(); c.fillStyle = color; c.fill();
+  }
+  function pine(c, x, y, h, col) {
+    c.fillStyle = col; c.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const yy = y - h * (k * .28), w = h * (.34 - k * .08);
+      c.moveTo(x - w, yy); c.lineTo(x, yy - h * .5); c.lineTo(x + w, yy);
+    }
+    c.fill(); c.fillRect(x - h * .03, y, h * .06, h * .08);
+  }
+
+  function scene(c, time, s, cx, cy) {
+    // 하늘
+    const sky = c.createLinearGradient(0, -200, 0, 430);
+    sky.addColorStop(0, '#1d2046'); sky.addColorStop(.38, '#3d3f78'); sky.addColorStop(.7, '#8a6f9c'); sky.addColorStop(.9, '#e2a27f'); sky.addColorStop(1, '#f4c28e');
+    c.fillStyle = sky; c.fillRect(-1000, -1000, 3000, 1440);
+    // 노을빛
+    let g = c.createRadialGradient(400, 430, 0, 400, 430, 360);
+    g.addColorStop(0, 'rgba(255,196,130,.75)'); g.addColorStop(1, 'rgba(255,196,130,0)');
+    c.fillStyle = g; c.fillRect(0, 60, 1000, 420);
+    // 별
+    for (const [x, y, r, p] of stars) {
+      const tw = RM ? .7 : .55 + .45 * Math.sin(time * 1.3 + p);
+      c.globalAlpha = tw * (1 - y / 300); c.fillStyle = '#fff';
+      c.beginPath(); c.arc(x, y, r * (1.2 / Math.sqrt(s)) + .15, 0, 6.29); c.fill();
+    }
+    c.globalAlpha = 1;
+    // 달
+    g = c.createRadialGradient(214, 108, 0, 214, 108, 60);
+    g.addColorStop(0, 'rgba(255,240,215,.35)'); g.addColorStop(1, 'rgba(255,240,215,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(214, 108, 60, 0, 6.29); c.fill();
+    c.fillStyle = '#fbf0dc'; c.beginPath(); c.arc(214, 108, 15, 0, 6.29); c.fill();
+    c.fillStyle = 'rgba(200,190,175,.35)';
+    [[209, 104, 3.4], [219, 113, 2.2], [217, 101, 1.6]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fill(); });
+    // 구름
+    const drift = RM ? 0 : time * 3;
+    [[120, 170, 120, 7], [600, 120, 150, 8], [860, 210, 90, 5], [330, 235, 80, 4.5]].forEach(([x, y, w, h], i) => {
+      const xx = ((x + drift * (1 + i * .3)) % 1300) - 150;
+      c.fillStyle = 'rgba(120,108,160,.75)'; c.beginPath(); c.ellipse(xx, y, w, h, 0, 0, 6.29); c.fill();
+      c.fillStyle = 'rgba(244,190,160,.55)'; c.beginPath(); c.ellipse(xx + w * .1, y - h * .35, w * .7, h * .45, 0, 0, 6.29); c.fill();
+    });
+    // 먼 산
+    ridge(c, 384, 1, [[.006, 22, 1], [.017, 8, 2], [.04, 2.5, 0]], '#8a7fa9');
+    ridge(c, 404, 1, [[.008, 16, 3], [.021, 7, 1], [.05, 2, 2]], '#655d8c');
+    ridge(c, 424, 1, [[.005, 8, 0], [.03, 4, 4]], '#43406c');
+    // 호수
+    g = c.createLinearGradient(0, 424, 0, 640);
+    g.addColorStop(0, '#5b4f7e'); g.addColorStop(.25, '#2e2c55'); g.addColorStop(1, '#171833');
+    c.fillStyle = g; c.fillRect(-1000, 424, 3000, 1000);
+    // 물빛 반짝임
+    for (const [x, y, w, p] of shimmer) {
+      const a = RM ? .4 : .25 + .25 * Math.sin(time * 1.6 + p);
+      const warm = Math.max(0, 1 - Math.abs(x - 400) / 280);
+      c.fillStyle = warm > .1 ? `rgba(255,200,150,${(a * warm).toFixed(3)})` : `rgba(190,190,240,${(a * .5).toFixed(3)})`;
+      c.fillRect(x - w / 2, y, w * (1 - (y - 430) / 260), .9);
+    }
+    // 달 그림자
+    c.fillStyle = 'rgba(250,236,210,.22)';
+    for (let k = 0; k < 9; k++) c.fillRect(204 - k * 1.5 + (k % 2) * 4, 440 + k * 9, 20 + k * 3, 1.3);
+    // 작은 배
+    const bob = RM ? 0 : Math.sin(time * 1.2) * .6;
+    c.save(); c.translate(372, 486 + bob);
+    c.fillStyle = '#121226'; c.beginPath(); c.moveTo(-11, 0); c.lineTo(11, 0); c.lineTo(8, 3.5); c.lineTo(-8, 3.5); c.fill();
+    c.fillRect(-.4, -10, .8, 10);
+    g = c.createRadialGradient(1.6, -8, 0, 1.6, -8, 9); g.addColorStop(0, 'rgba(255,200,110,.9)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(1.6, -8, 9, 0, 6.29); c.fill();
+    c.fillStyle = '#ffd27a'; c.fillRect(1, -9, 1.3, 1.8);
+    c.restore();
+    // 산장 언덕
+    c.fillStyle = '#28284a'; c.beginPath(); c.moveTo(480, 640); c.bezierCurveTo(540, 430, 600, 378, 660, 374);
+    c.bezierCurveTo(740, 370, 820, 392, 900, 420); c.bezierCurveTo(1000, 450, 1200, 460, 1400, 470); c.lineTo(1400, 900); c.lineTo(480, 900); c.fill();
+    // 소나무
+    [[612, 392, 22], [624, 386, 16], [700, 380, 20], [712, 383, 26], [728, 388, 17], [760, 392, 30], [580, 410, 24], [840, 404, 34], [870, 412, 22]]
+      .forEach(([x, y, h]) => pine(c, x, y, h, '#1b1b36'));
+    hut(c, time);
+    // 새
+    if (!RM) {
+      for (let k = 0; k < 3; k++) {
+        const bx = ((time * 9 + k * 40) % 1300) - 150, by = 210 + k * 9 + Math.sin(time * .7 + k) * 5, fl = Math.sin(time * 7 + k * 2) * 1.6;
+        c.strokeStyle = 'rgba(30,28,60,.7)'; c.lineWidth = .9; c.beginPath();
+        c.moveTo(bx - 4, by - fl); c.quadraticCurveTo(bx - 2, by - 1.5, bx, by); c.quadraticCurveTo(bx + 2, by - 1.5, bx + 4, by - fl); c.stroke();
+      }
+    }
+  }
+
+  // 산장 + 숨은 부엉이 (최대 줌에서 보여요)
+  function hut(c, time) {
+    c.save(); c.translate(TARGET.x, TARGET.y);
+    // 창문 불빛 번짐
+    let g = c.createRadialGradient(-2, -5, 0, -2, -5, 26);
+    g.addColorStop(0, 'rgba(255,190,100,.45)'); g.addColorStop(1, 'rgba(255,190,100,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(-2, -5, 26, 0, 6.29); c.fill();
+    // 굴뚝 연기
+    if (!RM) {
+      for (let k = 0; k < 5; k++) {
+        const ph = ((time * .35 + k / 5) % 1);
+        c.fillStyle = `rgba(200,190,220,${(.18 * (1 - ph)).toFixed(3)})`;
+        c.beginPath(); c.arc(6 + Math.sin(ph * 5 + k) * 2 + ph * 6, -21 - ph * 18, 1.2 + ph * 3, 0, 6.29); c.fill();
+      }
+    }
+    c.fillStyle = '#3a2f35'; c.fillRect(4.5, -21, 3, 7);           // 굴뚝
+    c.fillStyle = '#4a3a3a'; c.fillRect(-12, -10, 22, 10);           // 벽
+    c.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < 4; k++) c.fillRect(-12, -8.4 + k * 2.4, 22, .35);
+    c.fillStyle = '#251f2c'; c.beginPath(); c.moveTo(-14.5, -9.5); c.lineTo(-1, -20); c.lineTo(12.5, -9.5); c.lineTo(11, -8.4); c.lineTo(-1, -17.6); c.lineTo(-13, -8.4); c.fill(); // 지붕
+    c.fillStyle = '#ffcf7a'; c.fillRect(-8.5, -7, 5, 3.6);          // 창
+    c.fillStyle = '#e59a45'; c.fillRect(-8.5, -4.2, 5, .8);
+    c.fillStyle = '#4a3a3a'; c.fillRect(-6.2, -7, .5, 3.6); c.fillRect(-8.5, -5.4, 5, .45);
+    c.fillStyle = '#ffd890'; c.fillRect(1.5, -7.4, 3.2, 7.4);       // 열린 문
+    c.fillStyle = '#2a2026'; c.fillRect(1.5, -7.4, 1.1, 7.4);
+    // 문 앞 등
+    c.fillStyle = '#ffe2a0'; c.beginPath(); c.arc(6.6, -6.4, .55, 0, 6.29); c.fill();
+    // 울타리
+    c.fillStyle = '#2b2430';
+    c.fillRect(11, -3.2, 10, .5); c.fillRect(11, -1.6, 10, .5);
+    for (let k = 0; k < 4; k++) c.fillRect(12 + k * 3, -4, .7, 4);
+    // 부엉이 (말뚝 위)
+    c.save(); c.translate(21.2, -4.3);
+    c.fillStyle = '#2b2430'; c.fillRect(-.5, 0, 1, 4.3);
+    c.fillStyle = '#6b5446'; c.beginPath(); c.ellipse(0, -1.5, 1.35, 1.7, 0, 0, 6.29); c.fill();
+    c.beginPath(); c.moveTo(-1.1, -2.6); c.lineTo(-.9, -3.6); c.lineTo(-.3, -2.9); c.lineTo(.3, -2.9); c.lineTo(.9, -3.6); c.lineTo(1.1, -2.6); c.fill();
+    c.fillStyle = '#c9ab8a'; c.beginPath(); c.ellipse(0, -.9, .8, .9, 0, 0, 6.29); c.fill();
+    const blink = RM ? 1 : ((time % 4.2) < .14 ? .15 : 1);
+    c.fillStyle = '#ffd25a';
+    c.beginPath(); c.ellipse(-.48, -2.2, .34, .34 * blink, 0, 0, 6.29); c.ellipse(.48, -2.2, .34, .34 * blink, 0, 0, 6.29); c.fill();
+    c.fillStyle = '#1a1414'; c.beginPath(); c.arc(-.48, -2.2, .13 * blink, 0, 6.29); c.arc(.48, -2.2, .13 * blink, 0, 6.29); c.fill();
+    c.fillStyle = '#d99a3c'; c.beginPath(); c.moveTo(-.15, -1.9); c.lineTo(.15, -1.9); c.lineTo(0, -1.5); c.fill();
+    c.restore();
+    c.restore();
+  }
+
+  function view(tt) {
+    const s = fOf(tt) / FMIN, k = Math.pow(s, -1.5);
+    return { s, cx: TARGET.x + (WC.x - TARGET.x) * k, cy: TARGET.y + (WC.y - TARGET.y) * k };
+  }
+
+  const br = $('br'), af = $('af');
+  function render(time) {
+    if (!CW) return;
+    const { s, cx, cy } = view(t);
+    const k = CW / 1000 * s;
+    const blur = Math.min(5, focusErr) * (CW / 600);
+    const c = blur > .08 ? octx : ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+    c.setTransform(DPR * k, 0, 0, DPR * k, DPR * (CW / 2 - cx * k), DPR * (CH / 2 - cy * k));
+    scene(c, time, s, cx, cy);
+    if (c === octx) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.filter = `blur(${(blur * DPR).toFixed(2)}px)`;
+      ctx.drawImage(off, 0, 0); ctx.filter = 'none';
+    }
+    // 초점 브래킷: 산장을 따라가요
+    const sx = CW / 2 + (TARGET.x - 2 - cx) * k, sy = CH / 2 + (TARGET.y - 8 - cy) * k;
+    const size = clamp(34 * k, 30, CH * .42);
+    br.style.width = br.style.height = size + 'px';
+    br.style.transform = `translate(${(sx - size / 2).toFixed(1)}px,${(sy - size / 2).toFixed(1)}px)`;
+  }
+
+  /* ---------- 입력 ---------- */
+  const hit = $('ringHit'), chip = $('chip'), chipTxt = $('chipTxt');
+  let py = 0, pid = null, samples = [];
+  function setChip(on, txt) { chip.classList.toggle('on', on); chipTxt.textContent = txt; }
+  function svgScale() { return 250 / $('lens').getBoundingClientRect().height; }
+  hit.addEventListener('pointerdown', e => {
+    pid = e.pointerId; hit.setPointerCapture(pid); py = e.clientY; dragging = true; vel = 0; samples = [];
+    goal = t; setChip(true, '돌리는 중');
+  });
+  hit.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    const dy = (e.clientY - py) * svgScale(); py = e.clientY;
+    const dt = dy / R / SWEEP;                         // 표면이 손가락을 따라 움직여요
+    goal = clamp(goal + dt, 0, 1); t = goal;
+    samples.push([performance.now(), dt]); if (samples.length > 6) samples.shift();
+  });
+  const up = e => {
+    if (e.pointerId !== pid) return; pid = null; dragging = false;
+    const now = performance.now(), rec = samples.filter(s => now - s[0] < 90);
+    const sum = rec.reduce((a, s) => a + s[1], 0);
+    vel = RM ? 0 : clamp(sum / Math.max(16, now - (rec[0] ? rec[0][0] : now)) * 16, -.03, .03);
+    setChip(false, '↕ 돌려서 줌');
+  };
+  hit.addEventListener('pointerup', up); hit.addEventListener('pointercancel', up);
+  hit.addEventListener('keydown', e => {
+    const f = fOf(goal);
+    let n = null;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') n = ENG.find(v => v > f + .5) ?? FMAX;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') n = [...ENG].reverse().find(v => v < f - .5) ?? FMIN;
+    if (e.key === 'Home') n = FMIN; if (e.key === 'End') n = FMAX;
+    if (n != null) { e.preventDefault(); goTo(tOf(n)); }
+  });
+  let wheelTimer = 0;
+  $('card').addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    goal = clamp(goal + d * .0009, 0, 1); vel = 0;
+    setChip(true, '돌리는 중'); clearTimeout(wheelTimer); wheelTimer = setTimeout(() => setChip(false, '↕ 돌려서 줌'), 380);
+  }, { passive: false });
+  function goTo(g) { goal = clamp(g, 0, 1); vel = 0; if (RM) t = goal; }
+
+  /* ---------- 루프 ---------- */
+  let prevT = -1, last = performance.now(), sceneTimer = 0;
+  function frame(now) {
+    const dt = Math.min(50, now - last) / 1000; last = now;
+    if (!dragging) {
+      if (Math.abs(vel) > 1e-5) { goal = clamp(goal + vel, 0, 1); vel *= Math.pow(.86, dt * 60); if (goal <= 0 || goal >= 1) vel = 0; }
+      t += (goal - t) * (1 - Math.pow(.0008, dt));       // 부드럽게 따라감
+      if (Math.abs(goal - t) < 1e-5) t = goal;
+    }
+    const moved = Math.abs(t - prevT);
+    // 줌이 움직이면 초점이 흐려지고, 멈추면 다시 맞춰요
+    if (moved > 1e-4) { focusErr = Math.min(4.5, focusErr + moved * 260); afLock = false; hunt = 0; }
+    else if (focusErr > 0 || !afLock) {
+      hunt += dt;
+      const target = hunt < .18 ? focusErr : 0;
+      focusErr += (target - focusErr) * (1 - Math.pow(.0005, dt));
+      if (hunt > .18 && focusErr < .05) { focusErr = 0; afLock = true; }
+    }
+    if (RM) { focusErr = 0; afLock = moved < 1e-4; }
+    af.classList.toggle('lock', afLock); br.classList.toggle('lock', afLock);
+    if (moved > 0) { drawLens(t); readouts(t); }
+    prevT = t;
+    // 장면은 30fps 정도로만 다시 그려요 (줌 중에는 매 프레임)
+    sceneTimer += dt;
+    if (moved > 0 || focusErr > 0 || dirty || (!RM && sceneTimer > 1 / 30)) { render(now / 1000); sceneTimer = 0; dirty = false; }
+    requestAnimationFrame(frame);
+  }
+  drawLens(0); readouts(0); resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

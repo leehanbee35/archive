@@ -1,0 +1,350 @@
+<!doctype html>
+<!-- meta: {"name":"볼주머니 Cookie Consent","cat":"입력","desc":"쿠키 스위치를 켤 때마다 햄스터가 날아온 쿠키를 받아 볼에 쏙 넣고, 다 허용하면 고깔모자를 써요","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>볼주머니 Cookie Consent</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{display:grid;place-items:center;min-height:100vh;padding:28px 16px;overflow-x:hidden;
+    background:#f1ece5;color:#2a2420;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+
+  .card{width:100%;max-width:340px;background:#fff;border-radius:22px;padding:8px 8px 18px;
+    box-shadow:0 1px 2px rgba(60,40,20,.06),0 18px 40px -12px rgba(90,60,30,.22)}
+
+  /* 무대 */
+  .hero{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:324/184;
+    background:linear-gradient(180deg,#fdf1e2 0%,#f9e2cb 70%,#f4d4b8 100%)}
+  .hero svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .bubble{position:absolute;left:12px;top:11px;padding:5px 9px;border-radius:10px 10px 10px 3px;
+    background:rgba(255,255,255,.82);font-size:11px;font-weight:600;color:#7a5236;letter-spacing:-.01em;
+    box-shadow:0 2px 6px rgba(120,70,30,.08);transform-origin:0 100%;
+    transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+  .bubble.pop{transform:scale(.82);opacity:.4;transition:none}
+
+  .body{padding:16px 10px 0}
+  h1{font-size:16px;font-weight:700;letter-spacing:-.02em}
+  .sub{margin-top:3px;font-size:12px;color:#8b8178}
+
+  .list{margin-top:12px;border-top:1px solid #efe9e2}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #efe9e2}
+  .row:last-child{border-bottom:0}
+  .row b{display:block;font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+  .row span{display:block;margin-top:2px;font-size:11px;color:#9a9087}
+
+  /* 스위치 */
+  .sw{flex:none;position:relative;width:38px;height:22px;border:0;border-radius:11px;cursor:pointer;
+    background:#e6e0d9;transition:background-color .25s;-webkit-tap-highlight-color:transparent}
+  .sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .32s cubic-bezier(.3,1.5,.5,1)}
+  .sw[aria-checked="true"]{background:#e0803f}
+  .sw[aria-checked="true"]::after{transform:translateX(16px)}
+  .sw:focus-visible,.btn:focus-visible{outline:2px solid #e0803f;outline-offset:3px}
+
+  .btns{display:flex;gap:8px;margin-top:14px}
+  .btn{flex:1;height:38px;border-radius:19px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+    transition:transform .15s,background-color .2s}
+  .btn:active{transform:scale(.97)}
+  .btn.dark{background:#231d19;color:#fff;border:0}
+  .btn.dark:hover{background:#3a2f28}
+  .btn.line{background:#fff;color:#231d19;border:1px solid #e4ddd5}
+  .btn.line:hover{background:#f7f3ef}
+
+  .hint{font-size:11.5px;color:#a79d93;text-align:center}
+
+  @media (prefers-reduced-motion:reduce){
+    .sw::after,.bubble{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 324 184" id="svg">
+        <defs>
+          <radialGradient id="fur" cx="40%" cy="30%" r="75%">
+            <stop offset="0" stop-color="#fbc68c"/><stop offset=".55" stop-color="#ee9f5c"/><stop offset="1" stop-color="#d9803f"/>
+          </radialGradient>
+          <radialGradient id="pouch" cx="45%" cy="35%" r="70%">
+            <stop offset="0" stop-color="#fbcf9c"/><stop offset="1" stop-color="#eca063"/>
+          </radialGradient>
+          <radialGradient id="cush" cx="50%" cy="30%" r="70%">
+            <stop offset="0" stop-color="#b9d2b0"/><stop offset="1" stop-color="#86ac83"/>
+          </radialGradient>
+          <radialGradient id="ck" cx="40%" cy="35%" r="70%">
+            <stop offset="0" stop-color="#f0b76c"/><stop offset="1" stop-color="#c98742"/>
+          </radialGradient>
+          <g id="cookie">
+            <circle r="9" fill="url(#ck)"/>
+            <circle r="9" fill="none" stroke="#b5742f" stroke-width="1"/>
+            <circle cx="-3" cy="-3" r="1.6" fill="#5a3320"/><circle cx="3.5" cy="-1" r="1.4" fill="#5a3320"/>
+            <circle cx="-1" cy="3.6" r="1.5" fill="#5a3320"/><circle cx="4" cy="4" r="1" fill="#5a3320"/>
+          </g>
+        </defs>
+
+        <!-- 배경 보케 -->
+        <g opacity=".55">
+          <circle cx="34" cy="40" r="22" fill="#fff"/><circle cx="292" cy="28" r="16" fill="#fff"/>
+          <circle cx="262" cy="70" r="9" fill="#fff"/><circle cx="60" cy="96" r="7" fill="#fff"/>
+        </g>
+        <!-- 방석 -->
+        <ellipse cx="162" cy="174" rx="92" ry="10" fill="#c99a76" opacity=".35"/>
+        <ellipse cx="162" cy="163" rx="84" ry="17" fill="url(#cush)"/>
+        <path d="M86 160 Q162 182 238 160" fill="none" stroke="#7a9f77" stroke-width="1.2" stroke-dasharray="3 4" opacity=".7"/>
+
+        <!-- 햄스터 -->
+        <g id="ham">
+          <g id="earL"><circle cx="133" cy="72" r="12" fill="#e5914f"/><circle cx="133" cy="73" r="7" fill="#f3aaa2"/></g>
+          <g id="earR"><circle cx="191" cy="72" r="12" fill="#e5914f"/><circle cx="191" cy="73" r="7" fill="#f3aaa2"/></g>
+          <path d="M162 64 C198 64 220 90 220 122 C220 151 198 164 162 164 C126 164 104 151 104 122 C104 90 126 64 162 64Z" fill="url(#fur)"/>
+          <path d="M139 76 C152 68 172 68 185 76 C176 82 148 82 139 76Z" fill="#cf7638" opacity=".45"/>
+          <ellipse cx="162" cy="138" rx="35" ry="25" fill="#fff3e3"/>
+          <ellipse cx="162" cy="114" rx="21" ry="13" fill="#fff3e3"/>
+          <!-- 발 -->
+          <ellipse cx="141" cy="162" rx="10" ry="5" fill="#f4bfae"/>
+          <ellipse cx="183" cy="162" rx="10" ry="5" fill="#f4bfae"/>
+          <!-- 볼주머니 -->
+          <g id="cheekL">
+            <ellipse cx="0" cy="0" rx="14" ry="11" fill="url(#pouch)" stroke="#dc8546" stroke-width=".7" stroke-opacity=".45"/>
+            <ellipse cx="2" cy="2" rx="7" ry="4.2" fill="#f49a8c" opacity=".55"/>
+            <path d="M-6 -3 L-26 -7 M-6 1 L-27 2" stroke="#b77a4e" stroke-width=".8" stroke-linecap="round" opacity=".7"/>
+          </g>
+          <g id="cheekR">
+            <ellipse cx="0" cy="0" rx="14" ry="11" fill="url(#pouch)" stroke="#dc8546" stroke-width=".7" stroke-opacity=".45"/>
+            <ellipse cx="-2" cy="2" rx="7" ry="4.2" fill="#f49a8c" opacity=".55"/>
+            <path d="M6 -3 L26 -7 M6 1 L27 2" stroke="#b77a4e" stroke-width=".8" stroke-linecap="round" opacity=".7"/>
+          </g>
+          <!-- 눈 -->
+          <g id="eyeL" transform="translate(146 101)">
+            <g class="open"><ellipse rx="5" ry="6" fill="#2b1d17"/><circle cx="-1.6" cy="-2.2" r="1.8" fill="#fff"/></g>
+            <path class="shut" d="M-5.5 0 Q0 4 5.5 0" fill="none" stroke="#2b1d17" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g id="eyeR" transform="translate(178 101)">
+            <g class="open"><ellipse rx="5" ry="6" fill="#2b1d17"/><circle cx="-1.6" cy="-2.2" r="1.8" fill="#fff"/></g>
+            <path class="shut" d="M-5.5 0 Q0 4 5.5 0" fill="none" stroke="#2b1d17" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <ellipse cx="162" cy="109" rx="3.4" ry="2.4" fill="#e47f86"/>
+          <path id="mouth" d="M156 114 Q159 117.5 162 114 Q165 117.5 168 114" fill="none" stroke="#8a4b34" stroke-width="1.3" stroke-linecap="round"/>
+          <!-- 앞발 -->
+          <ellipse id="pawL" cx="152" cy="140" rx="6" ry="5" fill="#f6c6b7"/>
+          <ellipse id="pawR" cx="172" cy="140" rx="6" ry="5" fill="#f6c6b7"/>
+          <!-- 고깔모자 -->
+          <g id="hat" opacity="0">
+            <path d="M-14 0 L0 -34 L14 0 Q0 5 -14 0Z" fill="#7bb3ee"/>
+            <path d="M-9.6 -10 L-5.5 -20 L5.5 -20 L9.6 -10Z" fill="#fff" opacity=".85"/>
+            <path d="M-3.4 -26 L0 -34 L3.4 -26Z" fill="#fff" opacity=".85"/>
+            <circle cy="-35" r="4.6" fill="#ffd25e"/>
+          </g>
+        </g>
+        <g id="zzz" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="700" fill="#b58a68"></g>
+        <g id="fx"></g>
+      </svg>
+      <div class="bubble" id="bubble" aria-live="polite">쿨쿨…</div>
+    </div>
+
+    <div class="body">
+      <h1>쿠키 설정</h1>
+      <p class="sub">허용한 쿠키는 전부 햄스터 보리가 먹어요.</p>
+      <div class="list">
+        <div class="row"><div><b id="l0">분석</b><span>어떤 기능이 잘 쓰이는지 알려줘요</span></div>
+          <button class="sw" role="switch" aria-checked="false" aria-labelledby="l0" data-k="0"></button></div>
+        <div class="row"><div><b id="l1">마케팅</b><span>관심 있을 만한 소식만 골라 보내요</span></div>
+          <button class="sw" role="switch" aria-checked="false" aria-labelledby="l1" data-k="1"></button></div>
+        <div class="row"><div><b id="l2">맞춤 설정</b><span>자주 쓰는 화면 설정을 기억해요</span></div>
+          <button class="sw" role="switch" aria-checked="false" aria-labelledby="l2" data-k="2"></button></div>
+      </div>
+      <div class="btns">
+        <button class="btn dark" id="all">모두 허용</button>
+        <button class="btn line" id="none">모두 거부</button>
+      </div>
+    </div>
+  </div>
+  <p class="hint">스위치를 켜면 보리가 쿠키를 받아먹어요</p>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const rm = matchMedia('(prefers-reduced-motion: reduce)');
+  const ham = $('ham'), hat = $('hat'), fx = $('fx'), zzz = $('zzz'), mouth = $('mouth'), bubble = $('bubble');
+  const cheekL = $('cheekL'), cheekR = $('cheekR'), pawL = $('pawL'), pawR = $('pawR');
+  const eyes = [$('eyeL'), $('eyeR')].map(g => ({ open: g.querySelector('.open'), shut: g.querySelector('.shut') }));
+  const sws = [...document.querySelectorAll('.sw')];
+  const MOUTH = [162, 114];
+
+  // 스프링 하나
+  const spring = (x, k = 260, d = 18) => ({ x, v: 0, t: x, k, d });
+  const stepS = (s, dt) => { const a = s.k * (s.t - s.x) - s.d * s.v; s.v += a * dt; s.x += s.v * dt; };
+  const S = {
+    cheek: spring(1, 340, 13),   // 볼 크기
+    paw: spring(0, 300, 20),     // 앞발 들기
+    squash: spring(1, 420, 12),  // 몸 찌그러짐
+    hat: spring(-90, 210, 15),   // 모자 높이
+    tilt: spring(-5, 90, 12),    // 고개 기울기
+    open: spring(0, 160, 20),    // 눈 뜬 정도
+  };
+
+  const eaten = new Set();   // 볼에 들어간 쿠키
+  const flying = [];         // 날아가는 쿠키
+  const bits = [];           // 부스러기·색종이
+  let chew = 0, lastAct = -9, now = 0, nextBlink = 2;
+
+  const say = txt => { if (bubble.textContent === txt) return; bubble.textContent = txt; bubble.classList.add('pop'); void bubble.offsetWidth; bubble.classList.remove('pop'); };
+
+  function mkCookie() { const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#cookie'); fx.appendChild(u); return u; }
+
+  function eat(k) {
+    eaten.add(k); chew = 0.9; lastAct = now;
+    S.cheek.v += 6; S.squash.v -= 2.2;
+    crumbs(MOUTH[0] + (Math.random() < .5 ? -10 : 10), MOUTH[1] + 2, 5, ['#d9994f', '#b5742f', '#f0b76c']);
+    if (eaten.size === 3) { S.hat.t = 0; S.hat.v = 0; confetti(); say('볼이 꽉 찼어요!'); }
+    else say(['냠!', '냠냠!', '하나 더!'][eaten.size - 1] || '냠냠!');
+  }
+
+  // 켜기: 오른쪽 아래에서 쿠키가 포물선을 그리며 날아와요
+  function launch(k, delay = 0) {
+    lastAct = now;
+    if (rm.matches) { eat(k); return; }
+    const sx = 340 + Math.random() * 14, sy = 196;
+    flying.push({ k, el: mkCookie(), t: -delay, dur: .56, x0: sx, y0: sy, cx: 252, cy: 8 + Math.random() * 16, mode: 'in', spin: 0 });
+  }
+
+  // 끄기: 볼에서 쿠키를 하나 퉤 뱉어요
+  function spit(k) {
+    const f = flying.find(f => f.k === k && f.mode === 'in');
+    if (f) { f.mode = 'drop'; f.vx = 60; f.vy = -40; f.px = f.lx; f.py = f.ly; return; }
+    if (!eaten.has(k)) return;
+    eaten.delete(k); lastAct = now; S.tilt.v += 40;
+    if (eaten.size < 3) S.hat.t = -90;
+    say(eaten.size ? '아까운데…' : '…쿨쿨');
+    if (rm.matches) return;
+    const el = mkCookie();
+    flying.push({ k, el, mode: 'drop', px: MOUTH[0], py: MOUTH[1] + 4, vx: 110 + Math.random() * 40, vy: -150, t: 0, spin: 0 });
+  }
+
+  function crumbs(x, y, n, cols) {
+    if (rm.matches) return;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', (1 + Math.random() * 1.3).toFixed(1)); c.setAttribute('fill', cols[i % cols.length]); fx.appendChild(c);
+      bits.push({ el: c, x, y, vx: (Math.random() - .5) * 120, vy: -40 - Math.random() * 80, life: .6, g: 380, rot: 0 });
+    }
+  }
+  function confetti() {
+    if (rm.matches) return;
+    const cols = ['#7bb3ee', '#ffd25e', '#f49a8c', '#8fcf9a', '#fff'];
+    for (let i = 0; i < 22; i++) {
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('width', 4); r.setAttribute('height', 2.4); r.setAttribute('x', -2); r.setAttribute('y', -1.2);
+      r.setAttribute('fill', cols[i % cols.length]); fx.appendChild(r);
+      const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, sp = 120 + Math.random() * 130;
+      bits.push({ el: r, x: 166, y: 40, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.3, g: 260, rot: Math.random() * 360, vr: (Math.random() - .5) * 900 });
+    }
+  }
+
+  // 스위치·버튼
+  function setSw(k, on, delay) {
+    const b = sws[k]; if ((b.getAttribute('aria-checked') === 'true') === on) return false;
+    b.setAttribute('aria-checked', on); on ? launch(k, delay) : spit(k); return true;
+  }
+  sws.forEach(b => b.addEventListener('click', () => setSw(+b.dataset.k, b.getAttribute('aria-checked') !== 'true', 0)));
+  $('all').addEventListener('click', () => { let d = 0; sws.forEach((b, k) => { if (setSw(k, true, d)) d += .24; }); });
+  $('none').addEventListener('click', () => sws.forEach((b, k) => setSw(k, false)));
+
+  // Zzz
+  const zs = [0, 1, 2].map(i => { const t = document.createElementNS(NS, 'text'); t.textContent = 'z'; zzz.appendChild(t); return t; });
+
+  const bez = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+  let prev = performance.now();
+  function frame(ts) {
+    let dt = Math.min(.05, (ts - prev) / 1000); prev = ts; now += dt;
+    const reduce = rm.matches;
+    const awake = eaten.size > 0 || flying.length > 0 || now - lastAct < 1.4;
+
+    // 날아가는 쿠키
+    let reaching = 0;
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const f = flying[i]; f.t += dt;
+      if (f.mode === 'in') {
+        if (f.t < 0) { f.el.setAttribute('opacity', 0); continue; }
+        const p = Math.min(1, f.t / f.dur);
+        if (p > .55) reaching = Math.max(reaching, (p - .55) / .45);
+        const x = bez(f.x0, f.cx, MOUTH[0], p), y = bez(f.y0, f.cy, MOUTH[1], p);
+        const sc = p > .86 ? 1 - (p - .86) / .14 * .7 : 1;
+        f.lx = x; f.ly = y; f.spin += dt * 540;
+        f.el.setAttribute('opacity', 1);
+        f.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${f.spin.toFixed(0)}) scale(${sc.toFixed(3)})`);
+        if (p >= 1) { f.el.remove(); flying.splice(i, 1); eat(f.k); }
+      } else {
+        f.vy += 520 * dt; f.px += f.vx * dt; f.py += f.vy * dt; f.spin += dt * 400;
+        const o = Math.max(0, 1 - f.t / .9);
+        f.el.setAttribute('opacity', o.toFixed(2));
+        f.el.setAttribute('transform', `translate(${f.px.toFixed(1)} ${f.py.toFixed(1)}) rotate(${f.spin.toFixed(0)})`);
+        if (f.py > 220 || o <= 0) { f.el.remove(); flying.splice(i, 1); }
+      }
+    }
+    // 부스러기
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i]; b.life -= dt; b.vy += b.g * dt; b.vx *= .985; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += (b.vr || 0) * dt;
+      b.el.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(0)})`);
+      b.el.setAttribute('opacity', Math.min(1, b.life * 2.5).toFixed(2));
+      if (b.life <= 0) { b.el.remove(); bits.splice(i, 1); }
+    }
+
+    // 목표값
+    S.cheek.t = 1 + eaten.size * .2;
+    S.paw.t = reaching > 0 ? 1 : 0;
+    S.tilt.t = awake ? 0 : -5;
+    S.open.t = awake ? 1 : 0;
+    if (awake && now > nextBlink) { S.open.x = .05; nextBlink = now + 2.2 + Math.random() * 2.5; }
+    const sub = 4;
+    for (const k in S) for (let i = 0; i < sub; i++) stepS(S[k], dt / sub);
+    if (reduce) for (const k in S) { S[k].x = S[k].t; S[k].v = 0; }
+    if (chew > 0) chew -= dt;
+
+    // 햄스터 그리기
+    const breathe = reduce ? 0 : Math.sin(now * (awake ? 3.2 : 1.9)) * (awake ? .008 : .018);
+    const sq = S.squash.x;
+    ham.setAttribute('transform', `rotate(${S.tilt.x.toFixed(2)} 162 164) translate(162 164) scale(${(2 - sq + breathe * .4).toFixed(4)} ${(sq + breathe).toFixed(4)}) translate(-162 -164)`);
+    const chewW = chew > 0 && !reduce ? Math.sin(now * 26) * .06 * Math.min(1, chew * 2) : 0;
+    const c = Math.max(.6, S.cheek.x);
+    cheekL.setAttribute('transform', `translate(${(138 - (c - 1) * 9).toFixed(2)} ${(120 + (c - 1) * 4).toFixed(2)}) scale(${(c + chewW).toFixed(3)} ${(c - chewW).toFixed(3)})`);
+    cheekR.setAttribute('transform', `translate(${(186 + (c - 1) * 9).toFixed(2)} ${(120 + (c - 1) * 4).toFixed(2)}) scale(${(c - chewW).toFixed(3)} ${(c + chewW).toFixed(3)})`);
+    const pw = S.paw.x;
+    pawL.setAttribute('transform', `translate(${(pw * 3).toFixed(2)} ${(-pw * 17).toFixed(2)})`);
+    pawR.setAttribute('transform', `translate(${(-pw * 3).toFixed(2)} ${(-pw * 17).toFixed(2)})`);
+    mouth.setAttribute('d', chew > 0 && !reduce && Math.sin(now * 26) > 0 ? 'M157 114 Q162 119.5 167 114' : 'M156 114 Q159 117.5 162 114 Q165 117.5 168 114');
+    const op = Math.max(0, Math.min(1, S.open.x));
+    eyes.forEach(e => {
+      e.open.setAttribute('transform', `scale(1 ${Math.max(.08, op).toFixed(3)})`);
+      e.open.style.opacity = op > .22 ? 1 : 0; e.shut.style.opacity = op > .22 ? 0 : 1;
+    });
+    const hy = S.hat.x;
+    hat.setAttribute('opacity', hy < -70 ? 0 : 1);
+    hat.setAttribute('transform', `translate(170 ${(68 + hy).toFixed(1)}) rotate(${(14 + (hy * .25)).toFixed(1)})`);
+
+    // Zzz: 잠들었을 때만
+    const sleepy = 1 - op;
+    zs.forEach((z, i) => {
+      const ph = reduce ? i / 3 + .2 : (now * .45 + i / 3) % 1;
+      z.setAttribute('x', (196 + ph * 26 + i * 2).toFixed(1)); z.setAttribute('y', (70 - ph * 40).toFixed(1));
+      z.setAttribute('font-size', (8 + ph * 7).toFixed(1));
+      z.setAttribute('opacity', (sleepy * Math.sin(ph * Math.PI) * .9).toFixed(2));
+    });
+    if (!awake && eaten.size === 0 && bubble.textContent !== '쿨쿨…' && now - lastAct > 2) say('쿨쿨…');
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

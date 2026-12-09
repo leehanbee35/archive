@@ -1,0 +1,498 @@
+<!doctype html>
+<!-- meta: {"name":"네온 여관 Range Picker","cat":"입력","desc":"날짜를 끌어 숙박 기간을 고르면 유리관이 늘어나다가 손을 떼는 순간 네온이 깜빡이며 켜지고, 지우면 주황빛으로 식으며 꺼져요.","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네온 여관 Range Picker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --neon:#ff4f9e; --neon-rgb:255,79,158;
+    --bg:#0c0a0e; --card:#141117; --line:rgba(255,255,255,.07);
+    --ink:#efeaf1; --mute:#8a8290; --dim:#5a5360;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  html{overflow-x:hidden}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);overflow-x:hidden;
+    display:grid;place-items:center;min-height:100vh;padding:28px 14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 네온이 켜지면 카드 뒤 공기가 물들어요 */
+  .ambient{position:fixed;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(60% 50% at 38% 45%,rgba(var(--neon-rgb),.16),transparent 70%)}
+  .card{
+    position:relative;width:min(920px,100%);
+    display:grid;grid-template-columns:1.45fr 1fr;
+    background:linear-gradient(180deg,#17141a,#110f13);
+    border:1px solid var(--line);border-radius:22px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .cal{padding:26px 30px 20px;border-right:1px solid var(--line);min-width:0}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  .kicker{font-size:10.5px;letter-spacing:.14em;color:var(--mute);margin-bottom:6px}
+  .month{font-size:26px;font-weight:650;letter-spacing:-.02em}
+  .month span{color:var(--dim);font-weight:400;margin-left:6px}
+  .nav{display:flex;gap:6px}
+  .nav button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(255,255,255,.03);color:var(--ink);cursor:pointer;display:grid;place-items:center;
+    transition:background .2s,border-color .2s}
+  .nav button:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+  .nav svg{width:12px;height:12px}
+  .wk,.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .wk div{text-align:center;font-size:10.5px;color:var(--dim);padding-bottom:8px;letter-spacing:.06em}
+  .gridwrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+  .gridwrap canvas{position:absolute;pointer-events:none}
+  .grid{position:relative}
+  .day,.pad{position:relative;height:56px}
+  .day{display:flex;flex-direction:column;align-items:center;padding-top:9px;cursor:pointer;border-radius:10px}
+  .day::before{content:"";position:absolute;inset:3px 4px;border-radius:9px;background:rgba(255,255,255,.045);opacity:0;transition:opacity .2s}
+  .day:hover::before{opacity:1}
+  .num{position:relative;font-size:15px;font-weight:500;line-height:18px;color:var(--ink)}
+  .pr{position:relative;margin-top:5px;font:10px/1 var(--mono);color:var(--dim);letter-spacing:.02em}
+  .day.off{cursor:not-allowed}
+  .day.off::before{display:none}
+  .day.off .num{color:#4a444f;text-decoration:line-through;text-decoration-thickness:1px}
+  .day.off .pr{color:#4a444f}
+  .day.in .num{color:#1c0711;font-weight:700}
+  .day.in::before{display:none}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .hint{font-size:11.5px;color:var(--mute)}
+  .gas{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mute)}
+  .gas button{width:16px;height:16px;border-radius:50%;border:2px solid #17141a;cursor:pointer;
+    background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.14);transition:box-shadow .2s,transform .2s}
+  .gas button[aria-pressed="true"]{box-shadow:0 0 0 1.5px var(--c),0 0 10px var(--c)}
+  .gas button:hover{transform:scale(1.12)}
+
+  .panel{padding:26px 26px 24px;display:flex;flex-direction:column;min-width:0}
+  .sign{position:relative;height:58px;border-radius:12px;background:linear-gradient(180deg,#0b090c,#100d11);
+    border:1px solid rgba(255,255,255,.06);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
+  .sign svg{position:absolute;inset:0;width:100%;height:100%}
+  .sign .on{opacity:0;filter:drop-shadow(0 0 2px rgba(var(--neon-rgb),.9)) drop-shadow(0 0 9px rgba(var(--neon-rgb),.7))}
+  .sign .bolt{position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#2c2830;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+  .name{margin-top:20px;font-size:21px;font-weight:700;letter-spacing:-.02em}
+  .sub{margin-top:4px;font-size:12.5px;color:#b9b1bd}
+  .loc{margin-top:8px;font:10.5px/1.4 var(--mono);color:var(--mute);letter-spacing:.04em}
+  .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .lab{font-size:10.5px;color:var(--mute);letter-spacing:.08em}
+  .val{margin-top:5px;font-size:13.5px;font-weight:550;transition:color .3s}
+  .val.empty{color:var(--dim);font-weight:400}
+  .nights{display:flex;align-items:flex-end;justify-content:space-between;margin-top:16px}
+  .big{font-size:52px;font-weight:300;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .big small{font-size:14px;font-weight:450;color:var(--mute);margin-left:6px;letter-spacing:0}
+  .clear{font:inherit;font-size:11.5px;color:#c9c1cc;background:rgba(255,255,255,.04);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;cursor:pointer;transition:opacity .3s,background .2s}
+  .clear:hover{background:rgba(255,255,255,.09)}
+  .clear[disabled]{opacity:0;pointer-events:none}
+  .rows{margin-top:16px;font-size:12px;color:#b2aab6}
+  .rows div{display:flex;justify-content:space-between;padding:5px 0}
+  .rows b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+  .rows .tot{margin-top:4px;padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px}
+  .rows .tot b{font-weight:700}
+  .book{margin-top:auto;padding-top:18px}
+  .book button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;
+    padding:7px 7px 7px 18px;border-radius:999px;background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.1);transition:border-color .4s,box-shadow .4s,background .4s,color .3s}
+  .book .pill{font-size:12px;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mute);
+    font-variant-numeric:tabular-nums;transition:background .4s,color .4s,box-shadow .4s;white-space:nowrap}
+  .book button[disabled]{cursor:default;color:var(--dim)}
+  .book.live button{border-color:rgba(var(--neon-rgb),.55);box-shadow:0 0 0 1px rgba(var(--neon-rgb),.15),0 0 24px rgba(var(--neon-rgb),.18);background:rgba(var(--neon-rgb),.05)}
+  .book.live .pill{background:var(--neon);color:#1c0711;box-shadow:0 0 14px rgba(var(--neon-rgb),.55)}
+  .book.live button:hover .pill{transform:translateX(2px)}
+  .book .pill{transition:background .4s,color .4s,box-shadow .4s,transform .25s}
+
+  @media (max-width:760px){
+    .card{grid-template-columns:1fr}
+    .cal{border-right:0;border-bottom:1px solid var(--line);padding:22px 18px 16px}
+    .panel{padding:22px 20px}
+  }
+  @media (max-width:420px){
+    .month{font-size:22px}
+    .day,.pad{height:52px}
+    .num{font-size:14px}
+    .pr{font-size:9px}
+    .big{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<div class="ambient" id="amb"></div>
+<section class="card">
+  <div class="cal">
+    <div class="head">
+      <div>
+        <div class="kicker">머물 밤 고르기</div>
+        <div class="month" id="mTitle">3월<span>2027</span></div>
+      </div>
+      <div class="nav">
+        <button id="prev" aria-label="이전 달"><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="next" aria-label="다음 달"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="wk"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
+    <div class="gridwrap" id="gw">
+      <canvas id="cv"></canvas>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="foot">
+      <div class="hint">체크인 날을 누른 채 체크아웃까지 끌어 보세요 · 1박 요금(만 원)</div>
+      <div class="gas" role="group" aria-label="튜브 색">튜브 색
+        <button style="--c:#ff4f9e" data-c="255,79,158" aria-pressed="true" aria-label="분홍"></button>
+        <button style="--c:#4fc3ff" data-c="79,195,255" aria-pressed="false" aria-label="하늘"></button>
+        <button style="--c:#ff9a3c" data-c="255,154,60" aria-pressed="false" aria-label="주황"></button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="sign" aria-hidden="true">
+      <i class="bolt" style="left:10px"></i><i class="bolt" style="right:10px"></i>
+      <svg class="off" viewBox="0 0 240 58" preserveAspectRatio="xMidYMid meet">
+        <g transform="translate(6 0)" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M44 17a12 12 0 1 0 9 19 9.5 9.5 0 1 1-9-19z"/>
+          <text x="66" y="36" font-family="Georgia,serif" font-size="17" letter-spacing="4.5" stroke-width="1">SALTWIND</text>
+
+        </g>
+      </svg>
+      <svg class="on" id="signOn" viewBox="0 0 240 58" preserveAspectRatio="xMidYMid meet">
+        <g transform="translate(6 0)" fill="none" stroke="var(--neon)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M44 17a12 12 0 1 0 9 19 9.5 9.5 0 1 1-9-19z"/>
+          <text x="66" y="36" font-family="Georgia,serif" font-size="17" letter-spacing="4.5" stroke-width="1" stroke="#ffe3f0" style="stroke:color-mix(in srgb,var(--neon) 45%,#fff)">SALTWIND</text>
+
+        </g>
+      </svg>
+    </div>
+    <div class="name">소금바람 모텔</div>
+    <div class="sub">12호실 · 퀸 침대 하나 · 창밖이 염전이에요</div>
+    <div class="loc">7번 국도 끝 · 주차 무료</div>
+
+    <div class="dates">
+      <div><div class="lab">체크인</div><div class="val empty" id="cin">날짜를 골라 주세요</div></div>
+      <div><div class="lab">체크아웃</div><div class="val empty" id="cout">—</div></div>
+    </div>
+    <div class="nights">
+      <div class="big"><span id="nN">0</span><small>박</small></div>
+      <button class="clear" id="clr" disabled>✕ 지우기</button>
+    </div>
+    <div class="rows">
+      <div><span id="lStay">숙박</span><b id="vStay">0원</b></div>
+      <div><span>청소비</span><b id="vClean">0원</b></div>
+      <div class="tot"><span>합계</span><b id="vTot">0원</b></div>
+    </div>
+    <div class="book" id="book">
+      <button id="go" disabled><span id="goTxt">12호실 잡기</span><span class="pill" id="goPill">0원 →</span></button>
+    </div>
+  </aside>
+</section>
+
+<script>
+(() => {
+  const DAY = 864e5, PAD = 40, CLEAN = 15000;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const gw = $('gw'), grid = $('grid'), cv = $('cv'), ctx = cv.getContext('2d');
+  const dn = (y, m, d) => Math.round(Date.UTC(y, m, d) / DAY);
+  const dt = n => new Date(n * DAY);
+  const WD = ['일','월','화','수','목','금','토'];
+  const won = v => v.toLocaleString('ko-KR') + '원';
+
+  // 마감된 날은 날짜로 정해지는 의사난수예요
+  const off = n => ((Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39) >>> 0) >>> 9) % 100 < 9;
+  const price = n => { const w = dt(n).getUTCDay(); return w === 5 ? 82000 : w === 6 ? 89000 : w === 0 ? 64000 : 68000; };
+
+  let vy = 2027, vm = 2, first = 0, rows = 5;
+  let lo = null, hi = null, anchor = null, mode = 'idle';
+  let rgb = '255,79,158';
+
+  // 그림 상태
+  let vLo = null, vHi = null;
+  let igniteAt = null, emberAt = null, clearing = false;
+  let stutterAt = -1e9, stutterSeg = -1, nextStutter = 0;
+  let shownN = 0, targetN = 0;
+  let geo = null, dpr = 1, W = 0, H = 0, inKey = '';
+
+  /* ---------- 달력 그리기 ---------- */
+  function render() {
+    const f = dn(vy, vm, 1), lead = (dt(f).getUTCDay() + 6) % 7;
+    const days = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
+    first = f - lead; rows = Math.ceil((lead + days) / 7);
+    $('mTitle').innerHTML = (vm + 1) + '월<span>' + vy + '</span>';
+    let h = '';
+    for (let i = 0; i < rows * 7; i++) {
+      const n = first + i, d = dt(n);
+      if (d.getUTCMonth() !== vm) { h += '<div class="pad"></div>'; continue; }
+      const o = off(n);
+      h += `<div class="day${o ? ' off' : ''}" data-n="${n}"><span class="num">${d.getUTCDate()}</span><span class="pr">${o ? '마감' : (price(n) / 1e4).toFixed(1)}</span></div>`;
+    }
+    grid.innerHTML = h; inKey = '';
+    measure(); syncVis(true); kick();
+  }
+
+  function measure() {
+    const cells = grid.children, c0 = cells[0], c1 = cells[1];
+    const num = grid.querySelector('.num');
+    const ny = num ? num.offsetTop + num.offsetHeight / 2 : 18;
+    const pitch = c1.offsetLeft - c0.offsetLeft;
+    geo = { pitch, x0: c0.offsetLeft + c0.offsetWidth / 2, L: c0.offsetLeft, R: cells[6].offsetLeft + cells[6].offsetWidth, rowY: [], rowB: [] };
+    for (let r = 0; r < rows; r++) { const c = cells[r * 7]; geo.rowY.push(c.offsetTop + ny); geo.rowB.push(c.offsetTop + c.offsetHeight); }
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = gw.clientWidth + PAD * 2; H = gw.clientHeight + PAD * 2;
+    cv.style.left = cv.style.top = -PAD + 'px';
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  }
+
+  /* ---------- 범위 계산 ---------- */
+  function normalize(a, b) {
+    if (b >= a) { let e = a; while (e < b && !off(e)) e++; return [a, e]; } // 마감일은 체크아웃만 가능
+    let s = a; while (s > b && !off(s - 1)) s--; return [s, a];
+  }
+  const idx = n => n - first;
+  function syncVis(snap) {
+    if (lo == null) { vLo = vHi = null; return; }
+    if (vLo == null || snap || reduce) { vLo = idx(lo); vHi = idx(hi); }
+  }
+
+  /* ---------- 깜빡임 곡선 ---------- */
+  const IGN = [[0,0],[45,.7],[85,0],[160,.14],[200,.9],[240,.22],[320,1],[370,.68],[450,1]];
+  const STU = [[0,1],[30,.3],[70,1],[110,.5],[170,1]];
+  function curve(seq, t) {
+    if (t <= 0) return seq[0][1];
+    for (let i = 1; i < seq.length; i++) if (t < seq[i][0]) {
+      const [t0, v0] = seq[i - 1], [t1, v1] = seq[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+    }
+    return seq[seq.length - 1][1];
+  }
+  function litOf(seg, now) {
+    if (igniteAt == null) return 0;
+    const t = now - igniteAt - seg * 110;
+    if (t < 0) return 0;
+    if (reduce) return 1;
+    let v = curve(IGN, t);
+    if (t > 450) v *= .975 + .025 * Math.sin(now / 41 + seg * 2.3);
+    if (seg === stutterSeg) v *= curve(STU, now - stutterAt);
+    return v;
+  }
+  function emberOf(now) {
+    if (emberAt == null || reduce) return 0;
+    const t = now - emberAt;
+    return t < 90 ? t / 90 * .9 : Math.max(0, .9 * (1 - (t - 90) / 950));
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function segments() {
+    const g = geo, out = [], half = g.pitch * .37;
+    const xAt = c => g.x0 + c * g.pitch;
+    for (let r = 0; r < rows; r++) {
+      const a = r * 7, b = a + 6;
+      if (vHi < a || vLo > b) continue;
+      const s = Math.max(vLo, a), e = Math.min(vHi, b);
+      const oL = vLo < a - .001, oR = vHi > b + .001;
+      const xl = oL ? g.L - 4 : xAt(s - a) - half;
+      const xr = oR ? xAt(6) + half + (g.R + 4 - xAt(6) - half) * Math.min(1, vHi - b) : xAt(e - a) + half;
+      out.push({ r, xl, xr: Math.max(xr, xl + 20), y: g.rowY[r], b: g.rowB[r], oL, oR });
+    }
+    return out;
+  }
+  function stroke(x1, x2, y, w, style, blur, shadow) {
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+    ctx.lineWidth = w; ctx.strokeStyle = style;
+    ctx.shadowBlur = blur ? blur * dpr : 0; ctx.shadowColor = shadow || 'transparent';
+    ctx.stroke();
+  }
+  function cable(a, b, L) {
+    const r = 8, xo = a.xr + 10, xi = b.xl - 10, ym = a.b;
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(a.xr, a.y);
+      ctx.arcTo(xo, a.y, xo, ym, r); ctx.arcTo(xo, ym, xi, ym, r);
+      ctx.arcTo(xi, ym, xi, b.y, r); ctx.arcTo(xi, b.y, b.xl, b.y, r); ctx.lineTo(b.xl, b.y);
+    };
+    ctx.shadowBlur = 0; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.lineWidth = 3.4; ctx.strokeStyle = '#060507'; ctx.stroke();
+    ctx.save(); ctx.translate(0, -.9);
+    path(); ctx.lineWidth = 1; ctx.strokeStyle = L > .02 ? `rgba(${rgb},${.08 + .3 * L})` : 'rgba(255,255,255,.1)'; ctx.stroke();
+    ctx.restore();
+    // 전선 고정 클립
+    ctx.fillStyle = 'rgba(255,255,255,.13)';
+    for (let x = xi + geo.pitch; x < xo - geo.pitch * .5; x += geo.pitch * 2) ctx.fillRect(x - 1, ym - 4, 2, 8);
+  }
+  function tube(s, L, E) {
+    const th = Math.max(13, Math.min(17, geo.pitch * .28)), cap = 6;
+    const bl = s.xl + cap, br = s.xr - cap, y = s.y;
+    const p1 = bl + th / 2, p2 = Math.max(p1 + 1, br - th / 2);
+    ctx.lineCap = 'round';
+    if (L > .01) { // 바닥까지 번지는 빛
+      ctx.globalCompositeOperation = 'lighter';
+      stroke(p1, p2, y, th * 1.1, `rgba(${rgb},${.55 * L})`, 34, `rgba(${rgb},${.9 * L})`);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // 유리관
+    stroke(p1, p2, y, th + 2, 'rgba(255,255,255,.12)');
+    stroke(p1, p2, y, th, '#18141b');
+    const g = ctx.createLinearGradient(0, y - th / 2, 0, y + th / 2);
+    g.addColorStop(0, 'rgba(255,255,255,.17)'); g.addColorStop(.42, 'rgba(255,255,255,.035)');
+    g.addColorStop(.8, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(255,255,255,.1)');
+    stroke(p1, p2, y, th, g);
+    // 켜진 가스
+    ctx.globalCompositeOperation = 'lighter';
+    if (L > .01) {
+      stroke(p1, p2, y, th * .74, `rgba(${rgb},${.95 * L})`, 13, `rgba(${rgb},${L})`);
+      stroke(p1, p2, y, th * .32, `rgba(255,236,246,${.85 * L})`, 4, `rgba(255,255,255,${.6 * L})`);
+    }
+    if (E > .01) { // 식어 가는 필라멘트
+      stroke(p1, p2, y, th * .5, `rgba(255,92,36,${.75 * E})`, 10, `rgba(255,80,20,${E})`);
+      stroke(p1, p2, y, th * .16, `rgba(255,184,110,${.7 * E})`);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    stroke(p1 + 2, p2 - 2, y - th * .27, 1.1, `rgba(255,255,255,${.3 - .14 * L})`);
+    // 양 끝 전극
+    for (const x of [s.xl, s.xr - cap - 1]) {
+      const cg = ctx.createLinearGradient(0, y - th * .45, 0, y + th * .45);
+      cg.addColorStop(0, '#9a94a0'); cg.addColorStop(.5, '#3b3740'); cg.addColorStop(1, '#6e6874');
+      ctx.shadowBlur = 0; ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y - th * .45, cap + 1, th * .9, 2) : ctx.rect(x, y - th * .45, cap + 1, th * .9); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x + (x === s.xl ? cap - 1 : 1), y - th * .45, 1, th * .9);
+    }
+  }
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    let maxL = 0;
+    if (vLo == null) return 0;
+    ctx.translate(PAD, PAD);
+    const segs = segments(), E = emberOf(now);
+    segs.forEach((s, i) => { s.L = litOf(i, now); maxL = Math.max(maxL, s.L); });
+    for (let i = 0; i + 1 < segs.length; i++) if (segs[i].oR && segs[i + 1].oL && segs[i + 1].r === segs[i].r + 1) cable(segs[i], segs[i + 1], Math.min(segs[i].L, segs[i + 1].L));
+    segs.forEach(s => tube(s, s.L, E));
+    // 숫자 색 바꾸기 (불이 들어온 줄만)
+    let key = '';
+    segs.forEach(s => { if (s.L > .35) key += s.r + ','; });
+    if (key !== inKey) {
+      inKey = key; const on = new Set(key.split(',').filter(Boolean).map(Number));
+      [...grid.children].forEach((c, i) => c.classList.toggle('in', lo != null && on.has(Math.floor(i / 7)) && i >= idx(lo) && i <= idx(hi)));
+    }
+    segs.length && (draw.n = segs.length);
+    return maxL;
+  }
+
+  /* ---------- 루프 (하나만) ---------- */
+  let running = false, last = 0;
+  function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  function frame(now) {
+    const dts = Math.min(64, now - last); last = now;
+    let busy = false;
+    if (lo != null) {
+      const tl = idx(lo), thv = idx(hi), k = reduce ? 1 : 1 - Math.exp(-dts / 55);
+      if (vLo == null) { vLo = tl; vHi = thv; }
+      vLo += (tl - vLo) * k; vHi += (thv - vHi) * k;
+      if (Math.abs(tl - vLo) > .002 || Math.abs(thv - vHi) > .002) busy = true; else { vLo = tl; vHi = thv; }
+    }
+    // 가끔 한 줄이 지직거려요
+    if (!reduce && igniteAt != null && now - igniteAt > 1600 && now > nextStutter) {
+      stutterSeg = Math.floor(Math.random() * (draw.n || 1)); stutterAt = now; nextStutter = now + 4500 + Math.random() * 6000;
+    }
+    const L = draw(now);
+    if (emberAt != null && now - emberAt < 1100) busy = true;
+    if (clearing && (reduce || now - emberAt >= 1100)) { clearing = false; emberAt = null; lo = hi = null; vLo = vHi = null; inKey = ''; draw(now); }
+    if (igniteAt != null && !reduce) busy = true;
+    // 사인과 주변광
+    const sl = igniteAt == null ? 0 : reduce ? 1 : curve(IGN, now - igniteAt - 260) * (now - igniteAt > 710 ? .97 + .03 * Math.sin(now / 53) : 1);
+    $('signOn').style.opacity = sl.toFixed(3);
+    $('amb').style.opacity = (L * .9).toFixed(3);
+    // 박 수 카운트
+    shownN += (targetN - shownN) * (reduce ? 1 : 1 - Math.exp(-dts / 90));
+    if (Math.abs(targetN - shownN) > .02) busy = true; else shownN = targetN;
+    $('nN').textContent = Math.round(shownN);
+    if (busy && !document.hidden) requestAnimationFrame(frame); else running = false;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+
+  /* ---------- 오른쪽 패널 ---------- */
+  const fmt = n => { const d = dt(n); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WD[d.getUTCDay()]})`; };
+  function panel(done) {
+    const ok = done && lo != null && hi > lo;
+    const nights = ok ? hi - lo : 0;
+    let stay = 0; for (let n = lo; ok && n < hi; n++) stay += price(n);
+    const tot = ok ? stay + CLEAN : 0;
+    $('cin').textContent = ok ? fmt(lo) : '날짜를 골라 주세요'; $('cin').classList.toggle('empty', !ok);
+    $('cout').textContent = ok ? fmt(hi) : '—'; $('cout').classList.toggle('empty', !ok);
+    $('lStay').textContent = ok ? nights + '박 숙박' : '숙박';
+    $('vStay').textContent = won(stay); $('vClean').textContent = won(ok ? CLEAN : 0); $('vTot').textContent = won(tot);
+    const live = ok && done === true;  // 끌고 있는 동안(미리보기)엔 버튼을 아직 켜지 않아요
+    $('goPill').textContent = won(tot) + ' →'; $('go').disabled = !live; $('clr').disabled = !live;
+    $('book').classList.toggle('live', live); $('goTxt').textContent = '12호실 잡기';
+    targetN = nights; kick();
+  }
+
+  /* ---------- 조작 ---------- */
+  function cool() { if (igniteAt != null) { igniteAt = null; emberAt = performance.now(); } }
+  function setRange(a, b) { [lo, hi] = normalize(a, b); kick(); }
+  function commit() {
+    mode = 'idle';
+    if (hi > lo) { igniteAt = performance.now() + 40; emberAt = null; nextStutter = 0; panel(true); }
+    else clearAll();
+  }
+  function clearAll() {
+    mode = 'idle'; anchor = null;
+    if (lo == null) { panel(false); return; }
+    clearing = true; igniteAt = null; emberAt = performance.now(); panel(false);
+  }
+  const dayAt = (x, y) => { const el = document.elementFromPoint(x, y); const d = el && el.closest('.day'); return d && grid.contains(d) ? +d.dataset.n : null; };
+
+  grid.addEventListener('pointerdown', e => {
+    const d = e.target.closest('.day'); if (!d) return;
+    const n = +d.dataset.n;
+    if (mode === 'pick') {               // 두 번째 클릭으로 체크아웃 (마감일도 체크아웃은 돼요)
+      if (n === anchor) { lo = hi = null; vLo = vHi = null; clearAll(); return; }
+      setRange(anchor, n); commit(); return;
+    }
+    if (d.classList.contains('off')) return;
+    clearing = false;
+    cool(); anchor = n; mode = 'drag'; lo = hi = n; syncVis(true);
+    panel(false); grid.setPointerCapture(e.pointerId); kick();
+  });
+  grid.addEventListener('pointermove', e => {
+    if (mode !== 'drag' && mode !== 'pick') return;
+    const n = dayAt(e.clientX, e.clientY);
+    if (n != null) { setRange(anchor, n); panel('preview'); }
+  });
+  grid.addEventListener('pointerup', () => {
+    if (mode !== 'drag') return;
+    if (hi === lo) { mode = 'pick'; return; }  // 그냥 눌렀으면 다음 클릭을 기다려요
+    commit();
+  });
+  grid.addEventListener('pointercancel', () => { if (mode === 'drag') commit(); });
+
+  $('clr').onclick = clearAll;
+  $('prev').onclick = () => { vm--; if (vm < 0) { vm = 11; vy--; } render(); };
+  $('next').onclick = () => { vm++; if (vm > 11) { vm = 0; vy++; } render(); };
+  $('go').onclick = () => {
+    if (lo == null) return;
+    $('goTxt').textContent = '요청 보냈어요 ✓';
+    igniteAt = performance.now(); // 한 번 더 깜빡이며 다시 켜져요
+    kick();
+  };
+  document.querySelectorAll('.gas button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.gas button').forEach(o => o.setAttribute('aria-pressed', o === b));
+    rgb = b.dataset.c;
+    document.documentElement.style.setProperty('--neon', b.style.getPropertyValue('--c'));
+    document.documentElement.style.setProperty('--neon-rgb', rgb);
+    if (igniteAt != null) igniteAt = performance.now(); // 새 가스로 다시 점등
+    kick();
+  });
+
+  new ResizeObserver(() => { measure(); kick(); }).observe(gw);
+
+  // 처음엔 미리 고른 닷새 밤에 불을 켜요
+  render();
+  let s0 = dn(2027, 2, 10); while (off(s0) || off(s0 + 1) || off(s0 + 2) || off(s0 + 3) || off(s0 + 4)) s0++;
+  setTimeout(() => { lo = s0; hi = s0 + 5; [lo, hi] = normalize(lo, hi); syncVis(true); commit(); }, reduce ? 0 : 500);
+})();
+</script>
+</body>
+</html>

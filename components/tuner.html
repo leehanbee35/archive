@@ -1,0 +1,352 @@
+<!doctype html>
+<!-- meta: {"name":"심야 라디오 Tuner","cat":"입력","desc":"눈금을 좌우로 끌면 바늘이 관성으로 기울고 숫자가 굴러가다가, 점 찍힌 방송 근처에서 자석처럼 딱 붙으며 방송 이름이 떠요","added":"2026-12-09"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>심야 라디오 Tuner</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#191512; --ink:#efe3cf; --dim:#8d8170; --amber:#ff8a3d; --amber2:#ff6a2b;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    display:grid; place-items:center; -webkit-font-smoothing:antialiased;
+  }
+  /* 바탕 결 대신 은은한 나뭇결 같은 줄무늬 + 비네트 */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background:
+      radial-gradient(120% 80% at 50% 40%, transparent 40%, rgba(0,0,0,.55) 100%),
+      repeating-linear-gradient(92deg, rgba(255,255,255,.012) 0 3px, transparent 3px 9px);
+  }
+  .radio{position:relative; width:min(760px,100vw); padding:0 0 8px; user-select:none; -webkit-user-select:none}
+  .lamp{
+    position:absolute; left:50%; top:96px; width:520px; height:300px; margin:-150px 0 0 -260px;
+    background:radial-gradient(closest-side, rgba(255,140,60,.22), rgba(255,120,40,.07) 55%, transparent 100%);
+    pointer-events:none; opacity:.35; will-change:opacity;
+  }
+  .top{display:flex; justify-content:center; gap:8px; align-items:center; font-size:11px; letter-spacing:.14em; color:var(--dim); margin-bottom:18px}
+  .top span{letter-spacing:.02em}
+  .top b{font-weight:600; color:#cdbda4; letter-spacing:.18em}
+  .top i{font-style:normal; width:4px; height:4px; border-radius:50%; background:#5a4f43}
+
+  .dial{position:relative; height:206px; cursor:grab; touch-action:pan-y; outline:none}
+  .dial:active{cursor:grabbing}
+  .dial:focus-visible .pill{box-shadow:0 0 0 2px var(--bg),0 0 0 4px rgba(255,170,110,.7),0 10px 24px rgba(255,90,20,.35)}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  /* 바늘: 아래 끝을 축으로 기울어요 */
+  .needle{
+    position:absolute; left:50%; top:14px; width:0; height:170px; pointer-events:none;
+    transform-origin:50% 100%; will-change:transform;
+  }
+  .stem{
+    position:absolute; left:-2.5px; top:38px; width:5px; height:132px; border-radius:3px;
+    background:linear-gradient(var(--amber),var(--amber2));
+    box-shadow:0 0 14px rgba(255,110,40,.45), 0 6px 10px rgba(0,0,0,.35);
+  }
+  .halo{
+    position:absolute; left:0; top:21px; width:118px; height:62px; margin:-31px 0 0 -59px; border-radius:40px;
+    background:rgba(255,150,90,.10); border:1px solid rgba(255,170,120,.18);
+    opacity:0; transform:scale(.9); will-change:opacity,transform;
+  }
+  .pill{
+    position:absolute; left:0; top:0; transform:translateX(-50%);
+    height:42px; padding:0 15px; border-radius:21px; display:flex; align-items:center;
+    background:linear-gradient(180deg,#ff9550,#f0612a);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 6px rgba(150,30,0,.25), 0 10px 24px rgba(255,90,20,.35);
+    color:#fff8ef; font-size:20px; font-weight:680; font-variant-numeric:tabular-nums; letter-spacing:.01em;
+    white-space:nowrap;
+  }
+  .col{display:inline-block; height:1.1em; line-height:1.1em; overflow:hidden; width:.62em; text-align:center; transition:width .35s cubic-bezier(.3,.7,.2,1)}
+  .col.hide{width:0}
+  .strip{display:block; will-change:transform}
+  .strip span{display:block; height:1.1em}
+  .dot{display:inline-block; width:.26em; text-align:center}
+
+  .info{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:4px; min-height:92px}
+  .row{display:flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11px; color:#a79a86}
+  .band{font-size:10px; font-weight:700; padding:3px 6px; border-radius:4px; background:#2a241f; color:#d9c9b0; letter-spacing:.06em}
+  .bars{display:flex; gap:2px; align-items:flex-end; height:10px}
+  .bars i{width:2.5px; border-radius:1px; background:#4a4037; transition:background .25s}
+  .bars i:nth-child(1){height:3px}.bars i:nth-child(2){height:5px}.bars i:nth-child(3){height:7.5px}.bars i:nth-child(4){height:10px}
+  .bars i.on{background:var(--amber)}
+  .title{font-size:22px; font-weight:650; letter-spacing:-.01em; color:var(--ink); transition:filter .3s, color .3s; will-change:opacity}
+  .title.off{color:#7d7264}
+  .sub{font-size:12.5px; color:var(--dim); margin-top:-4px}
+  .hint{text-align:center; font-size:11.5px; line-height:1.6; color:#5f554a; margin-top:22px; padding:0 22px; text-wrap:balance; word-break:keep-all}
+  .swap{animation:swap .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes swap{from{opacity:0; filter:blur(6px); transform:translateY(4px)}}
+  @media (max-width:520px){
+    .title{font-size:19px}
+    .lamp{width:380px; margin-left:-190px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .swap{animation:none}
+    .col{transition:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- 숫자가 굴러갈 때 세로로만 번지는 블러 -->
+  <filter id="vb0" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur id="vb0s" stdDeviation="0 0"/></filter>
+  <filter id="vb1" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur id="vb1s" stdDeviation="0 0"/></filter>
+</svg>
+
+<main class="radio">
+  <div class="lamp" id="lamp"></div>
+  <div class="top"><b>LATE FM</b><i></i><span>밤 열한 시 사십 분</span></div>
+
+  <div class="dial" id="dial" tabindex="0" role="slider" aria-label="주파수" aria-valuemin="87.5" aria-valuemax="108" aria-valuenow="88.9">
+    <canvas id="cv"></canvas>
+    <div class="needle" id="needle">
+      <div class="halo" id="halo"></div>
+      <div class="stem"></div>
+      <div class="pill" id="pill" aria-hidden="true">
+        <span class="col hide" data-k="3"><span class="strip"></span></span><span class="col" data-k="2"><span class="strip"></span></span><span class="col" data-k="1"><span class="strip"></span></span><span class="dot">.</span><span class="col" data-k="0"><span class="strip"></span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <div class="row"><span class="band">FM</span><span id="mhz">88.9 MHz</span><span class="bars" id="bars"><i></i><i></i><i></i><i></i></span></div>
+    <div class="title off" id="title">채널 사이예요</div>
+    <div class="sub" id="sub">지지직… 점 찍힌 곳에 맞춰 보세요</div>
+  </div>
+  <div class="hint">눈금을 좌우로 끌거나, 휠이나 화살표 키로 돌려 보세요 · 점을 누르면 그 방송으로 가요</div>
+</main>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MIN = 87.5, MAX = 108.0;
+  // 방송 목록: 주파수, 이름, 한 줄 소개
+  const ST = [
+    [88.3,'새벽 재즈','피아노 트리오만 조용히 틀어요'],
+    [90.7,'빗소리 방송','창밖에 비가 오는 척해 드려요'],
+    [93.1,'동네 사연함','오늘 들어온 엽서를 천천히 읽어 줘요'],
+    [95.9,'옛 가요 다방','엄마가 흥얼거리던 노래가 나와요'],
+    [98.5,'한밤 클래식','현악 사중주로 하루를 닫아요'],
+    [101.3,'바다 날씨','먼바다 물결 높이를 알려 드려요'],
+    [104.7,'졸린 디제이','말수 적은 디제이가 곡만 이어 붙여요'],
+    [107.1,'마지막 방송','새벽 네 시, 귀뚜라미 소리만 들려요'],
+  ];
+
+  const dial = document.getElementById('dial'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const needle = document.getElementById('needle'), halo = document.getElementById('halo'), lamp = document.getElementById('lamp');
+  const mhzEl = document.getElementById('mhz'), titleEl = document.getElementById('title'), subEl = document.getElementById('sub');
+  const bars = [...document.querySelectorAll('#bars i')];
+  const blur0 = document.getElementById('vb0s'), blur1 = document.getElementById('vb1s');
+
+  // 숫자 띠(0~9, 0) 만들기
+  const cols = [...document.querySelectorAll('.col')].map(c => {
+    const s = c.firstChild; s.innerHTML = '01234567890'.split('').map(d => `<span>${d}</span>`).join('');
+    const k = +c.dataset.k; if (k === 0) c.style.filter = 'url(#vb0)'; if (k === 1) c.style.filter = 'url(#vb1)';
+    return { el: c, strip: s, k, last: -1 };
+  });
+
+  // 상태
+  let f = 88.9, v = 0, target = 88.9;       // 주파수, 속도(MHz/s), 목표
+  let ang = 0, angV = 0;                    // 바늘 기울기 스프링
+  let dragging = false, lastX = 0, lastT = 0, downX = 0, moved = 0;
+  let wheelTimer = 0, running = false, prevT = 0;
+  let W = 760, H = 206, DPR = 1, PPU = 120;   // PPU: 1MHz당 픽셀
+  let tuned = null, titleKey = '';
+
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  function resize(){
+    const r = dial.getBoundingClientRect(); W = r.width; H = r.height;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    PPU = W < 520 ? 100 : 120;
+    draw();
+  }
+
+  // 목표를 정할 때 방송 근처면 자석처럼 붙여요
+  function magnet(x){
+    x = clamp(x, MIN, MAX);
+    let best = null, bd = 0.42;
+    for (const s of ST){ const d = Math.abs(s[0] - x); if (d < bd){ bd = d; best = s[0]; } }
+    return best ?? Math.round(x * 10) / 10;
+  }
+  const nearest = x => ST.reduce((a, s) => Math.abs(s[0] - x) < Math.abs(a[0] - x) ? s : a);
+
+  function draw(){
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, base = 152, half = W / 2;
+    const from = Math.floor((f - half / PPU) * 10) - 1, to = Math.ceil((f + half / PPU) * 10) + 1;
+    for (let n = from; n <= to; n++){
+      const mhz = n / 10; if (mhz < MIN - 1e-6 || mhz > MAX + 1e-6) continue;
+      const x = cx + (mhz - f) * PPU;
+      const d = Math.abs(x - cx) / half;               // 0(가운데) ~ 1(가장자리)
+      const g = Math.exp(-Math.pow(d * 1.55, 2));
+      const edge = clamp((1 - d) * 4, 0, 1);
+      const major = n % 10 === 0;
+      const st = ST.find(s => Math.round(s[0] * 10) === n);
+      let h = 9 + 52 * g + (major ? 4 : 0);
+      let a = (0.14 + 0.5 * g) * edge;
+      let col = '239,227,207';
+      if (st){ a = (0.45 + 0.5 * g) * edge; h += 2; }
+      else if (major) a = Math.min(1, a * 1.5);
+      ctx.fillStyle = `rgba(${col},${a})`;
+      const w = st || major ? 2.6 : 2;
+      roundBar(x - w / 2, base - h, w, h, w / 2);
+      if (st){
+        // 방송 점
+        const dy = base - h - 8;
+        ctx.fillStyle = `rgba(255,128,60,${0.9 * edge})`;
+        ctx.shadowColor = 'rgba(255,110,40,.8)'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(x, dy, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      if (major && n % 20 === 0 && Math.abs(x - cx) > 16){
+        ctx.fillStyle = `rgba(160,145,125,${(0.25 + 0.55 * g) * edge})`;
+        ctx.font = '10px ui-monospace,Menlo,Consolas,"Pretendard Variable",monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(n / 10), x, base + 22);
+      }
+    }
+  }
+  function roundBar(x, y, w, h, r){
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.fill();
+  }
+
+  // 오도미터처럼 숫자 굴리기
+  function digits(){
+    const n10 = Math.max(0, f * 10);
+    const d0 = n10 % 10;
+    const carry1 = clamp(d0 - 9, 0, 1);
+    const ones = Math.floor(n10 / 10) % 10, tens = Math.floor(n10 / 100) % 10;
+    const carry2 = ones === 9 ? carry1 : 0;
+    const carry3 = tens === 9 && ones === 9 ? carry1 : 0;
+    const pos = [d0, ones + carry1, tens + carry2, Math.floor(n10 / 1000) % 10 + carry3];
+    for (const c of cols){
+      let p = RM ? Math.round(pos[c.k]) % 10 : pos[c.k];
+      if (Math.abs(p - c.last) < 1e-4) continue; c.last = p;
+      c.strip.style.transform = `translateY(${-p * 1.1}em)`;
+    }
+    cols[0].el.classList.toggle('hide', f < 99.95);
+    const sp = RM ? 0 : Math.min(5, Math.abs(v) * 1.1);
+    blur0.setAttribute('stdDeviation', `0 ${sp.toFixed(2)}`);
+    blur1.setAttribute('stdDeviation', `0 ${(sp * 0.25).toFixed(2)}`);
+  }
+
+  function ui(){
+    const r = Math.round(f * 10) / 10;
+    const txt = r.toFixed(1) + ' MHz';
+    if (mhzEl.textContent !== txt){ mhzEl.textContent = txt; dial.setAttribute('aria-valuenow', r.toFixed(1)); }
+    const ns = nearest(f), dist = Math.abs(ns[0] - f);
+    const sig = clamp(1 - dist / 0.6, 0, 1);
+    const speed = Math.abs(v);
+    bars.forEach((b, i) => b.classList.toggle('on', sig > i * 0.25 + 0.05));
+    lamp.style.opacity = (0.3 + 0.7 * sig * sig).toFixed(3);
+    const on = dist < 0.06 && speed < 0.6 ? ns : null;
+    const key = on ? on[1] : '-';
+    if (key !== titleKey){
+      titleKey = key;
+      titleEl.textContent = on ? on[1] : '채널 사이예요';
+      subEl.textContent = on ? on[2] : '지지직… 점 찍힌 곳에 맞춰 보세요';
+      titleEl.classList.toggle('off', !on);
+      for (const el of [titleEl, subEl]){ el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+      dial.setAttribute('aria-valuetext', `${r.toFixed(1)} 메가헤르츠, ${on ? on[1] : '채널 사이'}`);
+    }
+    const op = (1 - Math.min(1, speed / 2.5) * 0.65).toFixed(3); titleEl.style.opacity = op; subEl.style.opacity = op;
+  }
+
+  function frame(t){
+    const dt = Math.min(0.05, (t - prevT) / 1000 || 0.016); prevT = t;
+    if (!dragging){
+      if (RM){ f = target; v = 0; }
+      else {
+        // 살짝 덜 감쇠된 스프링 → 방송에 '딸깍' 붙는 느낌
+        const k = 70, c = 2 * Math.sqrt(k) * 0.78;
+        const a = k * (target - f) - c * v;
+        v += a * dt; f += v * dt;
+      }
+    }
+    // 바늘은 속도 반대 방향으로 기울었다가 출렁이며 돌아와요
+    const angT = RM ? 0 : clamp(-v * 2.2, -9, 9);
+    const ka = 260, ca = 2 * Math.sqrt(ka) * 0.42;
+    angV += (ka * (angT - ang) - ca * angV) * dt; ang += angV * dt;
+    needle.style.transform = `rotate(${ang.toFixed(3)}deg)`;
+    const hs = Math.min(1, Math.abs(v) / 2);
+    halo.style.opacity = hs.toFixed(3); halo.style.transform = `scale(${(0.9 + 0.1 * hs).toFixed(3)})`;
+    draw(); digits(); ui();
+    const settled = !dragging && Math.abs(target - f) < 0.0004 && Math.abs(v) < 0.002 && Math.abs(ang) < 0.02 && Math.abs(angV) < 0.05;
+    if (settled){ f = target; v = 0; ang = 0; angV = 0; needle.style.transform = 'rotate(0deg)'; draw(); digits(); ui(); running = false; return; }
+    requestAnimationFrame(frame);
+  }
+  function kick(){ if (!running){ running = true; prevT = performance.now(); requestAnimationFrame(frame); } }
+
+  // 끌기
+  dial.addEventListener('pointerdown', e => {
+    dragging = true; moved = 0; downX = lastX = e.clientX; lastT = performance.now();
+    dial.setPointerCapture(e.pointerId); kick();
+  });
+  dial.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const now = performance.now(), dx = e.clientX - lastX, dtt = Math.max(1, now - lastT);
+    moved = Math.max(moved, Math.abs(e.clientX - downX));
+    let nf = f - dx / PPU;
+    // 양 끝에서는 고무줄처럼 버텨요
+    if (nf < MIN) nf = f - dx / PPU * 0.3; if (nf > MAX) nf = f - dx / PPU * 0.3;
+    f = clamp(nf, MIN - 0.6, MAX + 0.6);
+    const iv = (-dx / PPU) / (dtt / 1000);
+    v = v * 0.6 + iv * 0.4;
+    lastX = e.clientX; lastT = now; target = f;
+  });
+  const up = e => {
+    if (!dragging) return; dragging = false;
+    if (moved < 4){
+      // 누른 자리로 이동
+      const r = dial.getBoundingClientRect();
+      target = magnet(f + (e.clientX - r.left - r.width / 2) / PPU); v *= 0.2;
+    } else {
+      if (performance.now() - lastT > 80) v = 0;
+      target = magnet(f + v * 0.32);
+    }
+    kick();
+  };
+  dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
+
+  // 휠
+  dial.addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const unit = e.deltaMode === 1 ? 16 : 1;
+    target = clamp(target + d * unit / PPU * 0.9, MIN, MAX);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { target = magnet(target); kick(); }, 160);
+    kick();
+  }, { passive: false });
+
+  // 키보드
+  dial.addEventListener('keydown', e => {
+    let t = null;
+    const next = dir => { const list = ST.map(s => s[0]); return dir > 0 ? (list.find(x => x > target + 0.05) ?? MAX) : ([...list].reverse().find(x => x < target - 0.05) ?? MIN); };
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') t = e.shiftKey ? next(1) : target + 0.1;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') t = e.shiftKey ? next(-1) : target - 0.1;
+    if (e.key === 'PageUp') t = next(1); if (e.key === 'PageDown') t = next(-1);
+    if (e.key === 'Home') t = MIN; if (e.key === 'End') t = MAX;
+    if (t === null) return;
+    e.preventDefault(); target = clamp(Math.round(t * 10) / 10, MIN, MAX); kick();
+  });
+
+  addEventListener('resize', resize);
+  resize(); digits(); ui();
+  if (document.fonts) document.fonts.ready.then(draw);
+  // 처음엔 이웃 방송으로 한 번 미끄러져 보여 줘요
+  if (!RM) setTimeout(() => { if (!dragging && target === 88.9){ target = 90.7; kick(); } }, 700);
+})();
+</script>
+</body>
+</html>
