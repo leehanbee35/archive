@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- meta: {"name":"작은 화랑 Dock Gallery","cat":"갤러리","desc":"아래 독에 그림 열두 장이 놓여 있어요. 마우스를 대면 맥 독처럼 커지고, 누르면 그림이 날아올라 가운데 액자와 자리를 바꿔요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작은 화랑 Dock Gallery</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:#050505;color:#eee;overflow:hidden;user-select:none;-webkit-user-select:none;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+  .stage{position:absolute;inset:0 0 150px;display:grid;place-items:center;padding:24px}
+  .card{position:relative;width:min(560px,82vw,calc((100vh - 230px) * 1.5));aspect-ratio:1.5;border-radius:14px;overflow:hidden;
+    background:#111 center/cover;box-shadow:0 30px 80px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.06)}
+  .card::after{content:"";position:absolute;inset:auto 0 0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+  .card.hide{visibility:hidden}
+  .cap{position:absolute;left:18px;right:18px;bottom:14px;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;
+    transition:opacity .35s ease,transform .35s ease}
+  .cap.out{opacity:0;transform:translateY(5px)}
+  .cap h1{font:400 22px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+  .cap span{font:500 10px/1 ui-monospace,Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;letter-spacing:.14em;color:rgba(255,255,255,.7)}
+
+  .dockwrap{position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center;pointer-events:none}
+  .dock{display:flex;align-items:flex-end;gap:8px;height:52px;padding:0 10px;pointer-events:auto;overflow:visible}
+  .th{position:relative;flex:none;width:44px;height:44px;border:0;padding:0;border-radius:10px;cursor:pointer;
+    background:#151515 center/cover;box-shadow:0 0 0 1px rgba(255,255,255,.08);
+    -webkit-box-reflect:below 5px linear-gradient(transparent 55%,rgba(255,255,255,.22));
+    transition:width .18s cubic-bezier(.3,.8,.3,1),height .18s cubic-bezier(.3,.8,.3,1)}
+  .th.on{background:#121212 !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .th.on::after{content:"";position:absolute;left:50%;bottom:-11px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ddd}
+  .tip{position:fixed;z-index:5;padding:5px 9px;border-radius:7px;background:rgba(30,30,30,.92);color:#eee;font-size:11px;white-space:nowrap;
+    box-shadow:0 0 0 1px rgba(255,255,255,.08);pointer-events:none;opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s}
+  .tip.show{opacity:1;transform:translate(-50%,0)}
+  .fly{position:fixed;z-index:4;background:center/cover;pointer-events:none;box-shadow:0 20px 50px -10px rgba(0,0,0,.8)}
+  .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;color:#555}
+  :focus-visible{outline:2px solid #fff;outline-offset:3px}
+  @media (max-width:640px){
+    .stage{inset:0 0 130px}
+    .dockwrap{bottom:36px;overflow-x:auto;justify-content:flex-start;padding:30px 16px 14px;pointer-events:auto}
+    .dock{margin:0 auto;gap:6px}
+    .th{width:36px;height:36px}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card">
+    <div class="cap" id="cap"><h1 id="ttl"></h1><span id="no"></span></div>
+  </div>
+</div>
+<div class="dockwrap"><div class="dock" id="dock" role="listbox" aria-label="그림 고르기"></div></div>
+<div class="tip" id="tip"></div>
+<p class="hint">아래 그림에 마우스를 대 보고, 눌러 보세요</p>
+<script>
+(() => {
+  const W = 960, H = 640;
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const lin = (c, y0, y1, cols) => { const g = c.createLinearGradient(0, y0, 0, y1); cols.forEach((col, i) => g.addColorStop(i / (cols.length - 1), col)); return g; };
+  const glow = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  function ridge(c, r, y0, amp, fill, fm = 1, bottom = H) {
+    const k = [0, 1, 2].map(i => ({ f: Math.PI * 2 * (i + 1 + r()) * fm / W * (i ? 1.8 : 1), p: r() * 7, a: amp / (i + 1) }));
+    const yAt = x => k.reduce((s, q) => s + q.a * Math.sin(q.f * x + q.p), y0);
+    c.beginPath(); c.moveTo(0, bottom); for (let x = 0; x <= W; x += 5) c.lineTo(x, yAt(x)); c.lineTo(W, bottom); c.closePath();
+    c.fillStyle = fill; c.fill(); return yAt;
+  }
+  const pines = (c, r, yAt, col, size) => { c.fillStyle = col; for (let x = -8; x < W + 8; x += 7 + r() * 16) { const y = yAt(x) + 3, h = size * (.6 + r() * .8), w = h * .3; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x - w, y); c.fill(); } };
+  const round = (c, r, yAt, col, size) => { c.fillStyle = col; for (let x = 0; x < W; x += 14 + r() * 30) { const s = size * (.6 + r() * .7); c.beginPath(); c.ellipse(x, yAt(x) - s * .5, s * .7, s * .6, 0, 0, 7); c.fill(); } };
+  function city(c, r, base, col, lit) {
+    for (let x = -10; x < W;) {
+      const w = 26 + r() * 46, h = 50 + r() * 170; c.fillStyle = col; c.fillRect(x, base - h, w, h + 2);
+      for (let yy = base - h + 8; yy < base - 6; yy += 11) for (let xx = x + 5; xx < x + w - 6; xx += 9) if (r() < .32) { c.fillStyle = `rgba(${lit},${(.45 + r() * .5).toFixed(2)})`; c.fillRect(xx, yy, 4, 5); }
+      x += w + r() * 6;
+    }
+  }
+  function water(c, r, hy, cols, body) {
+    c.fillStyle = lin(c, hy, H, cols); c.fillRect(0, hy, W, H - hy);
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${(r() * .1).toFixed(2)})`; c.fillRect(r() * W, hy + 3 + Math.pow(r(), 1.3) * (H - hy), 20 + r() * 90, 1.2); }
+    if (body) for (let i = 0; i < 80; i++) { const t = i / 80, y = hy + Math.pow(t, 1.3) * (H - hy), w = 10 + (y - hy) * .45 * r(); c.fillStyle = `rgba(${body.rgb},${((.7 - t * .5) * r()).toFixed(2)})`; c.fillRect(body.x - w / 2 + (r() - .5) * (20 + (y - hy) * .4), y, w, 1.5 + (y - hy) / 120); }
+  }
+  const stars = (c, r, n, top) => { for (let i = 0; i < n; i++) { c.fillStyle = `rgba(255,255,255,${(r() * .8).toFixed(2)})`; const s = r() < .08 ? 2 : 1.1; c.fillRect(r() * W, r() * top, s, s); } };
+  const body = (c, x, y, rad, rgb, col, a = .5) => { glow(c, x, y, rad * 5, rgb, a); c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
+
+  // 그림 12장 (모두 캔버스로 직접 그림)
+  const ART = [
+    ['Harbor Dusk', (c, r) => { const hy = H * .6; c.fillStyle = lin(c, 0, hy, ['#1d2b4f', '#c76b6b', '#f3b98d']); c.fillRect(0, 0, W, hy);
+      body(c, W * .3, hy - 30, 34, '255,214,170', '#ffe3bd', .45); ridge(c, r, hy - 18, 16, '#5a3c55', 1.2, hy);
+      water(c, r, hy, ['#c98a86', '#3b3550', '#1b1d33'], { x: W * .3, rgb: '255,220,180' });
+      c.fillStyle = '#1a1424'; c.beginPath(); c.moveTo(W * .58, H * .72); c.lineTo(W * .7, H * .72); c.lineTo(W * .68, H * .75); c.lineTo(W * .6, H * .75); c.fill(); c.fillRect(W * .635, H * .6, 3, H * .12); }],
+    ['Rain Street', (c, r) => { const hy = H * .66; c.fillStyle = lin(c, 0, hy, ['#161b27', '#2c374c', '#56607a']); c.fillRect(0, 0, W, hy);
+      city(c, r, hy, '#151a24', '255,200,120'); water(c, r, hy, ['#2a3245', '#141822', '#0b0d13']);
+      for (let i = 0; i < 26; i++) { const x = r() * W; glow(c, x, hy + 30 + r() * 120, 30, '255,190,110', .25); }
+      c.strokeStyle = 'rgba(200,215,240,.18)'; c.lineWidth = 1; for (let i = 0; i < 520; i++) { const x = r() * W, y = r() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 5, y + 18); c.stroke(); } }],
+    ['Pine Snow', (c, r) => { c.fillStyle = lin(c, 0, H * .6, ['#a7bed6', '#dfe7ef', '#f4f1ea']); c.fillRect(0, 0, W, H);
+      ridge(c, r, H * .45, 40, '#c4d1df'); const y1 = ridge(c, r, H * .58, 30, '#9aaec2'); pines(c, r, y1, '#7a90a6', 26);
+      const y2 = ridge(c, r, H * .72, 24, '#f3f5f8'); pines(c, r, y2, '#2f4a45', 52);
+      c.fillStyle = '#f7f8fa'; ridge(c, r, H * .86, 12, '#f7f8fa');
+      for (let i = 0; i < 300; i++) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(r() * W, r() * H, r() * 2 + .5, 0, 7); c.fill(); } }],
+    ['High Noon', (c, r) => { c.fillStyle = lin(c, 0, H * .6, ['#3a8ad6', '#9ccff2', '#f4e3bb']); c.fillRect(0, 0, W, H);
+      body(c, W * .72, H * .2, 30, '255,250,220', '#fffbe8', .5);
+      [['#e8b77a', .58, 22], ['#d99a5c', .66, 34], ['#c97f45', .78, 40], ['#b56a35', .9, 30]].forEach(([col, y, a]) => ridge(c, r, H * y, a, col, .6)); }],
+    ['Violet Peaks', (c, r) => { c.fillStyle = lin(c, 0, H * .7, ['#22123d', '#6b3b8e', '#e79bb8']); c.fillRect(0, 0, W, H); stars(c, r, 160, H * .4);
+      body(c, W * .25, H * .22, 26, '255,230,240', '#fbe9f0', .35);
+      [['#8a5aa8', .5, 70], ['#69408a', .6, 60], ['#4a2b69', .72, 46], ['#2b1842', .86, 34]].forEach(([col, y, a]) => ridge(c, r, H * y, a, col, 1.3)); }],
+    ['Green Hills', (c, r) => { c.fillStyle = lin(c, 0, H * .6, ['#79b4e6', '#cfe6f5', '#eef6ee']); c.fillRect(0, 0, W, H);
+      body(c, W * .2, H * .18, 28, '255,252,230', '#fffcea', .5);
+      ridge(c, r, H * .52, 30, '#9cc59a', .7); const y = ridge(c, r, H * .64, 36, '#6fa86a', .8); round(c, r, y, '#4c8a4c', 18);
+      const y2 = ridge(c, r, H * .8, 30, '#4f8f45', .6); round(c, r, y2, '#356c35', 30); }],
+    ['Night Grid', (c, r) => { const hy = H * .7; c.fillStyle = lin(c, 0, hy, ['#04060e', '#0f1a33', '#2b2852']); c.fillRect(0, 0, W, hy); stars(c, r, 200, H * .45);
+      city(c, r, hy, '#080b16', '150,200,255'); water(c, r, hy, ['#1a2142', '#0a0d1d', '#05060d']);
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(150,200,255,${(r() * .25).toFixed(2)})`; c.fillRect(r() * W, hy + r() * (H - hy), 3, 10 + r() * 30); } }],
+    ['Ember Ridge', (c, r) => { c.fillStyle = lin(c, 0, H * .7, ['#170807', '#5a1a12', '#e0612e']); c.fillRect(0, 0, W, H);
+      body(c, W * .55, H * .52, 70, '255,140,70', '#ff9a52', .5);
+      [['#3b1410', .58, 50], ['#270c0a', .7, 40], ['#140605', .84, 30]].forEach(([col, y, a]) => ridge(c, r, H * y, a, col, 1.1)); }],
+    ['Ice Lake', (c, r) => { const hy = H * .58; c.fillStyle = lin(c, 0, hy, ['#0f2d4a', '#4f87b0', '#cbe4ef']); c.fillRect(0, 0, W, hy);
+      ridge(c, r, hy - 40, 50, '#e6f0f5', 1.4, hy); ridge(c, r, hy - 12, 20, '#9fbccd', 1, hy);
+      water(c, r, hy, ['#a7c7d8', '#3d6a8c', '#163550']);
+      c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 18; i++) { const x = r() * W, y = hy + 20 + r() * (H - hy - 30); c.beginPath(); c.ellipse(x, y, 20 + r() * 50, 3 + r() * 4, 0, 0, 7); c.fill(); } }],
+    ['Late Harvest', (c, r) => { c.fillStyle = lin(c, 0, H * .6, ['#e59e58', '#f3cf8f', '#f8e8c5']); c.fillRect(0, 0, W, H);
+      body(c, W * .7, H * .32, 40, '255,236,190', '#fff0cf', .5);
+      ridge(c, r, H * .52, 22, '#d49456', .8); const y = ridge(c, r, H * .62, 26, '#b8723c', .7); round(c, r, y, '#8f4f26', 20);
+      ridge(c, r, H * .78, 20, '#c98a3f', .5);
+      c.strokeStyle = 'rgba(120,70,25,.35)'; for (let i = 0; i < 30; i++) { c.beginPath(); c.moveTo(W * .5, H * .72); c.lineTo(i / 29 * W * 2 - W * .5, H); c.stroke(); } }],
+    ['Teal Fog', (c, r) => { c.fillStyle = lin(c, 0, H, ['#1c3b3e', '#4e7d7a', '#a8c6bc']); c.fillRect(0, 0, W, H);
+      ['#6d9590', '#527d78', '#3b6460', '#244744', '#132e2c'].forEach((col, i) => {
+        const y0 = H * (.4 + i * .12);
+        c.fillStyle = lin(c, y0 - 90, y0 + 20, ['rgba(200,225,215,0)', 'rgba(200,225,215,.5)', 'rgba(200,225,215,0)']); c.fillRect(0, y0 - 90, W, 110);
+        const y = ridge(c, r, y0, 40, col); if (i > 1) pines(c, r, y, col, 14 * i); }); }],
+    ['Blue Dunes', (c, r) => { c.fillStyle = lin(c, 0, H * .6, ['#050814', '#13234b', '#3b5082']); c.fillRect(0, 0, W, H); stars(c, r, 260, H * .5);
+      body(c, W * .4, H * .2, 22, '220,230,255', '#e9eeff', .4);
+      [['#2b3d6e', .6, 24], ['#22305a', .7, 36], ['#182346', .82, 40], ['#0f1730', .94, 26]].forEach(([col, y, a]) => ridge(c, r, H * y, a, col, .6)); }],
+  ];
+  const pics = ART.map(([, draw], i) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; draw(cv.getContext('2d'), rng(7 + i * 13)); return `url(${cv.toDataURL('image/jpeg', .86)})`; });
+
+  const $ = id => document.getElementById(id), card = $('card'), dock = $('dock'), tip = $('tip');
+  const pad = n => String(n).padStart(2, '0');
+  const thumbs = ART.map(([name], i) => {
+    const b = document.createElement('button'); b.className = 'th'; b.style.backgroundImage = pics[i];
+    b.setAttribute('role', 'option'); b.setAttribute('aria-label', name); dock.append(b); return b;
+  });
+  let cur = 0, busy = false;
+  function show(i, instant) {
+    card.style.backgroundImage = pics[i];
+    const put = () => { $('ttl').textContent = ART[i][0]; $('no').textContent = `${pad(i + 1)} / ${ART.length}`; $('cap').classList.remove('out'); };
+    if (instant) put(); else { $('cap').classList.add('out'); setTimeout(put, 200); }
+    thumbs.forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
+  }
+
+  // 독 확대: 마우스와 가까운 그림일수록 커진다
+  const BASE = () => innerWidth <= 640 ? 36 : 44, MAX = 1.95, RANGE = 120;
+  function magnify(mx) {
+    const base = BASE();
+    thumbs.forEach(t => {
+      const r = t.getBoundingClientRect(), d = mx == null ? 1e9 : Math.abs(mx - (r.left + r.width / 2));
+      const s = 1 + (MAX - 1) * Math.exp(-(d * d) / (2 * (RANGE / 2.2) ** 2));
+      t.style.width = t.style.height = (base * s).toFixed(1) + 'px';
+    });
+  }
+  let raf = 0, lastX = null;
+  dock.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lastX = e.clientX; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => magnify(lastX)); });
+  dock.addEventListener('pointerleave', () => { lastX = null; magnify(null); tip.classList.remove('show'); });
+  thumbs.forEach((t, i) => {
+    t.addEventListener('pointerenter', () => { tip.textContent = ART[i][0]; tip.classList.add('show'); placeTip(t); });
+    t.addEventListener('focus', () => { tip.textContent = ART[i][0]; tip.classList.add('show'); placeTip(t); });
+    t.addEventListener('blur', () => tip.classList.remove('show'));
+    t.addEventListener('click', () => pick(i));
+  });
+  function placeTip(t) { const go = () => { const r = t.getBoundingClientRect(); tip.style.left = r.left + r.width / 2 + 'px'; tip.style.top = r.top - 34 + 'px'; if (tip.classList.contains('show')) requestAnimationFrame(go); }; go(); }
+
+  // 그림 바꾸기: 고른 그림은 액자로 날아오르고, 있던 그림은 제자리로 내려간다
+  const box = el => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
+  const px = b => ({ left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+  function flyer(pic, b, rad) { const f = document.createElement('div'); f.className = 'fly'; f.style.backgroundImage = pic; Object.assign(f.style, px(b)); f.style.borderRadius = rad; document.body.append(f); return f; }
+  function pick(i) {
+    if (busy || i === cur) return;
+    busy = true; tip.classList.remove('show');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = cur, from = box(thumbs[i]), to = box(card), home = box(thumbs[old]);
+    cur = i;
+    const out = flyer(pics[old], to, '14px'), inn = flyer(pics[i], from, '10px');
+    card.classList.add('hide');
+    thumbs[i].classList.add('on'); // 떠난 자리는 빈 칸으로
+    const T = reduce ? 1 : 640;
+    const up = inn.animate([
+      { ...px(from), borderRadius: '10px' },
+      { left: (from.left + to.left) / 2 + 'px', top: Math.min(from.top, to.top) + to.height * .3 + 'px', width: to.width * .55 + 'px', height: to.height * .55 + 'px', borderRadius: '12px', offset: .45 },
+      { ...px(to), borderRadius: '14px' }], { duration: T, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
+    const down = out.animate([
+      { ...px(to), borderRadius: '14px', opacity: 1 },
+      { ...px(home), borderRadius: '10px', opacity: 1 }], { duration: T * .9, delay: reduce ? 0 : 60, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    down.onfinish = () => { out.remove(); thumbs[old].classList.remove('on'); };
+    up.onfinish = () => { show(i); card.classList.remove('hide'); inn.remove(); busy = false; };
+  }
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') pick((cur + 1) % ART.length);
+    if (e.key === 'ArrowLeft') pick((cur - 1 + ART.length) % ART.length);
+  });
+  show(0, true);
+})();
+</script>
+</body>
+</html>

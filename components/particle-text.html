@@ -1,0 +1,200 @@
+<!doctype html>
+<!-- meta: {"name":"소용돌이 글자 Particle Text","cat":"화면","desc":"수천 개의 점으로 된 글자 위에 커서를 올리면 점들이 둥글게 휘감기며 빈 고리를 만들고, 손을 떼면 제자리로 돌아와요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소용돌이 글자 Particle Text</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{--ink:#eceaf2;--mute:rgba(220,214,232,.5)}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;overflow:hidden;background:#0d0b14}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink)}
+  /* 해 질 녘 배경: 하늘 그라데이션 + 겹친 능선 */
+  .sky{position:fixed;inset:0;background:
+      radial-gradient(120% 60% at 50% 100%,rgba(214,120,72,.42),rgba(150,70,90,.18) 40%,transparent 70%),
+      linear-gradient(#0f0d1c 0%,#1c1830 38%,#3a2a3c 66%,#5e3a38 82%,#2a1a1e 100%)}
+  .sky svg{position:absolute;left:0;bottom:0;width:100%;height:46%;display:block}
+  .grain{position:fixed;inset:0;opacity:.07;pointer-events:none;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  .top{position:fixed;left:clamp(14px,3.4vw,36px);right:clamp(14px,3.4vw,36px);top:clamp(14px,3vw,30px);
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;letter-spacing:.02em;color:var(--mute);pointer-events:none}
+  .top b{color:var(--ink);font-weight:600;letter-spacing:-.01em}
+  .top span:last-child{font-family:ui-monospace,"SF Mono",Consolas,"Pretendard Variable",Pretendard,monospace;font-size:11px;font-feature-settings:"tnum"}
+  .hint{position:fixed;left:0;right:0;bottom:clamp(16px,4vh,34px);text-align:center;font-size:12px;color:var(--mute);pointer-events:none;
+    transition:opacity .6s}
+  .hint.off{opacity:0}
+</style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <svg viewBox="0 0 1200 400" preserveAspectRatio="none" id="ridges"></svg>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+  <canvas id="c" role="img" aria-label="점으로 된 Eddy 글자. 커서를 올리면 점이 소용돌이쳐요"></canvas>
+  <div class="top"><span><b>저녁 산책</b> · 점 기록 07</span><span id="count">0 pts</span></div>
+  <p class="hint" id="hint">글자 위로 커서를 천천히 움직여 보세요 · 누르면 물결이 퍼져요</p>
+<script>
+(() => {
+  // 능선 실루엣을 사인파 겹으로 그려요
+  const svg = document.getElementById('ridges');
+  const layers = [
+    {y:170, a:[38,16,7], f:[1.3,3.1,7.2], c:'#2b2033', o:.85},
+    {y:230, a:[30,14,6], f:[1.8,4.3,9.1], c:'#1d1624', o:.95},
+    {y:300, a:[22,10,5], f:[2.4,5.7,11], c:'#110d16', o:1}
+  ];
+  let html = '';
+  layers.forEach((L, k) => {
+    let d = 'M0 400 L0 ' + L.y;
+    for (let x = 0; x <= 1200; x += 12) {
+      const u = x / 1200 * Math.PI * 2;
+      const y = L.y - L.a[0]*Math.sin(u*L.f[0] + k*1.7) - L.a[1]*Math.sin(u*L.f[1] + k) - L.a[2]*Math.sin(u*L.f[2] + k*2.3);
+      d += ' L' + x + ' ' + y.toFixed(1);
+    }
+    html += `<path d="${d} L1200 400 Z" fill="${L.c}" opacity="${L.o}"/>`;
+  });
+  svg.innerHTML = html;
+
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const hint = document.getElementById('hint'), countEl = document.getElementById('count');
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = mq.matches; mq.addEventListener?.('change', e => reduce = e.matches);
+
+  const WORD = 'Eddy.';
+  let W = 0, H = 0, dpr = 1, N = 0, R = 90;
+  let hx, hy, px, py, vx, vy, lum, seed;
+
+  // 글자를 픽셀로 그려서 점 위치를 뽑아요 (화면 크기에 맞춰 개수 제한)
+  function build() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fs = Math.min(W * 0.27, H * 0.36);
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    o.font = `720 ${fs}px "Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif`;
+    o.textAlign = 'center'; o.textBaseline = 'middle';
+    // 너무 넓으면 줄여요
+    const mw = o.measureText(WORD).width;
+    let size = fs; if (mw > W * 0.86) size = fs * W * 0.86 / mw;
+    o.font = `720 ${size}px "Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif`;
+    o.fillStyle = '#fff'; o.fillText(WORD, W / 2, H * 0.47);
+    const img = o.getImageData(0, 0, W, H).data;
+    const cap = Math.max(2200, Math.min(9000, Math.round(W * H / 110)));
+    let gap = 2, pts;
+    for (;;) {
+      pts = [];
+      for (let y = 0; y < H; y += gap) for (let x = 0; x < W; x += gap)
+        if (img[(y * W + x) * 4 + 3] > 140) pts.push(x, y);
+      if (pts.length / 2 <= cap) break;
+      gap++;
+    }
+    N = pts.length / 2; R = Math.max(54, size * 0.33);
+    const old = px;
+    hx = new Float32Array(N); hy = new Float32Array(N);
+    px = new Float32Array(N); py = new Float32Array(N);
+    vx = new Float32Array(N); vy = new Float32Array(N);
+    lum = new Uint8Array(N); seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const jx = (Math.random() - .5) * gap * .7, jy = (Math.random() - .5) * gap * .7;
+      hx[i] = pts[i*2] + jx; hy[i] = pts[i*2+1] + jy;
+      // 처음엔 흩어진 곳에서 모여들어요
+      px[i] = old || reduce ? hx[i] : W / 2 + (Math.random() - .5) * W * 1.2;
+      py[i] = old || reduce ? hy[i] : H * .47 + (Math.random() - .5) * H * 1.1;
+      lum[i] = Math.random() < .18 ? 2 : Math.random() < .55 ? 1 : 0;
+      seed[i] = Math.random() * 6.283;
+    }
+    countEl.textContent = N.toLocaleString('en-US') + ' pts';
+    ctx.clearRect(0, 0, W, H);
+  }
+
+  // 포인터 상태: 실제 커서 + 자동 시연용 유령 커서
+  const m = {x: -999, y: -999, sx: -999, sy: -999, on: false, last: -1e9, pvx: 0, pvy: 0};
+  let ghostT = 0, power = 0;
+  const pulses = [];
+  function setPtr(e) {
+    m.x = e.clientX; m.y = e.clientY; m.on = true; m.last = performance.now();
+    hint.classList.add('off');
+  }
+  cv.addEventListener('pointermove', setPtr);
+  cv.addEventListener('pointerdown', e => { setPtr(e); pulses.push({x: e.clientX, y: e.clientY, r: 0}); });
+  cv.addEventListener('pointerleave', () => { m.on = false; });
+  addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(build, 120); });
+
+  const COL = ['rgba(196,190,214,.78)', 'rgba(236,232,246,.92)', 'rgba(255,240,226,1)'];
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(2, (now - prev) / 16.67); prev = now;
+    const t = now / 1000;
+    // 손을 뗀 지 4초 지나면 유령 커서가 글자 위를 맴돌아요
+    const idle = now - m.last > 4000 && !reduce;
+    let tx, ty, want;
+    if (m.on && !idle) { tx = m.x; ty = m.y; want = 1; }
+    else if (idle) {
+      ghostT += .006 * dt;
+      tx = W / 2 + Math.sin(ghostT * 1.3) * W * .3;
+      ty = H * .47 + Math.sin(ghostT * 2.6 + 1) * H * .07;
+      want = .5 + .5 * Math.sin(ghostT * .9) > .25 ? 1 : 0;
+      if (m.sx < -500) { m.sx = tx; m.sy = ty; }
+    } else { tx = m.sx; ty = m.sy; want = 0; }
+    power += (want - power) * .06 * dt;
+    const nsx = m.sx < -500 ? tx : m.sx + (tx - m.sx) * .3 * dt;
+    const nsy = m.sy < -500 ? ty : m.sy + (ty - m.sy) * .3 * dt;
+    m.pvx = nsx - m.sx; m.pvy = nsy - m.sy; m.sx = nsx; m.sy = nsy;
+
+    // 잔상: 이전 프레임을 살짝만 지워요
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = reduce ? '#000' : 'rgba(0,0,0,.32)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+
+    for (const p of pulses) p.r += 9 * dt;
+    while (pulses.length && pulses[0].r > Math.max(W, H)) pulses.shift();
+
+    const cx = m.sx, cy = m.sy, R2 = R * R, pw = power;
+    const k = .045, damp = Math.pow(.86, dt);
+    for (let i = 0; i < N; i++) {
+      let x = px[i], y = py[i], ax = (hx[i] - x) * k, ay = (hy[i] - y) * k;
+      const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
+      if (pw > .01 && d2 < R2 * 1.7) {
+        const d = Math.sqrt(d2) + .001, nx = dx / d, ny = dy / d;
+        // 고리 반지름 쪽으로 밀고, 접선 방향으로 휘감아요
+        const ring = R * (.92 + .1 * Math.sin(seed[i] + t * 3));
+        const inside = d < ring ? (ring - d) / ring : 0;
+        const fall = Math.max(0, 1 - d / (R * 1.3));
+        ax += nx * (inside * 5.2 + fall * .4) * pw;
+        ay += ny * (inside * 5.2 + fall * .4) * pw;
+        const sw = fall * 2.4 * pw;
+        ax += -ny * sw; ay += nx * sw;
+        ax += m.pvx * fall * .12; ay += m.pvy * fall * .12;
+      }
+      for (let j = 0; j < pulses.length; j++) {
+        const q = pulses[j], ex = x - q.x, ey = y - q.y, dd = Math.sqrt(ex * ex + ey * ey) + .001;
+        const band = 1 - Math.abs(dd - q.r) / 36;
+        if (band > 0) { const s = band * 3.2 * Math.max(0, 1 - q.r / (R * 6)); ax += ex / dd * s; ay += ey / dd * s; }
+      }
+      vx[i] = (vx[i] + ax * dt) * damp; vy[i] = (vy[i] + ay * dt) * damp;
+      px[i] = x + vx[i] * dt; py[i] = y + vy[i] * dt;
+    }
+
+    // 밝기 3단계로 묶어서 그려요
+    for (let L = 0; L < 3; L++) {
+      ctx.fillStyle = COL[L];
+      ctx.beginPath();
+      const s = L === 2 ? 1.9 : 1.5;
+      for (let i = 0; i < N; i++) if (lum[i] === L) ctx.rect(px[i], py[i], s, s);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const start = () => { build(); requestAnimationFrame(frame); };
+  (document.fonts && document.fonts.ready ? Promise.race([document.fonts.load('720 100px "Pretendard Variable"'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve())
+    .catch(() => {}).then(start);
+})();
+</script>
+</body>
+</html>

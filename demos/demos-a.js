@@ -313,12 +313,12 @@
   D['길게누르기'] = function (el) {
     var m = mk(el, 'lp',
       '.da-lp .lp-r{position:absolute;left:67px;top:20px;width:86px;height:86px}' +
-      '.da-lp .lp-r svg{position:absolute;inset:0;transform:rotate(-90deg)}.da-lp .lp-r circle{fill:none;stroke-width:4}' +
+      '.da-lp .lp-r>svg{position:absolute;inset:0;transform:rotate(-90deg)}.da-lp .lp-r circle{fill:none;stroke-width:4}' +
       '.da-lp .lp-bg{stroke:#dcdcdc}.da-lp .lp-p{stroke:#111;stroke-linecap:round;stroke-dasharray:251.3;stroke-dashoffset:251.3;transition:stroke-dashoffset .3s}' +
       '.da-lp .hold .lp-p{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s linear}.da-lp .done .lp-p{stroke:#34c759}' +
       '.da-lp .lp-b{position:absolute;left:11px;top:11px;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;transition:transform .2s,background .25s}' +
       '.da-lp .hold .lp-b{transform:scale(.92)}.da-lp .done .lp-b{background:#34c759;transform:none}' +
-      '.da-lp .lp-b svg{position:absolute;width:26px;height:26px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .25s}' +
+      '.da-lp .lp-b svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .25s}' +
       '.da-lp .lp-i{stroke:#111}.da-lp .lp-ok{stroke:#fff;opacity:0;transform:scale(.5)}' +
       '.da-lp .done .lp-i{opacity:0}.da-lp .done .lp-ok{opacity:1;transform:none}' +
       '.da-lp .lp-l{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:13px;font-weight:700;color:#555}',

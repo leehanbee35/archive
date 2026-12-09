@@ -1,0 +1,231 @@
+<!doctype html>
+<!-- meta: {"name":"고무줄 액자 Elastic Frame","cat":"화면","desc":"둥근 네모 테두리에 포인터를 걸면 고무막처럼 쭉 늘어나 따라오고, 너무 멀리 당기면 툭 놓치면서 출렁여요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고무줄 액자 Elastic Frame</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:#09090b;color:#eee;overflow:hidden;user-select:none;-webkit-user-select:none;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  .label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+  .label b{display:block;font:500 10px/1 ui-monospace,Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;letter-spacing:.32em;color:#6d6d76;margin-bottom:9px}
+  .label span{font-size:12px;color:#8a8a92;letter-spacing:-.01em}
+  .meter{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+    font:500 10px/1 ui-monospace,Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;color:#55555c;letter-spacing:.12em;pointer-events:none}
+  .meter i{display:block;width:90px;height:2px;border-radius:2px;background:#1d1d22;overflow:hidden}
+  .meter i::after{content:"";display:block;height:100%;width:100%;background:#d9d6ce;transform-origin:left;transform:scaleX(var(--s,0))}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="label"><b>ELASTIC</b><span>테두리에 포인터를 걸고 당겨 보세요</span></div>
+<div class="meter">TENSION <i id="bar"></i></div>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const bar = document.getElementById('bar');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const N = 300;              // 테두리 점 개수
+  const TRAIL = reduce ? 0 : 9; // 잔상 개수
+  let W, H, dpr, cx, cy, hw, hh, R, size, step;
+  const rx = new Float32Array(N), ry = new Float32Array(N);   // 쉬는 자리
+  const dx = new Float32Array(N), dy = new Float32Array(N);   // 변위
+  const vx = new Float32Array(N), vy = new Float32Array(N);   // 속도
+  const trail = []; // 지난 프레임 모양들
+
+  // 둥근 네모 둘레를 따라 고르게 점 찍기
+  function layout() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    size = Math.min(W * 0.6, H * 0.56, 380);
+    hw = hh = size / 2; R = size * 0.17;
+    cx = W / 2; cy = H / 2;
+    const sx = hw - R, sy = hh - R, arc = Math.PI * R / 2;
+    const segs = [ // 위 → 오른쪽 위 모서리 → 오른쪽 → ...
+      ['l', -sx, -hh, sx, -hh], ['a', sx, -sy, -Math.PI / 2],
+      ['l', hw, -sy, hw, sy], ['a', sx, sy, 0],
+      ['l', sx, hh, -sx, hh], ['a', -sx, sy, Math.PI / 2],
+      ['l', -hw, sy, -hw, -sy], ['a', -sx, -sy, Math.PI]
+    ];
+    const lens = segs.map(s => s[0] === 'l' ? Math.hypot(s[3] - s[1], s[4] - s[2]) : arc);
+    const L = lens.reduce((a, b) => a + b, 0);
+    step = L / N;
+    for (let i = 0; i < N; i++) {
+      let u = i * step, k = 0;
+      while (u > lens[k]) { u -= lens[k]; k++; }
+      const s = segs[k], t = u / lens[k];
+      if (s[0] === 'l') { rx[i] = cx + s[1] + (s[3] - s[1]) * t; ry[i] = cy + s[2] + (s[4] - s[2]) * t; }
+      else { const a = s[3] + t * Math.PI / 2; rx[i] = cx + s[1] + Math.cos(a) * R; ry[i] = cy + s[2] + Math.sin(a) * R; }
+    }
+    trail.length = 0;
+  }
+
+  // 둥근 네모까지 부호 있는 거리 (안쪽이 음수)
+  function sd(px, py) {
+    const qx = Math.abs(px - cx) - hw + R, qy = Math.abs(py - cy) - hh + R;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R;
+  }
+  function nearest(px, py) {
+    let best = 0, bd = 1e9;
+    for (let i = 0; i < N; i++) { const d = (rx[i] - px) ** 2 + (ry[i] - py) ** 2; if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+
+  // 포인터 상태
+  const P = { x: -1e4, y: -1e4, in: false, lastSd: null, t: 0 };
+  let grab = -1, gpos = 0, armed = true, tension = 0;
+
+  function onMove(e) {
+    P.x = e.clientX; P.y = e.clientY; P.in = true; P.t = performance.now();
+    const d = sd(P.x, P.y);
+    if (grab < 0) {
+      // 테두리를 건드리거나 가로지르면 붙잡기
+      const crossed = P.lastSd !== null && Math.sign(P.lastSd) !== Math.sign(d) && Math.abs(P.lastSd - d) < size * 0.5;
+      const band = e.pointerType === 'mouse' ? 6 : 16; // 손가락은 넉넉하게
+      if (armed && (Math.abs(d) < band || crossed)) { grab = nearest(P.x, P.y); gpos = grab; armed = false; }
+      if (Math.abs(d) > band + 10) armed = true;
+    }
+    P.lastSd = d;
+  }
+  function release() { grab = -1; armed = false; }
+  cv.addEventListener('pointermove', onMove);
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} P.lastSd = null; onMove(e); });
+  cv.addEventListener('pointerleave', () => { P.in = false; P.lastSd = null; if (grab >= 0) release(); });
+  cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { P.lastSd = null; if (grab >= 0) release(); } });
+  addEventListener('resize', () => { layout(); dx.fill(0); dy.fill(0); vx.fill(0); vy.fill(0); grab = -1; });
+
+  // 가만히 있으면 가끔 살짝 튕겨 주기
+  let nextPluck = performance.now() + 2500;
+  function idlePluck(now) {
+    if (reduce || grab >= 0 || now - P.t < 4000 || now < nextPluck) return;
+    nextPluck = now + 3200 + Math.random() * 2200;
+    const g = (Math.random() * N) | 0, nx = (rx[g] - cx), ny = (ry[g] - cy), l = Math.hypot(nx, ny);
+    const amp = size * (0.05 + Math.random() * 0.04);
+    for (let k = -14; k <= 14; k++) {
+      const i = (g + k + N) % N, w = Math.exp(-(k * k) / 40);
+      vx[i] += nx / l * amp * w * 0.25; vy[i] += ny / l * amp * w * 0.25;
+    }
+  }
+
+  function physics() {
+    const K = 0.014, C = reduce ? 0.3 : 0.32, DAMP = reduce ? 0.22 : 0.045;
+    let tx = 0, ty = 0, sig = 0;
+    if (grab >= 0) {
+      // 붙잡은 자리는 포인터 쪽으로 살살 미끄러져요
+      const n = nearest(P.x, P.y);
+      let diff = n - gpos; if (diff > N / 2) diff -= N; if (diff < -N / 2) diff += N;
+      gpos = (gpos + diff * 0.04 + N) % N;
+      const gi = Math.round(gpos) % N;
+      tx = P.x - rx[gi]; ty = P.y - ry[gi];
+      const len = Math.hypot(tx, ty);
+      tension = Math.min(1, len / (size * 0.62));
+      if (len > size * 0.62) { release(); }
+      sig = size * 0.2 + len * 0.7;
+    } else tension *= 0.9;
+    bar.style.setProperty('--s', tension.toFixed(3));
+
+    // 1) 자유롭게 출렁이는 줄
+    for (let i = 0; i < N; i++) {
+      const a = (i + N - 1) % N, b = (i + 1) % N;
+      vx[i] += -K * dx[i] + C * (dx[a] + dx[b] - 2 * dx[i]) - DAMP * vx[i];
+      vy[i] += -K * dy[i] + C * (dy[a] + dy[b] - 2 * dy[i]) - DAMP * vy[i];
+    }
+    for (let i = 0; i < N; i++) { ox[i] = dx[i]; oy[i] = dy[i]; dx[i] += vx[i]; dy[i] += vy[i]; }
+    // 2) 잡힌 부분은 목표 모양으로 끌려가고, 그 움직임이 곧 속도가 돼요
+    if (grab >= 0) {
+      for (let i = 0; i < N; i++) {
+        let s = Math.abs(i - gpos); s = Math.min(s, N - s) * step;
+        if (s >= sig) continue;
+        // 배가 볼록한 물방울 모양으로
+        const w = Math.pow(0.5 + 0.5 * Math.cos(Math.PI * s / sig), 0.6);
+        const k = 0.3 * Math.min(1, w * 2.5);
+        dx[i] += (tx * w - dx[i]) * k; dy[i] += (ty * w - dy[i]) * k;
+        vx[i] += ((dx[i] - ox[i]) - vx[i]) * k; vy[i] += ((dy[i] - oy[i]) - vy[i]) * k;
+      }
+    }
+  }
+  const ox = new Float32Array(N), oy = new Float32Array(N);
+
+  function tracePath(xs, ys) {
+    ctx.beginPath();
+    // 점 사이 중점을 이어 부드럽게
+    let mx = (xs[N - 1] + xs[0]) / 2, my = (ys[N - 1] + ys[0]) / 2;
+    ctx.moveTo(mx, my);
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      ctx.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[j]) / 2, (ys[i] + ys[j]) / 2);
+    }
+    ctx.closePath();
+  }
+  function restPath() {
+    const x0 = cx - hw, y0 = cy - hh;
+    ctx.moveTo(x0 + R, y0);
+    ctx.arcTo(x0 + size, y0, x0 + size, y0 + size, R);
+    ctx.arcTo(x0 + size, y0 + size, x0, y0 + size, R);
+    ctx.arcTo(x0, y0 + size, x0, y0, R);
+    ctx.arcTo(x0, y0, x0 + size, y0, R);
+    ctx.closePath();
+  }
+
+  const px = new Float32Array(N), py = new Float32Array(N);
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < N; i++) { px[i] = rx[i] + dx[i]; py[i] = ry[i] + dy[i]; }
+    let energy = 0;
+    for (let i = 0; i < N; i += 6) energy += Math.abs(dx[i]) + Math.abs(dy[i]);
+    energy /= N / 6;
+
+    // 늘어난 막: 원래 자리와 지금 모양 사이를 채움
+    if (energy > 0.15) {
+      ctx.save();
+      tracePath(px, py); restPath();
+      const g = ctx.createRadialGradient(cx, cy, size * 0.3, cx, cy, size * 1.1);
+      g.addColorStop(0, 'rgba(236,232,255,.05)');
+      g.addColorStop(1, 'rgba(236,232,255,.26)');
+      ctx.fillStyle = g; ctx.fill('evenodd');
+      ctx.restore();
+    }
+    // 잔상: 빠르게 움직일 때 흐릿한 자국 대신 겹친 선
+    if (TRAIL) {
+      if (energy > 0.15) { trail.unshift([Float32Array.from(px), Float32Array.from(py)]); }
+      else if (trail.length) trail.pop();
+      if (trail.length > TRAIL) trail.length = TRAIL;
+      ctx.lineWidth = 1.2;
+      for (let k = trail.length - 1; k >= 1; k--) {
+        ctx.strokeStyle = `rgba(230,228,245,${0.16 * (1 - k / (TRAIL + 1))})`;
+        tracePath(trail[k][0], trail[k][1]); ctx.stroke();
+      }
+    }
+    // 본 테두리
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = 14;
+    ctx.strokeStyle = '#f4f2ec'; ctx.lineWidth = Math.max(2.5, size * 0.011);
+    tracePath(px, py); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 붙잡은 곳에 작은 점
+    if (grab >= 0) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(P.x, P.y, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function frame(now) {
+    idlePluck(now);
+    physics(); physics();
+    draw();
+    requestAnimationFrame(frame);
+  }
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

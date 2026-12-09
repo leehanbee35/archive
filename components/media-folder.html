@@ -1,0 +1,350 @@
+<!doctype html>
+<!-- meta: {"name":"여름 사진 폴더 Media Folder","cat":"갤러리","desc":"파란 폴더를 누르면 사진 창들이 톡톡 튀어나와 바탕화면에 흩어지고, 다시 누르면 폴더 속으로 쏙 빨려 들어가요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여름 사진 폴더 Media Folder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;
+    color:#3a4156;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(110% 80% at 50% 45%,#f1f4fc 0%,#e6eaf6 60%,#dde2f1 100%)}
+  #stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+
+  /* 폴더 */
+  .folder{position:absolute;left:50%;top:50%;width:124px;padding:12px 10px 9px;border:0;background:transparent;border-radius:14px;
+    transform:translate(-50%,-50%) scale(var(--s,1));cursor:pointer;font:inherit;color:inherit;z-index:1;
+    transition:background-color .2s, box-shadow .2s;-webkit-tap-highlight-color:transparent}
+  .folder:hover,.folder:focus-visible{background:rgba(120,138,196,.13);box-shadow:inset 0 0 0 1px rgba(120,138,196,.12)}
+  .folder:focus-visible{outline:2px solid rgba(90,120,230,.5);outline-offset:2px}
+  .icon{position:relative;width:96px;height:74px;margin:0 auto;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+  .folder:active .icon{transform:scale(.93)}
+  .icon.gulp{animation:gulp .45s cubic-bezier(.3,1.4,.5,1)}
+  @keyframes gulp{0%{transform:scale(1)}35%{transform:scale(1.08,.94)}100%{transform:scale(1)}}
+  .back{position:absolute;left:0;right:0;top:6px;bottom:0;border-radius:7px 9px 8px 8px;
+    background:linear-gradient(#5f82e6,#4c6fd8)}
+  .back::before{content:"";position:absolute;left:0;top:-6px;width:38px;height:12px;border-radius:6px 8px 0 0;background:#5f82e6}
+  .peek{position:absolute;bottom:24px;width:32px;height:50px;border-radius:4px;border:2px solid #fff;
+    box-shadow:0 1px 3px rgba(20,30,70,.25);transition:transform .45s cubic-bezier(.3,1.6,.45,1)}
+  .peek.p1{left:16px;background:linear-gradient(160deg,#f6c39f,#c792b5 60%,#6a6f9a);transform:rotate(-12deg)}
+  .peek.p2{left:33px;background:linear-gradient(200deg,#7fd8de,#2fa4b8);transform:rotate(3deg) translateY(-4px)}
+  .peek.p3{left:50px;background:linear-gradient(160deg,#ffe97a,#f2c230 55%,#dfe9f5 56%);transform:rotate(14deg)}
+  .folder.open .peek{transform:translateY(22px) rotate(0)!important;transition-duration:.25s;transition-timing-function:ease-in}
+  .front{position:absolute;left:0;right:0;bottom:0;height:58px;border-radius:7px;
+    background:linear-gradient(180deg,#b9cdff 0%,#8eaaf6 45%,#6d8ff0 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 6px rgba(60,90,200,.25),0 6px 14px -6px rgba(50,70,160,.45)}
+  .label{display:block;margin-top:9px;font-size:12px;font-weight:550;letter-spacing:-.01em;color:#3a4156}
+  .count{display:block;font-size:10.5px;color:#8a90a6;margin-top:1px}
+
+  /* 사진 창 */
+  .win{position:absolute;left:50%;top:50%;will-change:transform,opacity;cursor:grab;touch-action:none;visibility:hidden}
+  .win.drag{cursor:grabbing}
+  .card{background:#fbfcff;border-radius:10px;overflow:hidden;
+    box-shadow:0 0 0 .5px rgba(40,50,90,.12),0 1px 2px rgba(30,40,80,.08),0 12px 26px -10px rgba(30,40,80,.32);
+    transition:transform .28s cubic-bezier(.3,1.4,.5,1),box-shadow .28s}
+  .win:hover .card{transform:translateY(-3px) scale(1.035);
+    box-shadow:0 0 0 .5px rgba(40,50,90,.12),0 2px 4px rgba(30,40,80,.08),0 22px 38px -12px rgba(30,40,80,.4)}
+  .win.drag .card{transform:scale(1.06);box-shadow:0 0 0 .5px rgba(40,50,90,.12),0 30px 50px -14px rgba(30,40,80,.45)}
+  .bar{display:flex;align-items:center;gap:4px;height:22px;padding:0 8px;font-size:10.5px;color:#596079;white-space:nowrap;overflow:hidden;
+    background:linear-gradient(#ffffff,#f3f5fb);border-bottom:1px solid rgba(40,50,90,.07)}
+  .bar i{flex:none;width:7px;height:7px;border-radius:50%;background:#d6dae5;transition:background-color .2s}
+  .bar span{margin-left:4px;overflow:hidden;text-overflow:ellipsis}
+  .win:hover .bar i:nth-child(1),.win.drag .bar i:nth-child(1){background:#ef6a5e}
+  .win:hover .bar i:nth-child(2),.win.drag .bar i:nth-child(2){background:#f4be4f}
+  .win:hover .bar i:nth-child(3),.win.drag .bar i:nth-child(3){background:#62c655}
+  .pic svg{display:block}
+
+  .hint{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:12px;color:#9aa0b4;pointer-events:none;padding:0 16px}
+  @media (prefers-reduced-motion:reduce){.card,.peek,.icon{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <button class="folder" id="folder" aria-expanded="false" aria-label="올여름 사진 폴더 열기">
+    <div class="icon" id="icon">
+      <div class="back"></div>
+      <div class="peek p1"></div><div class="peek p2"></div><div class="peek p3"></div>
+      <div class="front"></div>
+    </div>
+    <span class="label">올여름 사진</span>
+    <span class="count">8개 항목</span>
+  </button>
+</div>
+<p class="hint">폴더를 눌러 열고, 사진 창은 끌어서 옮겨 보세요</p>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const folder = document.getElementById('folder');
+  const icon = document.getElementById('icon');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- 그림 (SVG로 직접 그려요) ----
+  let uid = 0;
+  const R = (a, b) => a + Math.random() * (b - a);
+  function grad(id, stops, x2 = 0, y2 = 1) {
+    return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map((c, i) => `<stop offset="${typeof c === 'string' ? i / (stops.length - 1) : c[0]}" stop-color="${typeof c === 'string' ? c : c[1]}"/>`).join('')}</linearGradient>`;
+  }
+  function svg(w, h, body) { return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`; }
+
+  const arts = {
+    // 새벽 방파제
+    pier(w, h) {
+      const g = 'a' + uid++; const hz = h * .56;
+      let posts = '';
+      for (let i = 0; i < 7; i++) {
+        const t = Math.pow(i / 6, 1.8);
+        const yb = h - (h - hz) * t * .98, s = 1 - t * .93;
+        const xl = w * .2 + (w * .465 - w * .2) * t, xr = w * .64 + (w * .505 - w * .64) * t;
+        posts += `<rect x="${xl - 3 * s}" y="${yb - 16 * s}" width="${4 * s}" height="${18 * s}" fill="#2d2632"/><rect x="${xr - 1 * s}" y="${yb - 16 * s}" width="${4 * s}" height="${18 * s}" fill="#2d2632"/>`;
+      }
+      let refl = '';
+      for (let i = 0; i < 9; i++) { const y = hz + 3 + i * 3.2, ww = 26 - i * 2.2; refl += `<rect x="${w * .64 - ww / 2 + R(-3, 3)}" y="${y}" width="${ww}" height="1.3" rx=".6" fill="#ffe9cf" opacity="${.7 - i * .06}"/>`; }
+      return svg(w, h, `<defs>${grad(g + 's', ['#b9a9d3', '#e9b8b2', '#fbd8b4'])}${grad(g + 'w', ['#e9bda9', '#9a94b4', '#5c6488'])}
+        <radialGradient id="${g}g"><stop offset="0" stop-color="#fff4dc" stop-opacity=".9"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></radialGradient></defs>
+        <rect width="${w}" height="${hz}" fill="url(#${g}s)"/><circle cx="${w * .64}" cy="${hz - 2}" r="${w * .2}" fill="url(#${g}g)"/>
+        <circle cx="${w * .64}" cy="${hz - 4}" r="${w * .055}" fill="#fff3dc"/>
+        <path d="M0 ${hz} Q${w * .15} ${hz - 9} ${w * .3} ${hz - 3} T${w * .55} ${hz} Z" fill="#a497b9" opacity=".75"/>
+        <path d="M${w * .78} ${hz} Q${w * .88} ${hz - 7} ${w} ${hz - 4} V${hz} Z" fill="#a497b9" opacity=".6"/>
+        <rect y="${hz}" width="${w}" height="${h - hz}" fill="url(#${g}w)"/>${refl}
+        <polygon points="${w * .18},${h} ${w * .465},${hz + 1} ${w * .505},${hz + 1} ${w * .68},${h}" fill="#3b3240"/>
+        <polygon points="${w * .18},${h} ${w * .465},${hz + 1} ${w * .47},${hz + 1} ${w * .22},${h}" fill="#55485a"/>${posts}`);
+    },
+    // 레몬 세 알
+    lemons(w, h) {
+      const g = 'a' + uid++;
+      const lemon = (cx, cy, rx, ry, rot) => `<g transform="translate(${cx} ${cy}) rotate(${rot})">
+        <ellipse cx="2" cy="${ry * .9}" rx="${rx * .95}" ry="${ry * .3}" fill="#8b7a5c" opacity=".18"/>
+        <ellipse rx="${rx}" ry="${ry}" fill="url(#${g}l)"/><path d="M${rx - 1} -2 q6 2 0 4z" fill="#e0ad22"/><path d="M${-rx + 1} -2 q-5 2 0 4z" fill="#e0ad22"/>
+        <ellipse cx="${-rx * .3}" cy="${-ry * .4}" rx="${rx * .35}" ry="${ry * .18}" fill="#fff" opacity=".45"/></g>`;
+      return svg(w, h, `<defs>${grad(g + 'b', ['#e4edf8', '#cfdcee'])}<radialGradient id="${g}l" cx=".35" cy=".3"><stop offset="0" stop-color="#fff59a"/><stop offset=".6" stop-color="#f7d43f"/><stop offset="1" stop-color="#dba81e"/></radialGradient></defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}b)"/><rect y="${h * .64}" width="${w}" height="${h * .36}" fill="#f5efe4"/><rect y="${h * .64}" width="${w}" height="2" fill="#e5dccb"/>
+        <path d="M${w * .52} ${h * .5} q${w * .2} ${-h * .12} ${w * .36} ${-h * .05} q${-w * .16} ${h * .1} ${-w * .36} ${h * .05}z" fill="#5f9a52"/>
+        <path d="M${w * .5} ${h * .52} q${w * .1} ${-h * .2} ${w * .26} ${-h * .24} q${-w * .04} ${h * .16} ${-w * .26} ${h * .24}z" fill="#79b264"/>
+        ${lemon(w * .36, h * .62, w * .19, h * .1, -12)}${lemon(w * .66, h * .68, w * .18, h * .095, 18)}${lemon(w * .48, h * .76, w * .2, h * .1, 4)}`);
+    },
+    // 모래 위 야자 그림자
+    palm(w, h) {
+      const g = 'a' + uid++;
+      let rip = '';
+      for (let i = 0; i < 14; i++) { const y = h * (i / 13); let d = `M-5 ${y}`; for (let x = 0; x <= w + 10; x += 10) d += ` L${x} ${y + Math.sin(x * .07 + i) * 3 + x * .12}`; rip += `<path d="${d}" fill="none" stroke="#d2b48b" stroke-width="1.1" opacity=".55"/>`; }
+      // 줄기를 따라 잎을 붙여요
+      const P = t => { const a = [w * 1.05, h * .95], c = [w * .55, h * .55], b = [w * .1, h * .1]; return [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]]; };
+      let leaves = '';
+      for (let i = 2; i < 26; i++) {
+        const t = i / 26, [x, y] = P(t), [x2, y2] = P(t + .01), ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI, len = (1 - Math.abs(t - .55) * 1.4) * w * .34;
+        leaves += `<ellipse cx="${x}" cy="${y}" rx="${len / 2}" ry="2.6" transform="rotate(${ang + 62} ${x} ${y}) translate(${len / 2} 0)"/><ellipse cx="${x}" cy="${y}" rx="${len / 2}" ry="2.6" transform="rotate(${ang - 62} ${x} ${y}) translate(${len / 2} 0)"/>`;
+      }
+      const [sx, sy] = P(0), [mx, my] = P(.5), [ex, ey] = P(.98);
+      return svg(w, h, `<defs>${grad(g + 'b', ['#f2e1c6', '#e2c69f'])}<filter id="${g}f"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}b)"/>${rip}
+        <g fill="#5f4a32" opacity=".42" filter="url(#${g}f)"><path d="M${sx} ${sy} Q${w * .55} ${h * .55} ${ex} ${ey}" stroke="#5f4a32" stroke-width="3" fill="none"/>${leaves}</g>
+        <circle cx="${w * .8}" cy="${h * .2}" r="3" fill="#fff" opacity=".6"/><circle cx="${w * .25}" cy="${h * .78}" r="2" fill="#fff" opacity=".5"/>`);
+    },
+    // 물 위 튜브
+    pool(w, h) {
+      const g = 'a' + uid++;
+      let net = '';
+      for (let i = 0; i < 10; i++) {
+        const y0 = h * i / 9; let d = `M-5 ${y0}`; for (let x = 0; x <= w + 12; x += 12) d += ` Q${x + 6} ${y0 + R(-7, 7)} ${x + 12} ${y0 + R(-4, 4)}`;
+        net += `<path d="${d}" fill="none" stroke="#e9ffff" stroke-width="${R(.8, 1.8)}" opacity=".45"/>`;
+        const x0 = w * i / 9; let e = `M${x0} -5`; for (let y = 0; y <= h + 12; y += 12) e += ` Q${x0 + R(-7, 7)} ${y + 6} ${x0 + R(-4, 4)} ${y + 12}`;
+        net += `<path d="${e}" fill="none" stroke="#e9ffff" stroke-width="${R(.6, 1.4)}" opacity=".3"/>`;
+      }
+      const cx = w * .52, cy = h * .5, r = w * .26, sw = w * .16;
+      return svg(w, h, `<defs>${grad(g + 'b', ['#6fd3d8', '#2aa2b6'], 1, 1)}</defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}b)"/>${net}
+        <circle cx="${cx + 7}" cy="${cy + 9}" r="${r}" fill="none" stroke="#156d80" stroke-width="${sw}" opacity=".28"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ff8a96" stroke-width="${sw}"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff6f0" stroke-width="${sw}" stroke-dasharray="${(2 * Math.PI * r) / 12} ${(2 * Math.PI * r) / 12}"/>
+        <circle cx="${cx}" cy="${cy}" r="${r + sw * .22}" fill="none" stroke="#fff" stroke-width="2" opacity=".55" stroke-dasharray="20 60" transform="rotate(200 ${cx} ${cy})"/>`);
+    },
+    // 구름 낀 오후
+    clouds(w, h) {
+      const g = 'a' + uid++;
+      const cloud = (x, y, s) => { let c = ''; [[0, 0, 16], [14, -6, 13], [28, 2, 14], [-14, 4, 11], [10, 8, 13]].forEach(([dx, dy, r]) => c += `<circle cx="${x + dx * s}" cy="${y + dy * s}" r="${r * s}"/>`); return `<g fill="#dbe7f6">${c.replace(/cy="([\d.-]+)"/g, (m, v) => `cy="${+v + 3 * s}"`)}</g><g fill="#fff">${c}</g>`; };
+      return svg(w, h, `<defs>${grad(g + 'b', ['#5f9ae6', '#a6c9f2', '#dceaf8'])}</defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}b)"/>
+        ${cloud(w * .3, h * .3, 1.1)}${cloud(w * .78, h * .52, .9)}${cloud(w * .2, h * .78, 1.3)}${cloud(w * .85, h * .9, .8)}
+        <path d="M${w * .6} ${h * .2} l4 3 l4 -3 M${w * .7} ${h * .15} l3 2 l3 -2" stroke="#3b4a66" stroke-width="1.2" fill="none" stroke-linecap="round"/>`);
+    },
+    // 수박 한 조각
+    melon(w, h) {
+      const g = 'a' + uid++; const cx = w * .5, cy = h * .36, r = w * .36;
+      let seeds = '';
+      for (let i = 0; i < 9; i++) { const a = R(.25, .75) * Math.PI, d = R(.3, .75) * r; seeds += `<ellipse cx="${cx + Math.cos(a) * d}" cy="${cy + Math.sin(a) * d}" rx="1.6" ry="2.8" fill="#3a1f24" transform="rotate(${a * 57 - 90} ${cx + Math.cos(a) * d} ${cy + Math.sin(a) * d})"/>`; }
+      return svg(w, h, `<defs>${grad(g + 'b', ['#ffc2b0', '#ff9f8c'])}</defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}b)"/>
+        <ellipse cx="${cx + 5}" cy="${cy + r * .55}" rx="${r * 1.25}" ry="${r * .7}" fill="#d86d61" opacity=".35"/>
+        <ellipse cx="${cx}" cy="${cy + r * .48}" rx="${r * 1.2}" ry="${r * .66}" fill="#fff8f1"/>
+        <path d="M${cx - r} ${cy} A${r} ${r} 0 0 0 ${cx + r} ${cy} Z" fill="#2f8a4a"/>
+        <path d="M${cx - r * .92} ${cy} A${r * .92} ${r * .92} 0 0 0 ${cx + r * .92} ${cy} Z" fill="#dff3c9"/>
+        <path d="M${cx - r * .85} ${cy} A${r * .85} ${r * .85} 0 0 0 ${cx + r * .85} ${cy} Z" fill="#f2475b"/>
+        <rect x="${cx - r}" y="${cy - 1.5}" width="${r * 2}" height="3" fill="#ff7a88" opacity=".6"/>${seeds}`);
+    },
+    // 돛단배
+    sail(w, h) {
+      const g = 'a' + uid++; const hz = h * .58;
+      let wv = '';
+      for (let i = 0; i < 14; i++) { const x = R(0, w), y = R(hz + 6, h - 4); wv += `<path d="M${x} ${y} q4 -2 8 0" stroke="#fff" stroke-width="1" fill="none" opacity="${R(.3, .7)}"/>`; }
+      return svg(w, h, `<defs>${grad(g + 's', ['#b8dcf2', '#eef7fc'])}${grad(g + 'w', ['#4e9ccc', '#24638f'])}</defs>
+        <rect width="${w}" height="${hz}" fill="url(#${g}s)"/><path d="M${w * .55} ${hz} q${w * .15} -14 ${w * .3} -6 q${w * .1} 2 ${w * .15} 6z" fill="#8aa7b8"/>
+        <rect y="${hz}" width="${w}" height="${h - hz}" fill="url(#${g}w)"/>${wv}
+        <path d="M${w * .3} ${hz + 5} h${w * .2} l-5 7 h${-w * .2 + 10}z" fill="#2c2f3d"/>
+        <path d="M${w * .4} ${hz + 4} V${h * .14} L${w * .49} ${hz}z" fill="#fff"/><path d="M${w * .395} ${hz + 2} V${h * .22} L${w * .31} ${hz + 1}z" fill="#f4f0e6"/>
+        <path d="M${w * .3} ${hz + 15} q${w * .12} 4 ${w * .24} 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".5"/>`);
+    },
+    // 해 질 녘 언덕
+    ridges(w, h) {
+      const g = 'a' + uid++;
+      const cols = ['#c27a92', '#9a5f86', '#6e4673', '#432f55'];
+      let rid = '';
+      cols.forEach((c, i) => { const base = h * (.48 + i * .13); let d = `M0 ${h} L0 ${base}`; for (let x = 0; x <= w; x += 6) d += ` L${x} ${base + Math.sin(x * (.025 + i * .008) + i * 2) * (8 - i) + Math.sin(x * .09 + i) * 2}`; rid += `<path d="${d} L${w} ${h}Z" fill="${c}"/>`; });
+      return svg(w, h, `<defs>${grad(g + 's', ['#ffd99a', '#ffae84', '#e3839b'])}</defs>
+        <rect width="${w}" height="${h}" fill="url(#${g}s)"/><circle cx="${w * .32}" cy="${h * .5}" r="${w * .09}" fill="#fff1c9"/>${rid}`);
+    }
+  };
+
+  // 창 목록: 제목, 그림, 그림 크기
+  const items = [
+    ['새벽 방파제.jpg', 'pier', 184, 122],
+    ['레몬 세 알.jpg', 'lemons', 136, 172],
+    ['모래 위 그림자.jpg', 'palm', 140, 192],
+    ['튜브 하나.jpg', 'pool', 136, 158],
+    ['구름 많던 날.jpg', 'clouds', 138, 172],
+    ['수박 한 쪽.jpg', 'melon', 150, 140],
+    ['멀리 돛단배.jpg', 'sail', 180, 120],
+    ['해 질 녘 언덕.jpg', 'ridges', 172, 116]
+  ];
+
+  // 자리 배치 (가로 화면 / 세로 화면)
+  const SLOTS_WIDE = [[-.72, -.66], [-.25, -.82], [.22, -.64], [.7, -.8], [-.68, .7], [-.24, .84], [.26, .66], [.72, .78]];
+  const SLOTS_TALL = [[-.5, -.88], [.52, -.8], [-.54, -.47], [.5, -.4], [-.5, .42], [.54, .48], [-.52, .86], [.48, .9]];
+
+  let W = 0, H = 0, S = 1, Z = 10, open = false;
+  const wins = items.map(([title, art, w, h], i) => {
+    const el = document.createElement('div');
+    el.className = 'win';
+    el.innerHTML = `<div class="card"><div class="bar"><i></i><i></i><i></i><span>${title}</span></div><div class="pic">${arts[art](w, h)}</div></div>`;
+    stage.appendChild(el);
+    const o = { el, i, w, h: h + 22, p: { x: 0, y: 0, r: 0, s: .1 }, v: { x: 0, y: 0, r: 0, s: 0 }, t: { x: 0, y: 0, r: 0, s: .1 }, k: 200, d: 20, at: 0, next: null, rot: R(-4, 4), shown: false };
+    el.style.marginLeft = -w / 2 + 'px'; el.style.marginTop = -o.h / 2 + 'px';
+    return o;
+  });
+
+  function slotOf(o) {
+    const tall = W < H * .95, sl = (tall ? SLOTS_TALL : SLOTS_WIDE)[o.i];
+    const ax = Math.max(0, W / 2 - (o.w / 2) * S - 14), ay = Math.max(0, H / 2 - (o.h / 2) * S - 34);
+    return { x: sl[0] * ax, y: sl[1] * ay, r: o.rot, s: 1 };
+  }
+  function resize() {
+    W = stage.clientWidth; H = stage.clientHeight;
+    S = Math.max(.62, Math.min(1.15, W / 780, H / 620));
+    folder.style.setProperty('--s', Math.max(.8, S));
+    if (open) wins.forEach(o => { if (!o.next) o.t = slotOf(o); else o.next = slotOf(o); });
+  }
+  addEventListener('resize', resize); resize();
+
+  const FOLD = () => ({ x: 0, y: -14 * Math.max(.8, S), r: 0, s: .08 });
+
+  function setOpen(v) {
+    open = v; if (v) folder.classList.add('open'); folder.setAttribute('aria-expanded', v);
+    folder.setAttribute('aria-label', v ? '올여름 사진 폴더 닫기' : '올여름 사진 폴더 열기');
+    const now = performance.now();
+    if (v) {
+      wins.forEach((o, n) => {
+        if (!o.shown) { o.p = FOLD(); o.v = { x: 0, y: 0, r: 0, s: 0 }; o.t = FOLD(); }
+        o.shown = true; o.el.style.visibility = 'visible';
+        o.k = 190; o.d = 19; o.at = now + 70 + n * 45; o.next = slotOf(o);
+        o.z = ++Z;
+      });
+    } else {
+      [...wins].sort((a, b) => b.z - a.z).forEach((o, n) => {
+        o.k = 300; o.d = 30; o.at = now + n * 32; o.next = FOLD();
+        o.v.y -= 60; // 살짝 떠올랐다가 빨려 들어가요
+      });
+    }
+    wake();
+  }
+  folder.addEventListener('click', () => setOpen(!open));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
+
+  // ---- 끌기 ----
+  let drag = null;
+  wins.forEach(o => {
+    o.el.addEventListener('pointerdown', e => {
+      if (!open || o.next) return;
+      e.preventDefault();
+      o.el.setPointerCapture(e.pointerId);
+      o.z = ++Z; o.el.style.zIndex = o.z; o.el.classList.add('drag');
+      drag = { o, id: e.pointerId, ox: e.clientX - W / 2 - o.p.x, oy: e.clientY - H / 2 - o.p.y, lx: o.p.x, ly: o.p.y, lt: performance.now(), vx: 0, vy: 0 };
+      wake();
+    });
+    o.el.addEventListener('pointermove', e => {
+      if (!drag || drag.o !== o || e.pointerId !== drag.id) return;
+      const now = performance.now(), dt = Math.max(8, now - drag.lt) / 1000;
+      const x = e.clientX - W / 2 - drag.ox, y = e.clientY - H / 2 - drag.oy;
+      drag.vx = drag.vx * .6 + ((x - drag.lx) / dt) * .4; drag.vy = drag.vy * .6 + ((y - drag.ly) / dt) * .4;
+      drag.lx = x; drag.ly = y; drag.lt = now;
+      o.t.x = x; o.t.y = y;
+    });
+    const end = e => {
+      if (!drag || drag.o !== o) return;
+      o.el.classList.remove('drag');
+      // 던진 방향으로 조금 더 미끄러져요
+      const lim = (v, m) => Math.max(-m, Math.min(m, v));
+      const mx = W / 2 - 30, my = H / 2 - 30;
+      o.t.x = lim(o.p.x + drag.vx * .12, mx); o.t.y = lim(o.p.y + drag.vy * .12, my);
+      o.v.x = drag.vx * .4; o.v.y = drag.vy * .4; o.k = 140; o.d = 18; o.t.r = o.rot;
+      drag = null;
+    };
+    o.el.addEventListener('pointerup', end);
+    o.el.addEventListener('pointercancel', end);
+  });
+
+  // ---- 하나의 rAF 루프 ----
+  let raf = 0, last = 0;
+  function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = Math.min(.034, (now - last) / 1000); last = now;
+    let busy = !!drag, anyGone = false;
+    wins.forEach(o => {
+      if (!o.shown) return;
+      if (o.next && now >= o.at) { o.t = o.next; o.next = null; }
+      if (o.next) busy = true;
+      const dragging = drag && drag.o === o;
+      if (dragging) {
+        // 끄는 동안엔 손을 바짝 따라가고, 속도만큼 기울어요
+        o.t.r = o.rot + Math.max(-9, Math.min(9, drag.vx * .012));
+        o.k = 900; o.d = 60;
+      } else if (open && !o.next && o.k === 900) { o.t.r = o.rot; o.k = 190; o.d = 19; }
+      for (const key of ['x', 'y', 'r', 's']) {
+        if (reduce && !dragging) { o.p[key] = o.t[key]; o.v[key] = 0; continue; }
+        const a = o.k * (o.t[key] - o.p[key]) - o.d * o.v[key];
+        o.v[key] += a * dt; o.p[key] += o.v[key] * dt;
+        if (Math.abs(o.t[key] - o.p[key]) > .01 || Math.abs(o.v[key]) > .01) busy = true;
+      }
+      const sc = Math.max(0, o.p.s) * S;
+      const op = Math.max(0, Math.min(1, (o.p.s - .1) / .35));
+      o.el.style.transform = `translate3d(${o.p.x}px,${o.p.y}px,0) rotate(${o.p.r}deg) scale(${sc})`;
+      o.el.style.opacity = op;
+      // 작아지면 폴더 앞판 뒤로 숨어요
+      const zz = o.p.s < .42 ? 0 : o.z; if (o.zs !== zz) { o.zs = zz; o.el.style.zIndex = zz; }
+      // 폴더 속으로 다 들어가면 숨겨요
+      if (!open && !o.next && o.p.s < .14 && Math.abs(o.p.x) < 6 && Math.abs(o.p.y) < 20) {
+        o.shown = false; o.el.style.visibility = 'hidden'; anyGone = true;
+      }
+    });
+    if (anyGone && !open && wins.every(o => !o.shown)) {
+      folder.classList.remove('open'); // 미리보기 종이가 다시 고개를 내밀어요
+      icon.classList.remove('gulp'); void icon.offsetWidth; icon.classList.add('gulp');
+    }
+    if (busy || wins.some(o => o.shown && !open)) raf = requestAnimationFrame(tick); else raf = 0;
+  }
+})();
+</script>
+</body>
+</html>

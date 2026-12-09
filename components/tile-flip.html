@@ -1,0 +1,243 @@
+<!doctype html>
+<!-- meta: {"name":"그림엽서 Tile Flip","cat":"갤러리","desc":"60칸으로 나뉜 그림엽서가 넘길 때마다 타일 하나하나 뒤집히며 다음 그림으로 바뀌어요. 그림을 누르면 누른 자리에서부터 물결처럼 퍼져요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그림엽서 Tile Flip</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:#050505;color:#ececec;display:grid;place-items:center;overflow:hidden;user-select:none;-webkit-user-select:none;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+  .wrap{width:min(860px,90vw,calc((100vh - 150px) * 1.6))}
+
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(6,1fr);gap:2px;
+    aspect-ratio:1.6;perspective:1700px;cursor:pointer}
+  .t{position:relative;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.05,.2,1)}
+  .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background-size:1000% 600%;overflow:hidden;border-radius:inherit}
+  .f.b{transform:rotateY(180deg)}
+  .f::after{content:"";position:absolute;inset:0;opacity:0;
+    background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.6) 50%,transparent 75%)}
+  .t.go .f{animation:shade .8s ease}
+  .t.go .f::after{animation:glint .8s ease}
+  @keyframes shade{50%{filter:brightness(.6)}}
+  @keyframes glint{0%{opacity:0;transform:translateX(-70%)}50%{opacity:.75}100%{opacity:0;transform:translateX(70%)}}
+
+  .bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px}
+  .cap{transition:opacity .3s ease,transform .3s ease}
+  .cap.out{opacity:0;transform:translateY(4px)}
+  .ttl{font:400 22px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+  .sub{margin-top:7px;font:500 10px/1 ui-monospace,Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;letter-spacing:.16em;color:#6f6f6f}
+  .nav{display:flex;align-items:center;gap:8px}
+  .cnt{margin-right:10px;font:500 11px/1 ui-monospace,Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;letter-spacing:.06em;color:#6f6f6f}
+  .cnt b{color:#ececec;font-weight:500}
+  .nav button{width:34px;height:34px;border-radius:50%;border:0;background:#1c1c1c;color:#ddd;display:grid;place-items:center;cursor:pointer;
+    transition:background .2s,transform .15s}
+  .nav button:hover{background:#2c2c2c}
+  .nav button:active{transform:scale(.92)}
+  .nav svg{width:14px;height:14px}
+  :focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .hint{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:12px;color:#565656}
+  @media (prefers-reduced-motion:reduce){.t{transition-duration:.01s}.t.go .f,.t.go .f::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="grid" id="grid" role="img" aria-label="그림엽서"></div>
+  <div class="bar">
+    <div class="cap" id="cap"><h1 class="ttl" id="ttl"></h1><p class="sub" id="sub"></p></div>
+    <div class="nav">
+      <span class="cnt" id="cnt"></span>
+      <button id="prev" aria-label="이전 그림"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" aria-label="다음 그림"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+<p class="hint">그림을 누르면 누른 자리에서부터 넘어가요</p>
+<script>
+(() => {
+  const COLS = 10, ROWS = 6, W = 1400, H = 875;
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const lin = (c, y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
+  const glow = (c, x, y, r, col) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  // 능선: 사인 몇 개를 겹친 산줄기. 같은 seed면 같은 모양(물에 비친 모습 그릴 때 씀)
+  function ridge(c, seed, y0, amp, fill, bottom = H, fm = 1) {
+    const r = rng(seed), k = [0, 1, 2, 3].map(i => ({ f: Math.PI * 2 * (i + 1 + r()) * fm / W * (i ? 1.7 : 1), p: r() * 7, a: amp / (i + 1) }));
+    const yAt = x => k.reduce((s, q) => s + q.a * Math.sin(q.f * x + q.p), y0);
+    c.beginPath(); c.moveTo(0, bottom);
+    for (let x = 0; x <= W; x += 6) c.lineTo(x, yAt(x));
+    c.lineTo(W, bottom); c.closePath(); c.fillStyle = fill; c.fill();
+    return yAt;
+  }
+
+  const SCENES = [
+    { name: 'Salt Flats', draw(c, r) {
+      const hy = H * .56;
+      c.fillStyle = lin(c, 0, hy, [[0, '#e6b3c1'], [.7, '#f5d8cf'], [1, '#fbeee1']]); c.fillRect(0, 0, W, hy);
+      glow(c, W * .68, hy - 120, 260, 'rgba(255,247,230,.9)');
+      c.fillStyle = '#fff7e8'; c.beginPath(); c.arc(W * .68, hy - 120, 44, 0, 7); c.fill();
+      ridge(c, 11, hy - 42, 30, '#b8a0c2', hy); ridge(c, 12, hy - 14, 16, '#9a84ad', hy);
+      c.fillStyle = lin(c, hy, H, [[0, '#f6e2da'], [.5, '#e9b8c3'], [1, '#c493ad']]); c.fillRect(0, hy, W, H - hy);
+      c.save(); c.globalAlpha = .45; c.translate(0, hy * 2); c.scale(1, -1);
+      ridge(c, 11, hy - 42, 30, '#b8a0c2', hy); ridge(c, 12, hy - 14, 16, '#9a84ad', hy); c.restore();
+      c.save(); c.translate(W * .68, hy + 120); c.scale(1, .35); glow(c, 0, 0, 200, 'rgba(255,247,232,.7)'); c.restore();
+      for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${(r() * .28).toFixed(2)})`; c.fillRect(r() * W - 100, hy + 6 + r() * (H - hy), 60 + r() * 320, 1.5); }
+    } },
+    { name: 'Pine Ridge', draw(c, r) {
+      c.fillStyle = lin(c, 0, H * .6, [[0, '#b7d3da'], [1, '#eef0e3']]); c.fillRect(0, 0, W, H);
+      glow(c, W * .28, H * .26, 300, 'rgba(255,250,232,.85)');
+      const cols = ['#a9c5c0', '#86a9a2', '#5e897f', '#3b665c', '#1f4038'], ys = [.42, .52, .62, .73, .86], amps = [48, 55, 58, 46, 38];
+      cols.forEach((col, i) => {
+        const y0 = H * ys[i];
+        if (i) { c.fillStyle = lin(c, y0 - 110, y0 + 30, [[0, 'rgba(242,245,237,0)'], [.65, 'rgba(242,245,237,.6)'], [1, 'rgba(242,245,237,0)']]); c.fillRect(0, y0 - 110, W, 140); }
+        const yAt = ridge(c, 20 + i, y0, amps[i], col);
+        if (i >= 2) {
+          c.fillStyle = col;
+          for (let x = -10; x < W + 10; x += 10 + r() * 22) {
+            const y = yAt(x) + 4, h = (18 + r() * 34) * (i - 1) * .75, w = h * .32;
+            c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x - w, y); c.closePath(); c.fill();
+          }
+        }
+      });
+    } },
+    { name: 'Dune Hour', draw(c, r) {
+      const hy = H * .6;
+      c.fillStyle = lin(c, 0, hy, [[0, '#2a2350'], [.38, '#7a4a7b'], [.76, '#e6875c'], [1, '#f7c975']]); c.fillRect(0, 0, W, H);
+      glow(c, W * .5, hy - 36, 320, 'rgba(255,214,150,.75)');
+      c.fillStyle = '#ffe2a6'; c.beginPath(); c.arc(W * .5, hy - 36, 66, 0, 7); c.fill();
+      const pairs = [['#d88a5b', '#b4623e'], ['#e29b63', '#a7512f'], ['#eba96b', '#984427'], ['#f1b774', '#86361e']], ys = [.6, .67, .77, .9], amps = [26, 44, 52, 46];
+      pairs.forEach(([a, b], i) => {
+        const g = c.createLinearGradient(0, H * ys[i] - 60, W * .4, H); g.addColorStop(0, a); g.addColorStop(1, b);
+        ridge(c, 30 + i, H * ys[i], amps[i], g, H, .6);
+      });
+      for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(120,50,25,${(r() * .18).toFixed(2)})`; c.fillRect(r() * W, H * .72 + r() * H * .28, 30 + r() * 60, 1); }
+    } },
+    { name: 'Northern Hush', draw(c, r) {
+      c.fillStyle = lin(c, 0, H * .75, [[0, '#02050f'], [1, '#0d2342']]); c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(255,255,255,${(r() * .8).toFixed(2)})`; const s = r() < .08 ? 2.2 : 1.2; c.fillRect(r() * W, r() * H * .7, s, s); }
+      c.globalCompositeOperation = 'lighter';
+      for (let b = 0; b < 3; b++) {
+        const p = r() * 6, f = (1 + r()) * Math.PI * 2 / W, p2 = r() * 6;
+        for (let x = 0; x < W; x += 3) {
+          const y = H * (.3 + b * .07) + 70 * Math.sin(x * f + p), h = 150 + 90 * Math.sin(x * f * 2.3 + p2), a = .22 + .18 * Math.sin(x * .02 + b);
+          const g = c.createLinearGradient(0, y - h, 0, y + 12);
+          g.addColorStop(0, 'rgba(140,90,255,0)'); g.addColorStop(.65, `rgba(70,255,170,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(170,255,210,0)');
+          c.fillStyle = g; c.fillRect(x, y - h, 3, h + 12);
+        }
+      }
+      c.globalCompositeOperation = 'source-over';
+      const yA = ridge(c, 41, H * .7, 46, '#0a1527'); ridge(c, 42, H * .8, 32, '#050b16');
+      c.fillStyle = lin(c, H * .86, H, [[0, '#0a1a30'], [1, '#040a14']]); c.fillRect(0, H * .86, W, H * .14);
+      for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(90,255,180,${(r() * .14).toFixed(2)})`; c.fillRect(r() * W, H * .87 + r() * H * .12, 40 + r() * 140, 1.5); }
+      for (let i = 0; i < 7; i++) { const x = W * (.12 + r() * .76); c.fillStyle = 'rgba(255,196,110,.95)'; c.fillRect(x, H * .8 + 18 + r() * 30, 4, 4); }
+    } },
+    { name: 'Tulip Rows', draw(c, r) {
+      const hy = H * .5;
+      c.fillStyle = lin(c, 0, hy, [[0, '#6aaee6'], [1, '#e1f0fc']]); c.fillRect(0, 0, W, hy);
+      c.filter = 'blur(8px)'; c.fillStyle = 'rgba(255,255,255,.9)';
+      for (let k = 0; k < 6; k++) { const cx = r() * W, cy = H * (.08 + r() * .25), s = 30 + r() * 40; for (let j = 0; j < 6; j++) { c.beginPath(); c.ellipse(cx + (j - 2.5) * s * .8, cy + Math.sin(j * 1.7) * s * .25, s, s * .55, 0, 0, 7); c.fill(); } }
+      c.filter = 'none';
+      ridge(c, 51, hy - 8, 7, '#3b6a3a', hy + 2, 6);
+      c.fillStyle = '#5c9a42'; c.fillRect(0, hy, W, H - hy);
+      const vx = W * .5, cols = ['#e8414f', '#f6c33b', '#f27aa9', '#8a5bd6', '#f6efe4'];
+      for (let i = -18; i < 18; i++) {
+        const x0 = vx + i * 150, w = 96;
+        c.fillStyle = cols[(i + 40) % cols.length];
+        c.beginPath(); c.moveTo(vx + i * 2.4, hy); c.lineTo(vx + i * 2.4 + 1.6, hy); c.lineTo(x0 + w, H); c.lineTo(x0, H); c.closePath(); c.fill();
+      }
+      for (let i = 0; i < 900; i++) { const y = hy + Math.pow(r(), 1.6) * (H - hy), s = 1 + (y - hy) / 90; c.fillStyle = `rgba(255,255,255,${(r() * .22).toFixed(2)})`; c.fillRect(r() * W, y, s, s); }
+      c.fillStyle = lin(c, hy, hy + 140, [[0, 'rgba(225,240,252,.75)'], [1, 'rgba(225,240,252,0)']]); c.fillRect(0, hy, W, 140);
+    } },
+    { name: 'Moon Tide', draw(c, r) {
+      const hy = H * .58, mx = W * .62;
+      c.fillStyle = lin(c, 0, hy, [[0, '#06132a'], [.6, '#1b3866'], [1, '#41628f']]); c.fillRect(0, 0, W, hy);
+      for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(255,255,255,${(r() * .6).toFixed(2)})`; c.fillRect(r() * W, r() * hy * .8, 1.4, 1.4); }
+      glow(c, mx, H * .24, 240, 'rgba(250,240,212,.38)');
+      c.fillStyle = '#f6efd9'; c.beginPath(); c.arc(mx, H * .24, 50, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(W * .06, hy); c.quadraticCurveTo(W * .17, hy - 46, W * .3, hy - 10); c.quadraticCurveTo(W * .36, hy - 20, W * .42, hy); c.closePath(); c.fillStyle = '#0c1d36'; c.fill();
+      c.fillStyle = lin(c, hy, H, [[0, '#18395f'], [1, '#061527']]); c.fillRect(0, hy, W, H - hy);
+      for (let i = 0; i < 160; i++) { const t = i / 160, y = hy + Math.pow(t, 1.35) * (H - hy), w = 14 + (y - hy) * .55 * r(); c.fillStyle = `rgba(250,236,200,${(.75 - t * .5) * r()})`; c.fillRect(mx - w / 2 + (r() - .5) * (30 + (y - hy) * .4), y, w, 1.5 + (y - hy) / 140); }
+      for (let i = 0; i < 140; i++) { c.fillStyle = `rgba(150,190,235,${(r() * .14).toFixed(2)})`; c.fillRect(r() * W, hy + 4 + Math.pow(r(), 1.3) * (H - hy), 30 + r() * 120, 1.2); }
+    } },
+  ];
+
+  // 그림을 한 번만 그려서 이미지 주소로 만들어 둔다
+  const pics = SCENES.map((s, i) => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    s.draw(cv.getContext('2d'), rng(101 + i * 7));
+    return `url(${cv.toDataURL('image/jpeg', .88)})`;
+  });
+
+  const grid = document.getElementById('grid'), tiles = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const el = document.createElement('div'); el.className = 't';
+    el.innerHTML = '<div class="f a"></div><div class="f b"></div>';
+    const [a, b] = el.children, pos = `${c / (COLS - 1) * 100}% ${r / (ROWS - 1) * 100}%`;
+    a.style.backgroundPosition = b.style.backgroundPosition = pos;
+    a.style.backgroundImage = pics[0];
+    const rad = 6;
+    if (r === 0 && c === 0) el.style.borderTopLeftRadius = rad + 'px';
+    if (r === 0 && c === COLS - 1) el.style.borderTopRightRadius = rad + 'px';
+    if (r === ROWS - 1 && c === 0) el.style.borderBottomLeftRadius = rad + 'px';
+    if (r === ROWS - 1 && c === COLS - 1) el.style.borderBottomRightRadius = rad + 'px';
+    grid.append(el);
+    tiles.push({ el, a, b, c, r, ang: 0, timer: 0 });
+  }
+
+  let cur = 0;
+  const $ = id => document.getElementById(id), pad = n => String(n).padStart(2, '0');
+  function caption(instant) {
+    const put = () => {
+      $('ttl').textContent = SCENES[cur].name;
+      $('sub').textContent = `POSTCARD · NO. ${pad(cur + 1)}`;
+      $('cnt').innerHTML = `<b>${pad(cur + 1)}</b> / ${pad(SCENES.length)}`;
+      $('cap').classList.remove('out');
+    };
+    if (instant) return put();
+    $('cap').classList.add('out'); setTimeout(put, 280);
+  }
+
+  // 한 타일 뒤집기: 지금 안 보이는 면에 새 그림을 깔고 180도 돌린다
+  function flip(t, pic, dir, delay) {
+    const frontShown = ((Math.round(t.ang / 180) % 2) + 2) % 2 === 0;
+    (frontShown ? t.b : t.a).style.backgroundImage = pic;
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => {
+      t.ang += 180 * dir;
+      t.el.style.transform = `rotateY(${t.ang}deg)`;
+      t.el.classList.remove('go'); void t.el.offsetWidth; t.el.classList.add('go');
+    }, delay);
+  }
+  // from: 'next'(왼쪽부터) · 'prev'(오른쪽부터) · {c, r}(누른 자리부터 둥글게)
+  function go(to, from) {
+    to = (to + SCENES.length) % SCENES.length;
+    if (to === cur) return;
+    cur = to; caption();
+    for (const t of tiles) {
+      let d, dir;
+      if (from === 'next') { d = t.c * 62 + t.r * 22 + Math.random() * 40; dir = 1; }
+      else if (from === 'prev') { d = (COLS - 1 - t.c) * 62 + t.r * 22 + Math.random() * 40; dir = -1; }
+      else { d = Math.hypot(t.c - from.c, t.r - from.r) * 72 + Math.random() * 30; dir = t.c >= from.c ? 1 : -1; }
+      flip(t, pics[to], dir, d);
+    }
+  }
+
+  $('next').onclick = () => go(cur + 1, 'next');
+  $('prev').onclick = () => go(cur - 1, 'prev');
+  grid.addEventListener('click', e => {
+    const el = e.target.closest('.t'); if (!el) return;
+    const t = tiles.find(x => x.el === el);
+    go(cur + 1, { c: t.c, r: t.r });
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(cur + 1, 'next');
+    if (e.key === 'ArrowLeft') go(cur - 1, 'prev');
+  });
+  caption(true);
+})();
+</script>
+</body>
+</html>

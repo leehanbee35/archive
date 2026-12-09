@@ -1,0 +1,484 @@
+<!doctype html>
+<!-- meta: {"name":"알림 더미 Toast Stack","cat":"버튼","desc":"알림이 구석에 겹겹이 쌓이고, 마우스를 올리면 목록으로 펼쳐지며 옆으로 밀어서 하나씩 지울 수 있어요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알림 더미 Toast Stack</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#060607;--card:#15171c;--line:rgba(255,255,255,.08);--ink:#eef0f4;--mute:#8b909b;
+    --spring:cubic-bezier(.2,.9,.25,1.15);--dur:.45s;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  /* 가운데 컨트롤 */
+  .stage{position:fixed;inset:0;display:grid;place-items:center;padding:24px}
+  .panel{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+  .eyebrow{font-size:11px;letter-spacing:.14em;color:#5d626c;font-weight:600}
+  .hint{font-size:12px;color:var(--mute);line-height:1.6}
+  .push{
+    display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;
+    background:#eef0f4;color:#0b0c10;font-size:13.5px;font-weight:700;
+    box-shadow:0 6px 24px rgba(255,255,255,.08);transition:transform .2s,background .2s;
+  }
+  .push:hover{background:#fff}
+  .push:active{transform:scale(.96)}
+  .push svg{width:15px;height:15px}
+  .picker{
+    display:grid;grid-template-columns:repeat(3,auto);gap:4px;padding:4px;border-radius:14px;
+    background:#101114;border:1px solid var(--line);
+  }
+  .picker button{
+    font-size:12px;color:var(--mute);padding:7px 11px;border-radius:10px;white-space:nowrap;
+    transition:background .2s,color .2s;
+  }
+  .picker button:hover{color:var(--ink)}
+  .picker button[aria-pressed="true"]{background:#23262d;color:var(--ink)}
+  .push:focus-visible,.picker button:focus-visible{outline:2px solid #5b9cff;outline-offset:2px}
+
+  /* 스택 */
+  .stack{
+    position:fixed;left:0;top:0;width:var(--w);height:0;z-index:20;
+    transition:transform .6s var(--spring);
+    --w:360px;
+  }
+  .hit{position:absolute;left:-8px;right:-8px;top:0}
+  .clear{
+    position:absolute;top:0;height:26px;padding:0 12px;border-radius:999px;
+    background:#1a1c22;border:1px solid rgba(255,255,255,.1);
+    font-size:11.5px;font-weight:600;color:#c4c8d0;white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity .25s,transform var(--dur) var(--spring),background .2s;
+  }
+  .clear:hover{background:#24272e;color:#fff}
+  .stack.open .clear{opacity:1;pointer-events:auto}
+  .clear:focus-visible{outline:2px solid #5b9cff;outline-offset:2px}
+
+  .toast{
+    --rgb:91,156,255;
+    position:absolute;left:0;top:0;width:100%;
+    border-radius:16px;border:1px solid var(--line);overflow:hidden;
+    background:
+      linear-gradient(90deg,rgba(var(--rgb),.16),rgba(var(--rgb),.04) 38%,transparent 62%),
+      rgba(21,23,28,.94);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04);
+    touch-action:pan-y;cursor:grab;
+    transition:transform var(--dur) var(--spring),opacity .3s,height .35s cubic-bezier(.3,.8,.3,1);
+    will-change:transform;
+  }
+  .toast.drag{transition:none;cursor:grabbing}
+  .toast.out{transition:transform .38s cubic-bezier(.4,0,.6,1),opacity .3s}
+  .t-blue{--rgb:91,156,255}
+  .t-rose{--rgb:255,93,143}
+  .t-green{--rgb:63,214,143}
+  .t-amber{--rgb:255,181,71}
+  .t-violet{--rgb:164,123,255}
+
+  .inner{
+    display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;
+    padding:14px 14px 16px;transition:opacity .25s;
+  }
+  .toast.behind .inner{opacity:0}
+  .thumb{width:40px;height:40px;border-radius:11px;overflow:hidden;align-self:start;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .thumb svg{display:block;width:100%;height:100%}
+  .txt{min-width:0}
+  .row{display:flex;align-items:baseline;gap:8px}
+  .row b{font-size:14px;font-weight:700;letter-spacing:-.01em;flex:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .time{font-size:11px;color:#6c717c;flex:none}
+  .txt p{font-size:13px;line-height:1.45;color:#a3a8b2;margin-top:3px;word-break:keep-all;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  .act{
+    position:relative;height:30px;padding:0 13px;border-radius:999px;
+    background:rgb(var(--rgb));color:#0b0c10;font-size:12.5px;font-weight:700;white-space:nowrap;
+    transition:transform .15s,filter .2s;
+  }
+  .act:hover{filter:brightness(1.08)}
+  .act:active{transform:scale(.94)}
+  .act:focus-visible{outline:2px solid rgba(var(--rgb),.6);outline-offset:2px}
+  .act span{display:block;transition:opacity .15s,transform .2s}
+  .act svg{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;opacity:0}
+  .act svg path{stroke-dasharray:20;stroke-dashoffset:20}
+  .act.done span{opacity:0;transform:scale(.6)}
+  .act.done svg{opacity:1}
+  .act.done svg path{animation:tick .35s .05s ease-out forwards}
+  @keyframes tick{to{stroke-dashoffset:0}}
+
+  .bar{position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px;
+    background:rgba(255,255,255,.05);overflow:hidden}
+  .bar i{display:block;height:100%;background:rgba(var(--rgb),.75);transform-origin:left;transform:scaleX(1)}
+  .toast.behind .bar{opacity:0}
+
+  @media (max-width:499px){
+    .stack{--w:calc(100vw - 24px)}
+    .picker button{padding:7px 9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    :root{--dur:.15s}
+    .stack{transition-duration:.2s}
+    .toast.out{transition-duration:.15s}
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+  <div class="panel">
+    <div class="eyebrow">TOAST STACK</div>
+    <button class="push" id="push">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3L4 11Z"/><path d="M6.5 14h3"/></svg>
+      알림 보내기
+    </button>
+    <div class="picker" id="picker" role="group" aria-label="알림 위치">
+      <button data-pos="tl">왼쪽 위</button>
+      <button data-pos="tc">가운데 위</button>
+      <button data-pos="tr">오른쪽 위</button>
+      <button data-pos="bl">왼쪽 아래</button>
+      <button data-pos="bc">가운데 아래</button>
+      <button data-pos="br">오른쪽 아래</button>
+    </div>
+    <p class="hint">알림 위에 마우스를 올리면 펼쳐져요<br>카드를 옆으로 밀면 바로 지워져요</p>
+  </div>
+</main>
+
+<section class="stack" id="stack" aria-live="polite" aria-label="알림">
+  <div class="hit" id="hit"></div>
+  <button class="clear" id="clear">모두 지우기</button>
+</section>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DUR = 6000, GAP = 10, PEEK = 10, EDGE = 16, MAX = 5;
+
+  // 썸네일 그림 (배경 그라데이션 + 작은 아이콘)
+  const art = {
+    photo: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb4ff"/><stop offset="1" stop-color="#2e5fd6"/></linearGradient></defs><rect width="40" height="40" fill="url(#g1)"/><circle cx="28" cy="12" r="4" fill="#ffe08a"/><path d="M0 32 L12 18 L20 26 L26 20 L40 32 V40 H0Z" fill="#1d3f97"/><path d="M0 36 L10 27 L18 33 L28 26 L40 36 V40 H0Z" fill="#14306f"/></svg>`,
+    calendar: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ff0ae"/><stop offset="1" stop-color="#128a5a"/></linearGradient></defs><rect width="40" height="40" fill="url(#g2)"/><rect x="10" y="11" width="20" height="19" rx="4" fill="#effff7"/><rect x="10" y="11" width="20" height="6" rx="3" fill="#0f6e48"/><path d="M15 23.5l3 3 6-6" fill="none" stroke="#12985f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    cloud: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3a4ff"/><stop offset="1" stop-color="#5a33c9"/></linearGradient></defs><rect width="40" height="40" fill="url(#g3)"/><path d="M13 27a5 5 0 0 1-.6-10A7 7 0 0 1 26 15.5a5.8 5.8 0 0 1 1 11.5Z" fill="#f4eeff"/><path d="M20 30v-9m-3.5 3.5L20 21l3.5 3.5" fill="none" stroke="#6a40dd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    bubble: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8db1"/><stop offset="1" stop-color="#d42a63"/></linearGradient></defs><rect width="40" height="40" fill="url(#g4)"/><path d="M10 13a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-7l-5 4v-4a4 4 0 0 1-4-4Z" fill="#fff0f5"/><circle cx="15.5" cy="17" r="1.6" fill="#d42a63"/><circle cx="20" cy="17" r="1.6" fill="#d42a63"/><circle cx="24.5" cy="17" r="1.6" fill="#d42a63"/></svg>`,
+    box: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#d9801a"/></linearGradient></defs><rect width="40" height="40" fill="url(#g5)"/><path d="M20 9l10 5v12l-10 5-10-5V14Z" fill="#fff6e4"/><path d="M10 14l10 5 10-5M20 19v12" fill="none" stroke="#c87414" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 11.5l10 5" stroke="#e9a24a" stroke-width="2"/></svg>`,
+    clock: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ec3ff"/><stop offset="1" stop-color="#3567e0"/></linearGradient></defs><rect width="40" height="40" fill="url(#g6)"/><circle cx="20" cy="20" r="10.5" fill="#eef5ff"/><path d="M20 13.5V20l4.5 2.6" fill="none" stroke="#2f5fd4" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="20" r="1.4" fill="#2f5fd4"/></svg>`,
+    trash: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9bb9"/><stop offset="1" stop-color="#b8264f"/></linearGradient></defs><rect width="40" height="40" fill="url(#g7)"/><rect x="11" y="12" width="18" height="3" rx="1.5" fill="#fff0f4"/><rect x="17" y="9.5" width="6" height="3" rx="1.2" fill="#fff0f4"/><path d="M13 16.5h14l-1.2 12a2 2 0 0 1-2 1.8h-7.6a2 2 0 0 1-2-1.8Z" fill="#fff0f4"/><path d="M17.5 20v7M22.5 20v7" stroke="#d0386a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    music: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b48cff"/><stop offset="1" stop-color="#3f2ba6"/></linearGradient></defs><rect width="40" height="40" fill="url(#g8)"/><circle cx="31" cy="9" r="10" fill="#ffffff" opacity=".08"/><path d="M17 27V12.5l11-2.5v14" fill="none" stroke="#f3edff" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="14.5" cy="27" rx="3.5" ry="2.8" fill="#f3edff"/><ellipse cx="25.5" cy="24" rx="3.5" ry="2.8" fill="#f3edff"/></svg>`,
+    friend: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef2bf"/><stop offset="1" stop-color="#1a9b68"/></linearGradient></defs><rect width="40" height="40" fill="url(#g9)"/><circle cx="18" cy="16" r="5" fill="#effff7"/><path d="M8.5 31a9.5 9.5 0 0 1 19 0Z" fill="#effff7"/><path d="M29 14v8M25 18h8" stroke="#effff7" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    battery: `<svg viewBox="0 0 40 40"><defs><linearGradient id="g10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc56b"/><stop offset="1" stop-color="#c76a10"/></linearGradient></defs><rect width="40" height="40" fill="url(#g10)"/><rect x="9" y="14" width="20" height="12" rx="3" fill="none" stroke="#fff6e6" stroke-width="2"/><rect x="30" y="17.5" width="2.5" height="5" rx="1" fill="#fff6e6"/><rect x="11.5" y="16.5" width="4" height="7" rx="1.2" fill="#fff6e6"/></svg>`
+  };
+
+  // 알림 내용
+  const pool = [
+    {type:'blue',   art:'photo',    title:'사진이 공유됐어요',   msg:'민지 님이 제주 여행 사진 24장을 같이 보는 앨범에 올렸어요.', act:'보기'},
+    {type:'green',  art:'calendar', title:'예약이 확정됐어요',   msg:'토요일 저녁 7시, 두 명 자리가 잡혔어요.', act:'확인'},
+    {type:'violet', art:'cloud',    title:'업로드가 끝났어요',   msg:'발표 자료.pdf를 팀 폴더에 올려 뒀어요.', act:'열기'},
+    {type:'rose',   art:'bubble',   title:'새 댓글이 달렸어요',  msg:'서준: 이 색 조합 정말 좋네요. 다음 작업에도 써 봐요!', act:'보기'},
+    {type:'amber',  art:'box',      title:'택배가 출발했어요',   msg:'주문하신 머그컵 세트가 내일 오후에 도착할 거예요.', act:'보기'},
+    {type:'blue',   art:'clock',    title:'곧 회의가 시작돼요',  msg:'10분 뒤에 주간 회의가 있어요. 3층 작은 회의실이에요.', act:'열기'},
+    {type:'rose',   art:'trash',    title:'메모를 지웠어요',     msg:'‘장보기 목록’ 메모를 휴지통으로 옮겼어요.', act:'되돌리기'},
+    {type:'violet', art:'music',    title:'새 플레이리스트',     msg:'비 오는 날 듣기 좋은 노래 18곡을 골라 봤어요.', act:'듣기'},
+    {type:'green',  art:'friend',   title:'친구 요청이 왔어요',  msg:'하윤 님이 친구로 지내고 싶어 해요.', act:'수락'},
+    {type:'amber',  art:'battery',  title:'배터리가 얼마 없어요', msg:'15% 남았어요. 충전기를 꽂아 주세요.', act:'확인'}
+  ];
+
+  const stack = document.getElementById('stack');
+  const hit = document.getElementById('hit');
+  const clearBtn = document.getElementById('clear');
+  const picker = document.getElementById('picker');
+
+  let toasts = [];          // 0번이 가장 최신
+  let expanded = false;
+  let pos = 'br';
+  let lastPick = -1;
+  let leaveTimer = 0;
+
+  const isBottom = () => pos[0] === 'b';
+  const side = () => pos[1] === 'l' ? -1 : pos[1] === 'r' ? 1 : 0;
+  const W = () => stack.offsetWidth;
+
+  // 스택 위치 (구석 기준점)
+  function placeStack(){
+    const vw = document.documentElement.clientWidth, vh = innerHeight, w = W();
+    const ed = vw < 500 ? 12 : EDGE;
+    const x = pos[1] === 'l' ? ed : pos[1] === 'r' ? vw - ed - w : (vw - w) / 2;
+    const y = isBottom() ? vh - ed : ed;
+    stack.style.transform = `translate3d(${x}px,${y}px,0)`;
+  }
+
+  // 카드 배치 계산
+  function layout(){
+    const bottom = isBottom();
+    const H0 = toasts[0] ? toasts[0].natH : 0;
+    let off = 0;
+    toasts.forEach((t, i) => {
+      let y, s = 1, o = 1, h;
+      if (expanded){
+        h = t.natH;
+        y = bottom ? -(off + h) : off;
+        off += h + GAP;
+      } else {
+        h = H0;
+        s = 1 - Math.min(i, 3) * .05;
+        y = bottom ? -H0 - H0 * (1 - s) - i * PEEK : H0 * (1 - s) + i * PEEK;
+        if (i > 2) y = bottom ? -H0 - H0 * (1 - s) - 2 * PEEK : H0 * (1 - s) + 2 * PEEK;
+        o = i === 0 ? 1 : i === 1 ? .7 : i === 2 ? .4 : 0;
+      }
+      t.base = `translate3d(0,${y}px,0) scale(${s})`;
+      t.el.style.transformOrigin = bottom ? '50% 100%' : '50% 0';
+      if (!t.dragging) t.el.style.transform = t.base;
+      if (!t.dragging) t.el.style.opacity = o;
+      t.el.style.height = h + 'px';
+      t.el.style.zIndex = 100 - i;
+      t.el.style.pointerEvents = o === 0 ? 'none' : '';
+      t.el.classList.toggle('behind', !expanded && i > 0);
+      t.el.toggleAttribute('inert', !expanded && i > 0);
+    });
+
+    // 호버 영역 + 모두 지우기 버튼
+    const n = toasts.length;
+    const listH = expanded ? Math.max(0, off - GAP) : H0 + (n > 1 ? Math.min(n - 1, 2) * PEEK : 0);
+    const pillSpace = expanded && n ? 26 + 10 : 0;
+    const hh = n ? listH + pillSpace + 8 : 0;
+    hit.style.height = hh + 'px';
+    hit.style.transform = `translateY(${bottom ? -hh : 0}px)`;
+    hit.style.display = n ? '' : 'none';
+    const py = bottom ? -(listH + 10 + 26) : listH + 10;
+    clearBtn.style.transform = `translateY(${py}px)`;
+    clearBtn.style.left = side() === -1 ? '0' : side() === 0 ? '50%' : 'auto';
+    clearBtn.style.right = side() === 1 ? '0' : 'auto';
+    clearBtn.style.marginLeft = side() === 0 ? (-clearBtn.offsetWidth / 2) + 'px' : '0';
+    stack.classList.toggle('open', expanded && n > 0);
+  }
+
+  function setExpanded(v){
+    v = v && toasts.length > 0;
+    if (v === expanded) return;
+    expanded = v;
+    layout();
+  }
+
+  // 새 알림
+  function push(item){
+    if (!item){
+      // 지금 떠 있는 알림과 겹치지 않게 고르기
+      const shown = toasts.map(t => t.item);
+      const free = pool.filter((p, k) => !shown.includes(p) && k !== lastPick);
+      item = free[Math.floor(Math.random() * free.length)];
+      lastPick = pool.indexOf(item);
+    }
+    const el = document.createElement('div');
+    el.className = 'toast t-' + item.type;
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <div class="inner">
+        <div class="thumb">${art[item.art]}</div>
+        <div class="txt">
+          <div class="row"><b>${item.title}</b><span class="time">방금</span></div>
+          <p>${item.msg}</p>
+        </div>
+        <button class="act"><span>${item.act}</span><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="#0b0c10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="bar"><i></i></div>`;
+    // SVG 그라데이션 id 겹침 방지
+    const uid = 'u' + Math.random().toString(36).slice(2, 7);
+    el.querySelectorAll('linearGradient').forEach(g => {
+      const old = g.id; g.id = old + uid;
+      el.querySelectorAll(`[fill="url(#${old})"]`).forEach(n => n.setAttribute('fill', `url(#${g.id})`));
+    });
+
+    const t = { item, el, bar: el.querySelector('.bar i'), remain: DUR, natH: 0, base: '', dragging: false };
+    el.style.transition = 'none';
+    el.style.height = 'auto';
+    el.style.opacity = '0';
+    stack.appendChild(el);
+    t.natH = el.offsetHeight;
+
+    // 시작 위치: 가장자리 바깥쪽에서
+    const bottom = isBottom();
+    el.style.transformOrigin = bottom ? '50% 100%' : '50% 0';
+    const y0 = bottom ? -t.natH + (RM ? 0 : 70) : (RM ? 0 : -70);
+    el.style.transform = `translate3d(0,${y0}px,0) scale(.92)`;
+
+    toasts.unshift(t);
+    bindToast(t);
+
+    // 너무 많으면 가장 오래된 것부터 정리
+    while (toasts.length > MAX) remove(toasts[toasts.length - 1], 'auto');
+
+    el.offsetHeight; // 리플로우
+    el.style.transition = '';
+    layout();
+  }
+
+  // 알림 제거
+  function remove(t, mode, dir){
+    if (t.removing) return;
+    t.removing = true;
+    const i = toasts.indexOf(t);
+    if (i > -1) toasts.splice(i, 1);
+    const el = t.el;
+    el.classList.remove('drag');
+    el.classList.add('out');
+    el.style.pointerEvents = 'none';
+    el.setAttribute('inert', '');
+    let out;
+    if (mode === 'swipe'){
+      out = t.base + ` translateX(${dir * (W() + 80)}px)`;
+    } else if (side()){
+      out = t.base + ` translateX(${side() * (W() * .7)}px)`;
+    } else {
+      out = t.base + ` translateY(${isBottom() ? 40 : -40}px) scale(.92)`;
+    }
+    el.style.transform = out;
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), RM ? 180 : 420);
+    if (!toasts.length) expanded = false;
+    layout();
+  }
+
+  // 스와이프 + 버튼
+  function bindToast(t){
+    const el = t.el;
+    let down = false, sx = 0, dx = 0, px = 0, pt = 0, v = 0;
+
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('.act') || t.removing) return;
+      if (!expanded && toasts[0] !== t) return;
+      down = true; sx = px = e.clientX; pt = performance.now(); dx = 0; v = 0;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!down) return;
+      dx = e.clientX - sx;
+      const now = performance.now();
+      if (now - pt > 0) v = v * .4 + ((e.clientX - px) / (now - pt)) * .6;
+      px = e.clientX; pt = now;
+      if (!t.dragging && Math.abs(dx) > 5){ t.dragging = true; el.classList.add('drag'); }
+      if (t.dragging){
+        el.style.transform = t.base + ` translateX(${dx}px)`;
+        el.style.opacity = Math.max(.25, 1 - Math.abs(dx) / 280);
+      }
+    });
+    const up = e => {
+      if (!down) return;
+      down = false;
+      if (t.dragging){
+        t.dragging = false;
+        el.classList.remove('drag');
+        if (Math.abs(dx) > 80 || (Math.abs(v) > .55 && Math.abs(dx) > 12)){
+          remove(t, 'swipe', Math.sign(dx || v));
+        } else {
+          layout(); // 제자리로 튕겨 돌아오기
+        }
+        if (e.pointerType === 'mouse' && !stack.matches(':hover')) setExpanded(false);
+      } else if (e.type === 'pointerup' && e.pointerType !== 'mouse'){
+        // 터치: 탭하면 펼치기
+        if (!expanded) setExpanded(true);
+      }
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+
+    const act = el.querySelector('.act');
+    act.addEventListener('click', e => {
+      e.stopPropagation();
+      if (t.removing || act.classList.contains('done')) return;
+      act.style.minWidth = act.offsetWidth + 'px';
+      act.classList.add('done');
+      t.remain = Infinity; // 확인 표시 동안 멈춤
+      setTimeout(() => remove(t, 'auto'), RM ? 200 : 560);
+    });
+  }
+
+  // 모두 지우기: 하나씩 차례로
+  clearBtn.addEventListener('click', () => {
+    const list = toasts.slice();
+    list.forEach((t, k) => setTimeout(() => remove(t, 'auto'), k * (RM ? 20 : 70)));
+  });
+
+  // 호버로 펼치기 (마우스)
+  stack.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(leaveTimer);
+    setExpanded(true);
+  });
+  stack.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => {
+      const a = document.activeElement;
+      const kbFocus = a && stack.contains(a) && a.matches(':focus-visible');
+      if (!toasts.some(t => t.dragging) && !kbFocus) setExpanded(false);
+    }, 140);
+  });
+  // 키보드 포커스
+  stack.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) setExpanded(true); });
+  stack.addEventListener('focusout', e => { if (!stack.contains(e.relatedTarget) && !stack.matches(':hover')) setExpanded(false); });
+  // 터치: 바깥을 누르면 접기
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' && !stack.contains(e.target)) setExpanded(false);
+  });
+
+  // 타이머: 펼쳐져 있을 땐 멈춤
+  let last = performance.now();
+  function tick(now){
+    const dt = Math.min(now - last, 100); last = now;
+    if (!expanded && !document.hidden){
+      toasts.slice().forEach(t => {
+        if (t.dragging || t.removing || t.remain === Infinity) return;
+        t.remain -= dt;
+        t.bar.style.transform = `scaleX(${Math.max(0, t.remain / DUR)})`;
+        if (t.remain <= 0) remove(t, 'auto');
+      });
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // 위치 선택
+  function setPos(p){
+    pos = p;
+    picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pos === p));
+    placeStack();
+    layout();
+  }
+  picker.addEventListener('click', e => {
+    const b = e.target.closest('button[data-pos]');
+    if (b) setPos(b.dataset.pos);
+  });
+  document.getElementById('push').addEventListener('click', () => push());
+
+  // 화면 크기 변경 시 높이 다시 재기
+  let rz = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => {
+      stack.style.transition = 'none';
+      toasts.forEach(t => { t.el.style.transition = 'none'; t.el.style.height = 'auto'; t.natH = t.el.offsetHeight; });
+      placeStack(); layout();
+      stack.offsetHeight;
+      stack.style.transition = '';
+      toasts.forEach(t => t.el.style.transition = '');
+    });
+  });
+
+  // 시작
+  stack.style.transition = 'none';
+  setPos('br');
+  stack.offsetHeight;
+  stack.style.transition = '';
+  [0, 1, 2].forEach(k => setTimeout(() => push(), 350 + k * 650));
+})();
+</script>
+</body>
+</html>

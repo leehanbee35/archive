@@ -1,0 +1,260 @@
+<!doctype html>
+<!-- meta: {"name":"고마운 마음 Word Cycler","cat":"화면","desc":"여러 나라 말로 된 '고마워요'가 언어마다 다른 전환 효과로 바뀌어 나타나요.","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고마운 마음 Word Cycler</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --paper:#f2eee6; --ink:#1c1a17; --mute:#8c857a; --soft:#c9c2b6;
+    --size:clamp(34px,5.8vw,72px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:var(--paper);color:var(--ink);
+    display:grid;place-items:center;overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 종이 질감 살짝 */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.7), rgba(255,255,255,0) 60%),
+      radial-gradient(90% 70% at 50% 110%, rgba(160,140,110,.14), rgba(0,0,0,0) 70%);}
+
+  .stage{position:relative;width:min(1100px,100%);padding:0 28px;display:flex;flex-direction:column;align-items:center;gap:30px}
+
+  .eyebrow{font-size:11px;letter-spacing:.14em;color:var(--mute);display:flex;align-items:center;gap:10px}
+  .eyebrow i{display:block;width:18px;height:1px;background:var(--soft)}
+
+  /* 단어 | 문구 — 쉼표 자리를 가운데 고정해서 단어가 바뀌어도 문구가 흔들리지 않아요 */
+  .line{display:grid;grid-template-columns:var(--ww,4.4em) auto;justify-content:center;align-items:center;width:100%;font-size:var(--size);line-height:1.2}
+  .wordbox{display:grid;justify-items:end;align-items:center;height:1.45em;position:relative}
+  .wordbox > .w{grid-area:1/1;white-space:nowrap;font-weight:620;letter-spacing:-.025em;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo","Nirmala UI","Leelawadee UI","Segoe UI","Noto Sans",sans-serif;
+    will-change:transform,opacity;display:inline-block;position:relative}
+  .wordbox > .w[lang="ko"]{font-family:"Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.04em}
+  .wordbox > .w[lang="ja"],.wordbox > .w[lang="hi"],.wordbox > .w[lang="th"],.wordbox > .w[lang="ar"]{letter-spacing:0;font-weight:600;font-size:.9em}
+  .ch{display:inline-block;white-space:pre;will-change:transform,opacity}
+  .phrase{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;color:#7d766b;letter-spacing:-.02em;white-space:nowrap;padding-left:.06em}
+  .phrase b{font-weight:400;color:var(--ink);font-style:normal;font-family:"Pretendard Variable",Pretendard,sans-serif;margin-right:.22em}
+
+  /* 효과용 보조 요소 */
+  .caret{display:inline-block;width:.06em;height:.92em;background:var(--ink);margin-left:.04em;vertical-align:-.1em;animation:blink .7s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .bar{position:absolute;left:-.08em;right:-.08em;top:.12em;bottom:.12em;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);border-radius:2px}
+  .mask{display:inline-block;overflow:hidden;padding:.08em .02em .16em;margin:-.08em -.02em -.16em;vertical-align:bottom}
+  .half{display:inline-block}
+  .split{display:inline-grid}
+  .split > .half{grid-area:1/1}
+  .split > .top{clip-path:inset(0 0 50% 0)}
+  .split > .bot{clip-path:inset(50% 0 0 0)}
+
+  /* 아래 표시줄 */
+  .meta{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .dots{position:relative;display:flex;gap:0}
+  .dot{width:22px;height:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+  .dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--soft);transition:background .3s, transform .3s}
+  .dot:hover::before{background:var(--mute);transform:scale(1.25)}
+  .dot:focus-visible{outline:1.5px solid var(--ink);outline-offset:-3px;border-radius:50%}
+  .pill{position:absolute;left:0;top:8px;width:22px;height:6px;border-radius:6px;background:var(--soft);overflow:hidden;pointer-events:none;
+    transition:transform .55s cubic-bezier(.6,0,.2,1)}
+  .pill i{position:absolute;inset:0;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
+  .cap{height:16px;font-size:12px;color:var(--mute);letter-spacing:.02em;display:flex;gap:8px;align-items:center}
+  .cap span{transition:opacity .25s, transform .25s}
+  .cap .fx{font-family:ui-monospace,"SFMono-Regular",Consolas,"Pretendard Variable",Pretendard,monospace;font-size:11px;color:#a59d90;padding:2px 7px;border:1px solid #ddd6ca;border-radius:999px}
+  .cap.swap span{opacity:0;transform:translateY(3px)}
+  .hint{font-size:11.5px;color:#aaa294;margin-top:2px}
+  .paused .pill i{background:var(--mute)}
+
+  @media (max-width:640px){
+    .line{grid-template-columns:1fr;row-gap:.05em;font-size:clamp(34px,11vw,56px)}
+    .wordbox{justify-items:center}
+    .phrase{text-align:center;font-size:.6em}
+    .phrase b{display:none}
+    .stage{gap:26px}
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="eyebrow"><i></i>여러 언어로 건네는 인사<i></i></div>
+  <div class="line" aria-live="polite">
+    <div class="wordbox" id="box"></div>
+    <div class="phrase"><b>,</b>for every little thing.</div>
+  </div>
+  <div class="meta">
+    <div class="dots" id="dots"><div class="pill" id="pill"><i id="fill"></i></div></div>
+    <div class="cap" id="cap"><span class="lg" id="lg"></span><span class="fx" id="fx"></span></div>
+    <p class="hint">점을 누르면 그 언어로 넘어가요 · 스페이스로 잠깐 멈춰요</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  // 언어별 단어와 전환 효과
+  const L = [
+    {t:'Obrigado', lang:'pt', name:'Português', fx:'blur'},
+    {t:'ありがとう', lang:'ja', name:'日本語', fx:'drop'},
+    {t:'Merci', lang:'fr', name:'Français', fx:'flip'},
+    {t:'Asante', lang:'sw', name:'Kiswahili', fx:'scramble'},
+    {t:'धन्यवाद', lang:'hi', name:'हिन्दी', fx:'curtain'},
+    {t:'Gracias', lang:'es', name:'Español', fx:'wave'},
+    {t:'Dziękuję', lang:'pl', name:'Polski', fx:'type'},
+    {t:'고마워요', lang:'ko', name:'한국어', fx:'pop'},
+    {t:'Danke', lang:'de', name:'Deutsch', fx:'zoom'},
+    {t:'شكراً', lang:'ar', name:'العربية', fx:'slide'},
+    {t:'Takk', lang:'no', name:'Norsk', fx:'split'},
+    {t:'Grazie', lang:'it', name:'Italiano', fx:'swing'},
+    {t:'ขอบคุณ', lang:'th', name:'ไทย', fx:'stretch'},
+    {t:'Thank you', lang:'en', name:'English', fx:'rise'},
+  ];
+  const HOLD = 2600;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = document.getElementById('box'), dotsEl = document.getElementById('dots');
+  const pill = document.getElementById('pill'), fill = document.getElementById('fill');
+  const cap = document.getElementById('cap'), lgEl = document.getElementById('lg'), fxEl = document.getElementById('fx');
+
+  // 글자 단위로 나누기 (합자 문자는 통째로)
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined,{granularity:'grapheme'}) : null;
+  const graphemes = s => seg ? [...seg.segment(s)].map(x => x.segment) : [...s];
+
+  // 점 만들기
+  const dots = L.map((l, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot'; b.setAttribute('aria-label', l.name + ' — ' + l.t);
+    b.addEventListener('click', () => { go(i); });
+    dotsEl.appendChild(b); return b;
+  });
+
+  const easeOut = 'cubic-bezier(.2,.8,.2,1)', spring = 'cubic-bezier(.34,1.56,.5,1)';
+  const anim = (el, kf, o) => el.animate(kf, Object.assign({fill:'both', easing:easeOut}, o));
+
+  // rAF 하나로 돌리는 작업 목록
+  const tasks = new Set();
+  let last = performance.now(), elapsed = 0, paused = false, idx = -1, token = 0;
+  const loop = now => {
+    const dt = now - last; last = now;
+    tasks.forEach(f => { if (f(now) === false) tasks.delete(f); });
+    if (!paused && idx >= 0) {
+      elapsed += dt;
+      fill.style.transform = `scaleX(${Math.min(1, elapsed / HOLD)})`;
+      if (elapsed >= HOLD) go((idx + 1) % L.length);
+    }
+    requestAnimationFrame(loop);
+  };
+
+  function makeWord(l, split) {
+    const w = document.createElement('span');
+    w.className = 'w'; w.lang = l.lang; if (l.lang === 'ar') w.dir = 'rtl';
+    if (split) {
+      graphemes(l.t).forEach(g => { const c = document.createElement('span'); c.className = 'ch'; c.textContent = g; w.appendChild(c); });
+    } else w.textContent = l.t;
+    return w;
+  }
+  const chars = w => [...w.querySelectorAll('.ch')];
+
+  // 등장 효과들
+  const FX = {
+    blur(l){ const w = makeWord(l); box.appendChild(w);
+      anim(w,[{opacity:0,filter:'blur(16px)',transform:'scale(1.08)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:800}); },
+    drop(l){ const w = makeWord(l,true); box.appendChild(w);
+      chars(w).forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(-.9em)'},{opacity:1,offset:.5},{opacity:1,transform:'none'}],{duration:620,delay:i*70,easing:spring})); },
+    flip(l){ const w = makeWord(l,true); box.appendChild(w);
+      chars(w).forEach((c,i)=>{ c.style.transformOrigin='50% 85%';
+        anim(c,[{opacity:0,transform:'perspective(500px) rotateX(-95deg)'},{opacity:1,transform:'perspective(500px) rotateX(0)'}],{duration:700,delay:i*65,easing:spring}); }); },
+    scramble(l){ const w = makeWord(l,true); box.appendChild(w);
+      const pool = 'ABCDEFGHJKLMNPRSTUVWXYZ#%&*+=?/<>'; const cs = chars(w), fin = cs.map(c=>c.textContent), t0 = performance.now();
+      cs.forEach(c=>c.style.color='#9b9387');
+      tasks.add(now => { const t = now - t0; let done = true;
+        cs.forEach((c,i)=>{ const end = 260 + i*90;
+          if (t < end) { done = false; if (Math.random() < .45) c.textContent = pool[(Math.random()*pool.length)|0]; }
+          else if (c.textContent !== fin[i]) { c.textContent = fin[i]; c.style.color=''; } });
+        return !done; }); },
+    curtain(l){ const w = makeWord(l); const bar = document.createElement('span'); bar.className='bar';
+      box.appendChild(w); w.appendChild(bar);
+      const txt = w.firstChild; const tx = document.createElement('span'); tx.textContent = txt.textContent; w.replaceChild(tx, txt);
+      anim(tx,[{opacity:0},{opacity:0,offset:.45},{opacity:1,offset:.46},{opacity:1}],{duration:900,easing:'linear'});
+      anim(bar,[{transform:'scaleX(0)',transformOrigin:'0 50%'},{transform:'scaleX(1)',transformOrigin:'0 50%',offset:.45},{transform:'scaleX(1)',transformOrigin:'100% 50%',offset:.46},{transform:'scaleX(0)',transformOrigin:'100% 50%'}],{duration:900,easing:'cubic-bezier(.7,0,.3,1)'}); },
+    wave(l){ const w = makeWord(l,true); box.appendChild(w);
+      const cs = chars(w), t0 = performance.now();
+      tasks.add(now => { const t = (now - t0) / 1000; if (t > 1.8) { cs.forEach(c=>{c.style.transform='';c.style.opacity='';}); return false; }
+        cs.forEach((c,i)=>{ const k = Math.max(0, t - i*.06);
+          const y = -Math.sin(k*11) * .32 * Math.exp(-k*3.2) * (k>0);
+          c.style.transform = `translateY(${y.toFixed(3)}em)`; c.style.opacity = Math.min(1, k*6).toFixed(2); });
+      }); },
+    type(l){ const w = makeWord(l,true); const caret = document.createElement('span'); caret.className='caret';
+      box.appendChild(w); w.appendChild(caret);
+      const cs = chars(w); cs.forEach(c=>c.style.display='none'); const t0 = performance.now(); let n = 0;
+      tasks.add(now => { const want = Math.min(cs.length, Math.floor((now - t0 - 120) / 85));
+        while (n < want) cs[n++].style.display = '';
+        if (n >= cs.length && now - t0 > cs.length*85 + 900) { caret.remove(); return false; } }); },
+    pop(l){ const w = makeWord(l,true); box.appendChild(w);
+      chars(w).forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(.35em) scale(.35) rotate(-12deg)'},{opacity:1,transform:'none'}],{duration:640,delay:i*95,easing:'cubic-bezier(.3,1.8,.5,1)'})); },
+    zoom(l){ const w = makeWord(l); box.appendChild(w);
+      anim(w,[{opacity:0,transform:'scale(2.6)',filter:'blur(8px)'},{opacity:1,transform:'scale(1)',filter:'blur(0)'}],{duration:760,easing:'cubic-bezier(.16,1,.3,1)'}); },
+    slide(l){ const w = makeWord(l); box.appendChild(w);
+      anim(w,[{opacity:0,transform:'translateX(1.6em) skewX(-14deg)'},{opacity:1,transform:'none'}],{duration:760,easing:'cubic-bezier(.16,1,.3,1)'}); },
+    split(l){ const w = makeWord(l); w.textContent=''; w.classList.add('split');
+      const a = document.createElement('span'), b = document.createElement('span');
+      a.className='half top'; b.className='half bot'; a.textContent = b.textContent = l.t; w.append(a,b); box.appendChild(w);
+      anim(a,[{opacity:0,transform:'translateX(-1.2em)'},{opacity:1,transform:'none'}],{duration:720,easing:'cubic-bezier(.16,1,.3,1)'});
+      anim(b,[{opacity:0,transform:'translateX(1.2em)'},{opacity:1,transform:'none'}],{duration:720,easing:'cubic-bezier(.16,1,.3,1)',delay:60}); },
+    swing(l){ const w = makeWord(l,true); box.appendChild(w);
+      chars(w).forEach((c,i)=>{ c.style.transformOrigin='50% 0';
+        anim(c,[{opacity:0,transform:'rotate(70deg)'},{opacity:1,transform:'rotate(-22deg)',offset:.35},{transform:'rotate(10deg)',offset:.6},{transform:'rotate(-4deg)',offset:.8},{opacity:1,transform:'rotate(0)'}],{duration:1100,delay:i*55,easing:'ease-out'}); }); },
+    stretch(l){ const w = makeWord(l); box.appendChild(w); w.style.transformOrigin='100% 50%';
+      anim(w,[{opacity:0,transform:'scaleX(2.2)',filter:'blur(6px)'},{opacity:1,transform:'scaleX(1)',filter:'blur(0)'}],{duration:820,easing:'cubic-bezier(.16,1,.3,1)'}); },
+    rise(l){ const w = makeWord(l,true);
+      box.appendChild(w); chars(w).forEach((c,i)=>{ const mk = document.createElement('span'); mk.className='mask'; c.replaceWith(mk); mk.appendChild(c);
+        anim(c,[{transform:'translateY(110%)'},{transform:'none'}],{duration:760,delay:i*45,easing:'cubic-bezier(.16,1,.3,1)'}); }); },
+    // 움직임 줄이기 모드
+    fade(l){ const w = makeWord(l); box.appendChild(w); anim(w,[{opacity:0},{opacity:1}],{duration:500}); }
+  };
+
+  function go(i) {
+    if (i === idx) return;
+    // 나가는 단어는 짧게 흐려지며 위로
+    [...box.children].forEach(old => {
+      if (old.dataset.out) return; old.dataset.out = 1;
+      const a = old.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform: reduce ? 'none' : 'translateY(-.28em)',filter:'blur(6px)'}],{duration: reduce ? 300 : 320, easing:'ease-in', fill:'forwards'});
+      a.onfinish = () => old.remove();
+    });
+    idx = i; elapsed = 0;
+    const l = L[i];
+    const run = () => (reduce ? FX.fade : FX[l.fx])(l);
+    // 빠르게 연달아 누르면 마지막 것만 등장해요
+    const my = ++token;
+    reduce ? run() : setTimeout(() => { if (my === token) run(); }, 140);
+    // 표시줄
+    dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    pill.style.transform = `translateX(${dots[i].offsetLeft}px)`;
+    fill.style.transform = 'scaleX(0)';
+    cap.classList.add('swap');
+    setTimeout(() => { lgEl.textContent = l.name; fxEl.textContent = reduce ? 'fade' : l.fx; cap.classList.remove('swap'); }, 220);
+  }
+
+  // 스페이스로 멈춤
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); paused = !paused; document.body.classList.toggle('paused', paused); }
+    if (e.key === 'ArrowRight') go((idx + 1) % L.length);
+    if (e.key === 'ArrowLeft') go((idx - 1 + L.length) % L.length);
+  });
+  // 가장 긴 단어 폭만큼 자리를 잡아 두면 문구가 흔들리지 않고 줄 전체가 가운데에 놓여요
+  const line = document.querySelector('.line');
+  const balance = () => {
+    const fs = parseFloat(getComputedStyle(line).fontSize); let max = 0;
+    L.forEach(l => { const w = makeWord(l); w.style.cssText = 'position:absolute;visibility:hidden'; box.appendChild(w); max = Math.max(max, w.getBoundingClientRect().width); w.remove(); });
+    line.style.setProperty('--ww', (max / fs + .08).toFixed(3) + 'em');
+  };
+  addEventListener('resize', () => { if (idx >= 0) { pill.style.transition='none'; pill.style.transform = `translateX(${dots[idx].offsetLeft}px)`; pill.offsetWidth; pill.style.transition=''; } });
+
+  const start = () => { balance(); go(0); requestAnimationFrame(t => { last = t; loop(t); }); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+})();
+</script>
+</body>
+</html>

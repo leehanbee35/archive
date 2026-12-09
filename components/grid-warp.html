@@ -1,0 +1,252 @@
+<!doctype html>
+<!-- meta: {"name":"흩어진 활자 Grid Warp","cat":"배경","desc":"커서를 휘저으면 큰 글자가 격자 조각으로 끌려가며 일그러졌다가 천천히 제자리로 돌아와요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흩어진 활자 Grid Warp</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#f4f2ee; --ink:#141414; --mute:#8c8a85; --line:rgba(20,20,20,.12);
+    --sans:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+  body{display:flex;flex-direction:column;min-height:100%}
+  header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;font-size:11px;letter-spacing:.02em;color:var(--mute);position:relative;z-index:2}
+  header b{color:var(--ink);font-weight:600}
+  .mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+  #stage{position:relative;flex:1;min-height:240px;cursor:crosshair;touch-action:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font:inherit;font-size:11px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+  .chip:hover{border-color:rgba(20,20,20,.3)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .hint{font-size:11.5px;color:var(--mute)}
+  @media (max-width:640px){
+    header,footer{padding:12px 14px}
+    header .mono:last-child{display:none}
+    footer{flex-direction:column;align-items:flex-start;gap:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <span><b>흩어진 활자</b> &nbsp;·&nbsp; 격자 변형 실험</span>
+  <span class="mono" id="readout">cells 00 × 00</span>
+</header>
+
+<main id="stage" aria-label="커서로 휘저으면 글자가 격자 조각으로 일그러지는 화면">
+  <canvas id="cv"></canvas>
+</main>
+
+<footer>
+  <span class="hint">글자 위를 빠르게 휘저어 보세요. 손을 떼면 천천히 맞춰져요.</span>
+  <div class="chips">
+    <button class="chip" id="gridBtn" aria-pressed="false">격자 보기</button>
+    <button class="chip" id="sizeBtn" aria-pressed="false">잘게 쪼개기</button>
+    <button class="chip" id="wordBtn">글자 바꾸기</button>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const src = document.createElement('canvas');   // 글자를 미리 그려 두는 원본
+  const sctx = src.getContext('2d');
+  const readout = document.getElementById('readout');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const WORDS = ['TIDAL', 'OKRA', 'HALVE', 'MOSS'];
+  let wi = 0;
+  let fine = false, showGrid = false;
+
+  let W = 0, H = 0, dpr = 1, M = 0;     // 장치 픽셀 기준 크기, 여백
+  let cols = 0, rows = 0, cw = 0, ch = 0;
+  let ox, oy;                           // 칸별 밀림 값
+  let energy = 0, raf = 0;
+
+  // 원본 캔버스에 큰 글자 그리기 (가장자리 여백 포함)
+  function paintSource() {
+    src.width = W + M * 2; src.height = H + M * 2;
+    sctx.fillStyle = '#f4f2ee';
+    sctx.fillRect(0, 0, src.width, src.height);
+    const word = WORDS[wi];
+    let fs = H * 0.5;
+    sctx.font = `700 ${fs}px "Pretendard Variable",Pretendard,-apple-system,sans-serif`;
+    const tw = sctx.measureText(word).width;
+    fs = Math.min(fs, fs * (W * 0.84) / tw);
+    sctx.font = `700 ${fs}px "Pretendard Variable",Pretendard,-apple-system,sans-serif`;
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.fillStyle = '#141414';
+    if ('letterSpacing' in sctx) sctx.letterSpacing = `${-fs * 0.02}px`;
+    sctx.fillText(word, M + W / 2, M + H / 2 + fs * 0.04);
+    // 작은 주석 글씨
+    const small = Math.max(10, 11 * dpr);
+    sctx.font = `500 ${small}px "Pretendard Variable",Pretendard,sans-serif`;
+    if ('letterSpacing' in sctx) sctx.letterSpacing = `${small * 0.12}px`;
+    sctx.fillStyle = '#8c8a85';
+    sctx.textAlign = 'left';
+    sctx.fillText(`№ ${String(wi + 1).padStart(2, '0')}`, M + 22 * dpr, M + H - 18 * dpr);
+    sctx.textAlign = 'right';
+    sctx.fillText('displacement / grid', M + W - 22 * dpr, M + 18 * dpr);
+  }
+
+  function buildGrid() {
+    const target = fine ? 22 : 38;   // 칸 하나의 대략적인 css 픽셀 크기
+    cw = Math.max(4, Math.round(target * dpr));
+    ch = cw;
+    cols = Math.ceil(W / cw);
+    rows = Math.ceil(H / ch);
+    ox = new Float32Array(cols * rows);
+    oy = new Float32Array(cols * rows);
+    readout.textContent = `cells ${String(cols).padStart(2, '0')} × ${String(rows).padStart(2, '0')}`;
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, Math.round(r.width * dpr));
+    H = Math.max(1, Math.round(r.height * dpr));
+    M = Math.round(Math.min(W, H) * 0.35);
+    cv.width = W; cv.height = H;
+    paintSource();
+    buildGrid();
+    draw();
+  }
+
+  // 포인터 움직임을 주변 칸에 밀어 넣기
+  let px = null, py = null;
+  function push(x, y) {
+    if (px === null) { px = x; py = y; return; }
+    const vx = x - px, vy = y - py;
+    px = x; py = y;
+    const sp = Math.hypot(vx, vy);
+    if (sp < 0.2) return;
+    const R = Math.min(W, H) * (fine ? 0.16 : 0.2);
+    const gx = x / cw, gy = y / ch, gr = R / cw;
+    const k = reduce ? 0.6 : 1.4;
+    const c0 = Math.max(0, Math.floor(gx - gr)), c1 = Math.min(cols - 1, Math.ceil(gx + gr));
+    const r0 = Math.max(0, Math.floor(gy - gr)), r1 = Math.min(rows - 1, Math.ceil(gy + gr));
+    for (let j = r0; j <= r1; j++) {
+      for (let i = c0; i <= c1; i++) {
+        const d = Math.hypot(i + 0.5 - gx, j + 0.5 - gy) / gr;
+        if (d >= 1) continue;
+        const f = (1 - d) * (1 - d) * k;
+        const n = j * cols + i;
+        ox[n] = Math.max(-M, Math.min(M, ox[n] + vx * f));
+        oy[n] = Math.max(-M, Math.min(M, oy[n] + vy * f));
+      }
+    }
+    energy = 1;
+    kick();
+  }
+
+  function draw() {
+    ctx.drawImage(src, M, M, W, H, 0, 0, W, H);
+    if (!ox) return;
+    // 움직인 칸만 다시 그리기
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const n = j * cols + i;
+        const dx = Math.round(ox[n]), dy = Math.round(oy[n]);
+        if (dx === 0 && dy === 0) continue;
+        const x = i * cw, y = j * ch;
+        const w = Math.min(cw, W - x), h = Math.min(ch, H - y);
+        ctx.drawImage(src, M + x - dx, M + y - dy, w, h, x, y, w, h);
+      }
+    }
+    if (showGrid) {
+      ctx.save();
+      ctx.lineWidth = Math.max(1, dpr * 0.6);
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const n = j * cols + i;
+          const m = Math.min(1, Math.hypot(ox[n], oy[n]) / (40 * dpr));
+          ctx.strokeStyle = `rgba(214,74,46,${0.08 + m * 0.6})`;
+          ctx.strokeRect(i * cw + 0.5, j * ch + 0.5, cw - 1, ch - 1);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  // 하나뿐인 애니메이션 루프: 움직임이 남아 있을 때만 돈다
+  let last = 0;
+  function tick(t) {
+    const dt = Math.min(48, last ? t - last : 16);
+    last = t;
+    const decay = Math.pow(reduce ? 0.8 : 0.935, dt / 16.67);
+    let maxv = 0;
+    for (let n = 0; n < ox.length; n++) {
+      ox[n] *= decay; oy[n] *= decay;
+      if (Math.abs(ox[n]) < 0.3) ox[n] = 0;
+      if (Math.abs(oy[n]) < 0.3) oy[n] = 0;
+      const a = Math.abs(ox[n]) + Math.abs(oy[n]);
+      if (a > maxv) maxv = a;
+    }
+    if (demo) demoStep(t);
+    draw();
+    if (maxv > 0 || demo) raf = requestAnimationFrame(tick);
+    else { raf = 0; last = 0; }
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+
+  // 처음 한 번 보여 주는 자동 휘젓기
+  let demo = null;
+  function demoStep(t) {
+    if (!demo.t0) demo.t0 = t;
+    const p = (t - demo.t0) / 1400;
+    if (p > 1 || userMoved) { demo = null; px = py = null; return; }
+    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const x = W * (0.15 + 0.7 * e);
+    const y = H * (0.5 + Math.sin(e * Math.PI * 2) * 0.16);
+    push(x, y);
+  }
+
+  let userMoved = false;
+  function pt(e) {
+    const r = cv.getBoundingClientRect();
+    return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr];
+  }
+  stage.addEventListener('pointerenter', e => { const [x, y] = pt(e); px = x; py = y; });
+  stage.addEventListener('pointerdown', e => { userMoved = true; const [x, y] = pt(e); px = x; py = y; });
+  stage.addEventListener('pointermove', e => {
+    if (!userMoved) { userMoved = true; px = py = null; }
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); push(x, y); }
+  });
+  stage.addEventListener('pointerleave', () => { px = py = null; });
+
+  const gridBtn = document.getElementById('gridBtn');
+  gridBtn.addEventListener('click', () => {
+    showGrid = !showGrid; gridBtn.setAttribute('aria-pressed', showGrid); draw();
+  });
+  const sizeBtn = document.getElementById('sizeBtn');
+  sizeBtn.addEventListener('click', () => {
+    fine = !fine; sizeBtn.setAttribute('aria-pressed', fine); buildGrid(); draw();
+  });
+  document.getElementById('wordBtn').addEventListener('click', () => {
+    wi = (wi + 1) % WORDS.length; paintSource();
+    // 바뀔 때 살짝 흔들어 주기
+    if (!reduce) for (let n = 0; n < ox.length; n++) {
+      const j = Math.floor(n / cols);
+      ox[n] += ((j * 7) % 5 - 2) * 6 * dpr;
+    }
+    draw(); kick();
+  });
+
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  const start = () => { paintSource(); draw(); if (!reduce) { demo = {}; kick(); } };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+})();
+</script>
+</body>
+</html>

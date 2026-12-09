@@ -1,0 +1,503 @@
+<!doctype html>
+<!-- meta: {"name":"가게 후기 Story Deck","cat":"갤러리","desc":"그림 카드 더미를 끌거나 화살표를 누르면 맨 앞 카드가 옆으로 빠져 뒤로 들어가고, 옆에 적힌 가게 주인 후기가 부드럽게 바뀌어요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가게 후기 Story Deck</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    min-height:100vh;overflow-x:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    padding:32px 18px;
+    background:
+      radial-gradient(ellipse 70% 60% at 30% 20%,rgba(255,226,190,.55),transparent 70%),
+      radial-gradient(ellipse 80% 70% at 80% 90%,rgba(160,70,50,.35),transparent 70%),
+      linear-gradient(160deg,#e7a777 0%,#d98a63 55%,#c97456 100%);
+    color:#24201c;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    font-size:13px;-webkit-font-smoothing:antialiased;word-break:keep-all;
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace}
+
+  /* 패널 */
+  .panel{
+    width:100%;max-width:900px;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:24px;
+    padding:44px 44px 40px 52px;border-radius:30px;
+    background:linear-gradient(180deg,#fbf8f3,#f6f1ea);
+    box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 40px 80px -30px rgba(90,35,15,.55),0 10px 30px -12px rgba(90,35,15,.3);
+  }
+
+  /* 왼쪽 글 */
+  .copy{display:flex;flex-direction:column;min-width:0}
+  .count{display:flex;align-items:center;gap:12px;font-size:10.5px;letter-spacing:.08em;color:#9a9188}
+  .count b{color:#5a524b;font-weight:500}
+  .track{flex:1;height:1px;background:#e4ddd4;position:relative;overflow:hidden}
+  .track i{position:absolute;inset:0;background:#5a524b;transform-origin:left;transform:scaleX(.2);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+  .story{min-height:216px;margin-top:22px;display:flex;flex-direction:column}
+  .story h2{font-size:25px;font-weight:650;letter-spacing:-.025em;line-height:1.3;color:#1f1b18}
+  .story .quote{margin-top:12px;font-size:14.5px;line-height:1.7;color:#4a433d;letter-spacing:-.005em;max-width:34ch}
+  .who{display:flex;align-items:center;gap:11px;margin-top:20px}
+  .ava{width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(80,40,20,.18)}
+  .ava svg{display:block;width:100%;height:100%}
+  .who .nm{font-size:13.5px;font-weight:600;color:#2a2520}
+  .who .rl{font-size:11.5px;color:#9a9188;margin-top:2px}
+  .line{will-change:transform,opacity,filter}
+
+  .ctrl{display:flex;align-items:center;gap:10px;margin-top:30px}
+  .btn{
+    width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+    display:grid;place-items:center;
+    transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,box-shadow .2s;
+  }
+  .btn svg{width:16px;height:16px}
+  .btn.prev{background:#fff;color:#2a2520;box-shadow:0 0 0 1px #e6dfd6,0 2px 6px rgba(80,40,20,.06)}
+  .btn.next{background:#221e1b;color:#fff;box-shadow:0 6px 14px -4px rgba(30,15,5,.45)}
+  .btn:hover{transform:scale(1.06)}
+  .btn:active{transform:scale(.9)}
+  .btn:focus-visible{outline:2px solid #c9744f;outline-offset:3px}
+  .drag-hint{margin-left:auto;font-size:10.5px;letter-spacing:.06em;color:#a89f95;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .drag-hint svg{width:16px;height:10px}
+
+  /* 카드 더미 */
+  .deck{position:relative;height:420px;touch-action:pan-y;outline:none}
+  .card{
+    --cw:252px;--ch:336px;
+    position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);
+    margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);
+    padding:7px;border-radius:19px;background:#fff;
+    box-shadow:0 1px 0 rgba(0,0,0,.03),0 22px 44px -16px rgba(70,30,10,.38),0 6px 14px -6px rgba(70,30,10,.18);
+    will-change:transform;user-select:none;-webkit-user-select:none;
+  }
+  .card.top{cursor:grab}
+  .card.grab{cursor:grabbing}
+  .card .art{width:100%;height:100%;border-radius:13px;overflow:hidden;position:relative;background:#ddd}
+  .card .art svg{display:block;width:100%;height:100%}
+  .card .art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);pointer-events:none}
+  .shade{position:absolute;inset:7px;border-radius:13px;background:#2a1a10;opacity:0;pointer-events:none}
+
+  .hint{font-size:12px;color:rgba(60,25,10,.55)}
+
+  @media (max-width:760px){
+    .panel{grid-template-columns:1fr;padding:22px 22px 28px;gap:6px;border-radius:24px}
+    .deck{order:-1;height:330px}
+    .card{--cw:198px;--ch:264px}
+    .story{min-height:200px;margin-top:16px}
+    .ctrl{margin-top:18px}
+    .story h2{font-size:21px}
+    .story .quote{font-size:14px}
+  }
+  @media (max-width:400px){
+    .drag-hint span{display:none}
+  }
+</style>
+</head>
+<body>
+
+<main class="panel">
+  <section class="copy" aria-live="polite">
+    <div class="count mono"><span><b id="cur">01</b> / <span id="tot">05</span></span><div class="track"><i id="bar"></i></div></div>
+    <div class="story" id="story">
+      <h2 class="line" id="title"></h2>
+      <p class="quote line" id="quote"></p>
+      <div class="who line">
+        <div class="ava" id="ava"></div>
+        <div><div class="nm" id="nm"></div><div class="rl" id="rl"></div></div>
+      </div>
+    </div>
+    <div class="ctrl">
+      <button class="btn prev" id="prev" aria-label="이전 후기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+      <button class="btn next" id="next" aria-label="다음 후기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+      <div class="drag-hint"><svg viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h14M4 2 1 5l3 3M12 2l3 3-3 3"/></svg><span>카드를 끌어서 넘겨요</span></div>
+    </div>
+  </section>
+  <section class="deck" id="deck" tabindex="0" aria-label="후기 사진 카드 더미"></section>
+</main>
+<p class="hint">카드를 옆으로 끌거나 화살표 버튼, 키보드 ← → 로 넘겨 보세요</p>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 가상의 가게 주인들
+  const PEOPLE = [
+    { title:'토요일 오전이 생겼어요', quote:'예약 문자 돌리던 시간이 통째로 없어졌어요. 이제 토요일 오전엔 가마 앞에만 있어요.',
+      name:'한소율', role:'도예가 · 소율 도방',
+      wall:'#e9d8c4', wall2:'#d9c0a4', frame:'#f4ead9', sky:['#f6b27a','#fde3b4'], sun:'#fff1cc', hill:'#d98f62', win:'L',
+      skin:'#f0c4a2', hair:'#3a2620', hs:'bob', top:'#c2603f', shade:'#9d4630', rib:true, shelf:'pots', table:'#a8774f', mug:'#e9e2d6', eyes:'open' },
+    { title:'메모지가 한 장도 없어요', quote:'냉장고에 붙여 두던 주문 메모를 다 뗐어요. 다들 같은 화면을 보니까 서로 덜 물어봐요.',
+      name:'박도윤', role:'사장 · 도윤 베이커리',
+      wall:'#dfe4e3', wall2:'#c7cfcd', frame:'#f3f4f1', sky:['#a8cbe0','#e8f1f0'], sun:'#ffffff', hill:'#8fb3c4', win:'R',
+      skin:'#d9a27c', hair:'#1f1916', hs:'short', top:'#3f5d73', shade:'#2c4456', apron:'#efe6d6', shelf:'bread', table:'#b78b62', mug:'#5b7f95', eyes:'smile', glasses:true },
+    { title:'첫 손님 맞기가 편해요', quote:'처음 오시는 분께 안내를 미리 보내 두니까, 문을 열고 들어올 때부터 표정이 편해 보여요.',
+      name:'이하람', role:'원장 · 하람 필라테스',
+      wall:'#e3e6d6', wall2:'#cdd3bb', frame:'#f5f5ec', sky:['#bcd9c0','#f3f0d8'], sun:'#fffbe6', hill:'#93b896', win:'L',
+      skin:'#f3cdb0', hair:'#6b3e26', hs:'bun', top:'#e7dccb', shade:'#c9b9a2', rib:true, shelf:'plants', table:'#c4a07a', mug:'#8daa8f', eyes:'smile' },
+    { title:'마감 날이 조용해졌어요', quote:'월말마다 영수증 뒤지던 밤이 사라졌어요. 숫자가 알아서 모여 있으니 확인만 하면 돼요.',
+      name:'최민재', role:'대표 · 민재 꽃집',
+      wall:'#ead6d2', wall2:'#d6b9b3', frame:'#f6ece8', sky:['#7b6ea8','#f2a993'], sun:'#ffd9b0', hill:'#9c6f8e', win:'R',
+      skin:'#c98d68', hair:'#2a1c18', hs:'curly', top:'#7d8f4e', shade:'#5d6c37', stripe:'#e8dcc0', shelf:'flowers', table:'#8f6448', mug:'#e7c4b8', eyes:'open' },
+    { title:'두 가게를 한 번에 봐요', quote:'가게가 두 군데라 늘 한쪽은 놓쳤는데, 이젠 출근길에 둘 다 훑어보고 들어가요.',
+      name:'정예린', role:'점주 · 예린 커피',
+      wall:'#e6dccd', wall2:'#cdbda5', frame:'#f3ebde', sky:['#e98b62','#f8cf8e'], sun:'#fff0c4', hill:'#b5664c', win:'L',
+      skin:'#f2c7a8', hair:'#8a4b2a', hs:'long', top:'#2f3a4a', shade:'#1f2733', rib:true, shelf:'cups', table:'#6f4c38', mug:'#f1ece4', eyes:'open' }
+  ];
+
+  // ---------- 그림: 창가에 앉은 사람 ----------
+  function shelfItems(type, x0, y, id) {
+    let s = '';
+    for (let i = 0; i < 3; i++) {
+      const x = x0 + 12 + i * 34;
+      if (type === 'pots') {
+        const c = ['#7c9a96','#d7b48a','#9a5a44'][i];
+        s += `<path d="M${x} ${y} c-8 -2 -12 -12 -8 -22 c2 -5 4 -8 3 -12 h10 c-1 4 1 7 3 12 c4 10 0 20 -8 22z" fill="${c}"/><path d="M${x-4} ${y-34} h10" stroke="rgba(0,0,0,.15)" stroke-width="2"/>`;
+      } else if (type === 'bread') {
+        const c = ['#c98a4b','#b6773c','#d49a5c'][i];
+        s += `<ellipse cx="${x+2}" cy="${y-9}" rx="15" ry="9" fill="${c}"/><path d="M${x-6} ${y-13} l5 6 M${x+1} ${y-15} l5 6 M${x+8} ${y-13} l4 5" stroke="rgba(255,240,215,.6)" stroke-width="1.6" stroke-linecap="round"/>`;
+      } else if (type === 'plants') {
+        const c = ['#6f9a6a','#87ad75','#5c8760'][i];
+        s += `<rect x="${x-7}" y="${y-14}" width="16" height="14" rx="3" fill="#d9c4a8"/>` +
+          [-40,-10,20,50].map((a,k)=>`<ellipse cx="${x+1}" cy="${y-24}" rx="4" ry="${10+k%2*3}" fill="${c}" transform="rotate(${a} ${x+1} ${y-14})"/>`).join('');
+      } else if (type === 'flowers') {
+        const c = ['#e98f8a','#f3c36b','#c97fb0'][i];
+        s += `<rect x="${x-5}" y="${y-18}" width="12" height="18" rx="4" fill="rgba(220,235,240,.7)"/><path d="M${x+1} ${y-18} l-6 -14 M${x+1} ${y-18} l2 -18 M${x+1} ${y-18} l8 -12" stroke="#6a8a55" stroke-width="1.4"/>` +
+          `<circle cx="${x-5}" cy="${y-33}" r="5" fill="${c}"/><circle cx="${x+3}" cy="${y-37}" r="5.5" fill="${c}"/><circle cx="${x+9}" cy="${y-31}" r="4.5" fill="${c}" opacity=".85"/>`;
+      } else {
+        const c = ['#f1ece4','#c86f4c','#3f4f5f'][i];
+        s += `<rect x="${x-8}" y="${y-16}" width="16" height="16" rx="3" fill="${c}"/><rect x="${x-8}" y="${y-28}" width="16" height="12" rx="3" fill="${c}" opacity=".75"/><path d="M${x+8} ${y-12} q6 0 6 5 q0 5 -6 5" fill="none" stroke="${c}" stroke-width="2.2"/>`;
+      }
+    }
+    return s;
+  }
+
+  function hairBack(p) {
+    if (p.hs === 'bob') return `<path d="M110 196 C104 150 126 136 150 136 C176 136 198 152 190 200 C188 222 192 238 195 250 L105 250 C108 236 112 220 110 196Z" fill="${p.hair}"/>`;
+    if (p.hs === 'long') return `<path d="M108 190 C100 146 128 132 150 132 C174 132 202 148 194 196 C192 230 198 250 202 268 L98 268 C104 250 110 230 108 190Z" fill="${p.hair}"/>`;
+    if (p.hs === 'bun') return `<circle cx="150" cy="140" r="16" fill="${p.hair}"/>`;
+    if (p.hs === 'curly') {
+      let s = `<ellipse cx="150" cy="178" rx="44" ry="44" fill="${p.hair}"/>`;
+      for (let a = 150; a <= 390; a += 20) {
+        const r = a * Math.PI / 180;
+        s += `<circle cx="${(150 + Math.cos(r) * 41).toFixed(1)}" cy="${(180 + Math.sin(r) * 42 * (Math.sin(r) > 0 ? .55 : 1)).toFixed(1)}" r="${12 + (a / 20) % 3 * 1.5}" fill="${p.hair}"/>`;
+      }
+      return s;
+    }
+    return '';
+  }
+  function hairFront(p) {
+    const f = `fill="${p.hair}"`;
+    if (p.hs === 'bob') return `<path d="M114 190 C110 154 132 142 152 142 C176 142 192 160 186 192 C178 172 162 162 146 168 C132 172 120 180 114 190Z" ${f}/>`;
+    if (p.hs === 'short') return `<path d="M115 186 C111 152 134 141 152 142 C175 143 191 160 186 188 C182 170 170 161 152 161 C136 161 122 170 115 186Z" ${f}/><path d="M116 186 l2 12 l3 -12z M184 186 l-2 12 l-3 -12z" ${f}/>`;
+    if (p.hs === 'bun') return `<path d="M116 186 C113 156 132 146 150 146 C170 146 188 156 184 186 C178 168 166 160 150 160 C136 160 124 168 116 186Z" ${f}/>`;
+    if (p.hs === 'long') return `<path d="M114 194 C108 150 136 139 154 140 C178 141 194 162 186 198 C182 178 172 163 160 157 C148 172 130 180 114 194Z" ${f}/>` +
+      `<path d="M114 196 C108 236 114 262 104 292 C118 296 128 290 130 280 C124 258 122 232 121 204Z" ${f}/><path d="M186 196 C192 236 186 262 196 292 C182 296 172 290 170 280 C176 258 178 232 179 204Z" ${f}/>`;
+    if (p.hs === 'curly') {
+      let s = '';
+      for (let x = 120; x <= 180; x += 12) s += `<circle cx="${x}" cy="${156 + Math.abs(x - 150) * .22}" r="11" ${f}/>`;
+      return s;
+    }
+    return '';
+  }
+
+  function scene(p, id, viewBox) {
+    const L = p.win === 'L';
+    const wx = L ? 24 : 166, ww = 110;
+    const sx = wx + ww * (L ? .32 : .68);
+    const shelfX = L ? 172 : 22;
+    const eyes = p.eyes === 'smile'
+      ? `<path d="M130 194 Q136 188 142 194 M158 194 Q164 188 170 194" fill="none" stroke="#2a1d18" stroke-width="2.4" stroke-linecap="round"/>`
+      : `<ellipse cx="136" cy="193" rx="2.6" ry="3.2" fill="#2a1d18"/><ellipse cx="164" cy="193" rx="2.6" ry="3.2" fill="#2a1d18"/><circle cx="137" cy="192" r=".9" fill="#fff"/><circle cx="165" cy="192" r=".9" fill="#fff"/>`;
+    const lightX = L ? '0' : '1';
+    let torsoFill = p.top;
+    let extra = '';
+    if (p.stripe) {
+      extra += `<pattern id="${id}st" width="10" height="14" patternUnits="userSpaceOnUse"><rect width="10" height="7" fill="${p.stripe}"/></pattern>`;
+    }
+    if (p.rib) extra += `<pattern id="${id}rb" width="6" height="8" patternUnits="userSpaceOnUse"><path d="M3 0v8" stroke="rgba(0,0,0,.08)" stroke-width="1.4"/></pattern>`;
+    return `<svg viewBox="${viewBox || '0 0 300 400'}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.wall}"/><stop offset="1" stop-color="${p.wall2}"/></linearGradient>
+        <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient>
+        <radialGradient id="${id}g" cx="${sx / 300}" cy=".35" r=".7"><stop offset="0" stop-color="#fff4dc" stop-opacity=".3"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}l" x1="${lightX}" y1="0" x2="${1 - lightX}" y2="0"><stop offset="0" stop-color="#fff2d8" stop-opacity=".26"/><stop offset=".55" stop-color="#fff2d8" stop-opacity="0"/><stop offset="1" stop-color="#3a1c10" stop-opacity=".18"/></linearGradient>
+        <radialGradient id="${id}v" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a140a" stop-opacity=".28"/></radialGradient>
+        <radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3a2010" stop-opacity=".22"/><stop offset="1" stop-color="#3a2010" stop-opacity="0"/></radialGradient>
+        ${extra}
+      </defs>
+      <rect width="300" height="400" fill="url(#${id}w)"/>
+      <rect x="${wx - 7}" y="32" width="${ww + 14}" height="222" rx="4" fill="${p.frame}"/>
+      <rect x="${wx}" y="40" width="${ww}" height="206" fill="url(#${id}s)"/>
+      <circle cx="${sx}" cy="150" r="30" fill="${p.sun}" opacity=".35"/>
+      <circle cx="${sx}" cy="150" r="15" fill="${p.sun}"/>
+      <path d="M${wx} 196 C${wx + 25} 176 ${wx + 50} 186 ${wx + 70} 178 S${wx + 100} 184 ${wx + ww} 172 V246 H${wx}Z" fill="${p.hill}" opacity=".55"/>
+      <path d="M${wx} 214 C${wx + 30} 200 ${wx + 60} 214 ${wx + ww} 202 V246 H${wx}Z" fill="${p.hill}" opacity=".85"/>
+      <rect x="${wx + ww / 2 - 2}" y="40" width="4" height="206" fill="${p.frame}"/>
+      <rect x="${wx}" y="128" width="${ww}" height="4" fill="${p.frame}"/>
+      <rect x="${wx - 10}" y="250" width="${ww + 20}" height="7" rx="2" fill="${p.frame}"/>
+      <polygon points="${L ? `${wx + ww},60 ${wx + ww},246 ${wx + ww + 140},400 ${wx + ww + 200},400` : `${wx},60 ${wx},246 ${wx - 140},400 ${wx - 200},400`}" fill="#fff6e4" opacity=".14"/>
+      <rect width="300" height="400" fill="url(#${id}g)"/>
+      <rect x="${shelfX}" y="118" width="106" height="5" rx="1.5" fill="rgba(90,55,30,.45)"/>
+      <rect x="${shelfX}" y="196" width="106" height="5" rx="1.5" fill="rgba(90,55,30,.45)"/>
+      ${shelfItems(p.shelf, shelfX, 118, id)}${shelfItems(p.shelf, shelfX + 4, 196, id)}
+      <ellipse cx="${L ? 168 : 132}" cy="270" rx="96" ry="120" fill="url(#${id}sh)"/>
+      ${hairBack(p)}
+      <path d="M139 214 h22 v50 h-22z" fill="${p.skin}"/>
+      <path d="M139 222 q11 10 22 0 v10 q-11 8 -22 0z" fill="rgba(80,30,10,.14)"/>
+      <path d="M60 400 C60 314 92 260 150 255 C208 260 240 314 240 400Z" fill="${torsoFill}"/>
+      ${p.stripe ? `<path d="M60 400 C60 314 92 260 150 255 C208 260 240 314 240 400Z" fill="url(#${id}st)" opacity=".9"/>` : ''}
+      ${p.rib ? `<path d="M60 400 C60 314 92 260 150 255 C208 260 240 314 240 400Z" fill="url(#${id}rb)"/>` : ''}
+      <path d="${L ? 'M240 400 C240 330 222 290 186 272 C204 300 210 350 206 400Z' : 'M60 400 C60 330 78 290 114 272 C96 300 90 350 94 400Z'}" fill="${p.shade}" opacity=".55"/>
+      ${p.apron ? `<path d="M112 290 L188 290 L196 400 L104 400Z" fill="${p.apron}"/><path d="M112 292 L128 262 M188 292 L172 262" stroke="${p.apron}" stroke-width="5"/><rect x="134" y="318" width="32" height="20" rx="3" fill="rgba(0,0,0,.06)"/>` : ''}
+      <path d="M131 257 Q150 272 169 257" fill="none" stroke="${p.shade}" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="117" cy="197" rx="5.5" ry="8" fill="${p.skin}"/><ellipse cx="183" cy="197" rx="5.5" ry="8" fill="${p.skin}"/>
+      <ellipse cx="150" cy="188" rx="33" ry="39" fill="${p.skin}"/>
+      ${hairFront(p)}
+      <path d="M129 180 q7 -4 14 -1 M157 179 q7 -3 14 1" fill="none" stroke="${p.hair}" stroke-width="2.4" stroke-linecap="round"/>
+      ${eyes}
+      <path d="M150 196 q3 7 -2 10" fill="none" stroke="rgba(110,50,30,.4)" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M140 212 Q150 222 160 212 Q150 216 140 212Z" fill="#8a3e34" stroke="#8a3e34" stroke-width="1.6" stroke-linejoin="round"/>
+      <ellipse cx="131" cy="206" rx="6.5" ry="3.6" fill="#ea8a7a" opacity=".28"/><ellipse cx="169" cy="206" rx="6.5" ry="3.6" fill="#ea8a7a" opacity=".28"/>
+      ${p.glasses ? `<g fill="rgba(255,255,255,.12)" stroke="#2b2420" stroke-width="2"><circle cx="136" cy="193" r="10"/><circle cx="164" cy="193" r="10"/><path d="M146 192 q4 -3 8 0" fill="none"/></g>` : ''}
+      <rect width="300" height="400" fill="url(#${id}l)"/>
+      <path d="M84 312 L106 344" stroke="${p.top}" stroke-width="28" stroke-linecap="round"/>
+      <path d="M216 312 L194 344" stroke="${p.top}" stroke-width="28" stroke-linecap="round"/>
+      <rect x="0" y="340" width="300" height="60" fill="${p.table}"/>
+      <rect x="0" y="336" width="300" height="7" fill="${p.table}"/><rect x="0" y="336" width="300" height="2.5" fill="#fff" opacity=".18"/>
+      <rect x="0" y="343" width="300" height="57" fill="rgba(0,0,0,.12)"/>
+      <ellipse cx="124" cy="343" rx="17" ry="9" fill="${p.skin}"/><ellipse cx="176" cy="343" rx="17" ry="9" fill="${p.skin}"/>
+      <ellipse cx="106" cy="342" rx="13" ry="10" fill="${p.shade}"/><ellipse cx="194" cy="342" rx="13" ry="10" fill="${p.shade}"/>
+      <g transform="translate(${L ? 230 : 46} 300)">
+        <path d="M24 10 q10 0 10 9 q0 9 -10 9" fill="none" stroke="${p.mug}" stroke-width="4"/>
+        <rect x="0" y="4" width="26" height="34" rx="5" fill="${p.mug}"/>
+        <rect x="0" y="4" width="8" height="34" rx="4" fill="#fff" opacity=".18"/>
+        <path d="M8 -2 q-4 -8 2 -14 M16 -2 q-4 -10 2 -18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      </g>
+      <rect width="300" height="400" fill="url(#${id}v)"/>
+    </svg>`;
+  }
+
+  // ---------- 카드 만들기 ----------
+  const deck = document.getElementById('deck');
+  const N = PEOPLE.length;
+  const cards = PEOPLE.map((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<div class="art">${scene(p, 'c' + i)}</div><div class="shade"></div>`;
+    deck.appendChild(el);
+    return { el, shade: el.querySelector('.shade'), i,
+      x: 0, y: 0, r: 0, s: 1, o: 1, d: 0,
+      vx: 0, vy: 0, vr: 0, vs: 0, vo: 0, vd: 0,
+      tx: 0, ty: 0, tr: 0, ts: 1, to: 1, td: 0,
+      z: 0, over: null, timer: 0 };
+  });
+  const avatars = PEOPLE.map((p, i) => scene(p, 'a' + i, '104 136 92 92'));
+  document.getElementById('tot').textContent = String(N).padStart(2, '0');
+
+  // 깊이별 자리 (부채처럼 살짝 비켜 섬)
+  const SLOTS = [
+    { x: 0, y: 0, r: 0, s: 1 },
+    { x: 20, y: 6, r: 5, s: .955 },
+    { x: -18, y: 10, r: -5.5, s: .925 },
+    { x: 30, y: 14, r: 9, s: .895 },
+    { x: -6, y: 18, r: -1.5, s: .87 }
+  ];
+  let order = cards.map((_, i) => i); // order[0] = 맨 앞
+  let dragging = null;
+  let dragProg = 0; // 0..1 끌기 진행도
+
+  function layout() {
+    order.forEach((ci, k) => {
+      const c = cards[ci];
+      c.el.classList.toggle('top', k === 0);
+      if (c.over) return; // 날아가는 중이면 그대로 둠
+      const sl = SLOTS[Math.min(k, SLOTS.length - 1)];
+      // 끌기 중이면 뒤 카드가 조금씩 앞으로
+      const lift = k === 1 ? dragProg : 0;
+      const nx = SLOTS[0];
+      c.tx = sl.x + (nx.x - sl.x) * lift * .5;
+      c.ty = sl.y + (nx.y - sl.y) * lift * .5;
+      c.tr = sl.r + (nx.r - sl.r) * lift * .5;
+      c.ts = sl.s + (nx.s - sl.s) * lift * .6;
+      c.to = 1;
+      c.td = k === 0 ? 0 : Math.min(.06 + k * .05, .26) * (1 - lift * .6);
+      c.z = 50 - k;
+      c.el.style.zIndex = c.z;
+    });
+    kick();
+  }
+
+  // ---------- 글 바꾸기 ----------
+  const $ = id => document.getElementById(id);
+  const lines = [...document.querySelectorAll('#story .line')];
+  let textAnims = [];
+  function fillText(i) {
+    const p = PEOPLE[i];
+    $('title').textContent = p.title;
+    $('quote').textContent = '“' + p.quote + '”';
+    $('nm').textContent = p.name;
+    $('rl').textContent = p.role;
+    $('ava').innerHTML = avatars[i];
+    $('cur').textContent = String(i + 1).padStart(2, '0');
+    $('bar').style.transform = `scaleX(${(i + 1) / N})`;
+  }
+  let shown = 0;
+  function swapText(i, dir) {
+    if (i === shown) return;
+    shown = i;
+    textAnims.forEach(a => a.cancel());
+    textAnims = [];
+    if (reduce) { fillText(i); return; }
+    const outs = lines.map((el, k) => el.animate([
+      { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
+      { opacity: 0, transform: `translateX(${-14 * dir}px)`, filter: 'blur(6px)' }
+    ], { duration: 200, delay: k * 30, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }));
+    textAnims = outs;
+    outs[outs.length - 1].onfinish = () => {
+      if (shown !== i) return;
+      fillText(i);
+      outs.forEach(a => a.cancel());
+      textAnims = lines.map((el, k) => el.animate([
+        { opacity: 0, transform: `translateX(${18 * dir}px)`, filter: 'blur(8px)' },
+        { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' }
+      ], { duration: 520, delay: k * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    };
+  }
+
+  // ---------- 넘기기 ----------
+  function next(dir = -1, fromDrag = false) {
+    const c = cards[order[0]];
+    order.push(order.shift());
+    clearTimeout(c.timer);
+    // 먼저 옆으로 빠졌다가
+    const w = deck.clientWidth;
+    c.over = true;
+    c.tx = dir * Math.min(w * .62, 300); c.ty = -14; c.tr = dir * 16; c.ts = .96; c.to = .55; c.td = .1;
+    if (fromDrag) { c.tx = c.x + dir * 120; }
+    c.el.style.zIndex = 60;
+    c.timer = setTimeout(() => {
+      // 뒤쪽 자리로 돌아감
+      c.over = null;
+      layout();
+    }, reduce ? 0 : 240);
+    layout();
+    swapText(order[0], dir < 0 ? 1 : -1);
+  }
+  function prev() {
+    const ci = order.pop();
+    order.unshift(ci);
+    const c = cards[ci];
+    clearTimeout(c.timer);
+    const w = deck.clientWidth;
+    // 뒤에서 옆으로 빠져나와 맨 앞으로
+    c.over = true;
+    c.tx = -Math.min(w * .62, 300); c.ty = -10; c.tr = -14; c.ts = .96; c.to = .7; c.td = .05;
+    c.el.style.zIndex = 1;
+    c.timer = setTimeout(() => {
+      c.over = null;
+      layout();
+    }, reduce ? 0 : 200);
+    layout();
+    swapText(ci, -1);
+  }
+
+  $('next').addEventListener('click', () => next(-1));
+  $('prev').addEventListener('click', prev);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { next(-1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
+  });
+
+  // ---------- 끌기 ----------
+  let sx = 0, sy = 0, lastX = 0, lastT = 0, vel = 0;
+  deck.addEventListener('pointerdown', e => {
+    const c = cards[order[0]];
+    if (!c.el.contains(e.target) || c.over) return;
+    dragging = c;
+    sx = e.clientX - c.x; sy = e.clientY - c.y;
+    lastX = e.clientX; lastT = performance.now(); vel = 0;
+    c.el.classList.add('grab');
+    deck.setPointerCapture(e.pointerId);
+  });
+  deck.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const c = dragging;
+    const now = performance.now();
+    const dt = Math.max(now - lastT, 1);
+    vel = vel * .6 + ((e.clientX - lastX) / dt) * .4;
+    lastX = e.clientX; lastT = now;
+    c.x = e.clientX - sx;
+    c.y = (e.clientY - sy) * .25;
+    c.r = c.x * .07;
+    c.vx = c.vy = c.vr = 0;
+    c.tx = c.x; c.ty = c.y; c.tr = c.r; c.ts = 1.02;
+    dragProg = Math.min(Math.abs(c.x) / 140, 1);
+    layout();
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    const c = dragging;
+    dragging = null;
+    c.el.classList.remove('grab');
+    dragProg = 0;
+    if (Math.abs(c.x) > 90 || Math.abs(vel) > .55) {
+      const dir = Math.sign(Math.abs(vel) > .55 ? vel : c.x) || -1;
+      c.vx = vel * 1000;
+      next(dir, true);
+    } else {
+      c.vx = vel * 1000;
+      layout();
+    }
+  };
+  deck.addEventListener('pointerup', endDrag);
+  deck.addEventListener('pointercancel', endDrag);
+
+  // ---------- 스프링 루프 (하나뿐인 rAF) ----------
+  let raf = 0, last = 0;
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  const K = 190, D = 21;
+  function tick(now) {
+    let dt = Math.min((now - last) / 1000, .04);
+    last = now;
+    let moving = false;
+    const steps = 3, h = dt / steps;
+    for (const c of cards) {
+      if (c !== dragging) {
+        if (reduce) {
+          c.x = c.tx; c.y = c.ty; c.r = c.tr; c.s = c.ts; c.o = c.to; c.d = c.td;
+        } else {
+          for (let n = 0; n < steps; n++) {
+            c.vx += (K * (c.tx - c.x) - D * c.vx) * h; c.x += c.vx * h;
+            c.vy += (K * (c.ty - c.y) - D * c.vy) * h; c.y += c.vy * h;
+            c.vr += (K * (c.tr - c.r) - D * c.vr) * h; c.r += c.vr * h;
+            c.vs += (K * (c.ts - c.s) - D * c.vs) * h; c.s += c.vs * h;
+            c.vo += (K * (c.to - c.o) - 24 * c.vo) * h; c.o += c.vo * h;
+            c.vd += (K * (c.td - c.d) - 24 * c.vd) * h; c.d += c.vd * h;
+          }
+          if (Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) + Math.abs(c.tr - c.r) > .05 ||
+              Math.abs(c.vx) + Math.abs(c.vr) > .05 || Math.abs(c.ts - c.s) + Math.abs(c.to - c.o) + Math.abs(c.td - c.d) > .002) moving = true;
+        }
+      } else {
+        c.s += (c.ts - c.s) * .2; moving = true;
+      }
+      c.el.style.transform = `translate3d(${c.x.toFixed(2)}px,${c.y.toFixed(2)}px,0) rotate(${c.r.toFixed(3)}deg) scale(${c.s.toFixed(4)})`;
+      c.el.style.opacity = Math.max(0, Math.min(1, c.o)).toFixed(3);
+      c.shade.style.opacity = Math.max(0, c.d).toFixed(3);
+    }
+    raf = (moving || dragging) ? requestAnimationFrame(tick) : 0;
+  }
+
+  // 시작: 카드가 차례로 쌓이며 등장
+  fillText(0);
+  cards.forEach((c, i) => {
+    if (reduce) return;
+    c.y = 36 + (N - i) * 12; c.o = 0; c.s = .9; c.r = (i % 2 ? 1 : -1) * 10;
+  });
+  layout();
+})();
+</script>
+</body>
+</html>

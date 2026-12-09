@@ -1,0 +1,405 @@
+<!doctype html>
+<!-- meta: {"name":"작업실 사람들 Team Roster","cat":"갤러리","desc":"이름 위에 마우스를 올리면 오른쪽 초상화가 아래에서 위로 덮이며 바뀌고, 위쪽 칩을 누르면 직군별로 명단이 다시 짜여요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작업실 사람들 Team Roster</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    min-height:100vh;overflow-x:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    padding:36px 22px;
+    background:#f3f1ec;color:#161514;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    font-size:13px;-webkit-font-smoothing:antialiased;word-break:keep-all;
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  .wrap{width:100%;max-width:1020px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+  h1{font-size:44px;font-weight:500;letter-spacing:-.045em;line-height:1}
+  h1 sup{font-size:11px;font-weight:450;letter-spacing:0;color:#8f8a83;vertical-align:top;position:relative;top:2px;margin-left:4px}
+
+  /* 칩: 어두운 겹을 clip-path로 미끄러뜨림 */
+  .chipscroll{max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px}
+  .chipscroll::-webkit-scrollbar{display:none}
+  .chips{position:relative;display:inline-flex;vertical-align:top}
+  .chips .row{display:flex;gap:2px}
+  .chip{padding:7px 12px;border-radius:999px;font-size:12px;color:#6f6a64;white-space:nowrap;transition:color .2s}
+  .chip:hover{color:#161514}
+  .chip sup{font-size:8.5px;margin-left:2px;opacity:.7}
+  .chip:focus-visible{outline:2px solid #161514;outline-offset:1px}
+  .chips .ink{position:absolute;inset:0;pointer-events:none;background:#161514;border-radius:999px;
+    transition:clip-path .55s cubic-bezier(.65,0,.2,1)}
+  .chips .ink .chip{color:#fff}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:44px;align-items:start}
+
+  /* 명단 */
+  .list{list-style:none;border-top:1px solid #dedad3}
+  .list li{border-bottom:1px solid #dedad3;position:relative}
+  .list li::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:#161514;
+    transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.65,0,.2,1)}
+  .list li.on::after{transform:scaleX(1)}
+  .person{display:grid;grid-template-columns:30px minmax(0,1fr) 112px 56px;align-items:baseline;gap:8px;
+    width:100%;text-align:left;padding:11px 0 9px}
+  .person:focus-visible{outline:2px solid #161514;outline-offset:2px}
+  .no{font-size:10px;color:#a49f98}
+  .nm{display:flex;align-items:center;gap:0;font-size:23px;font-weight:420;letter-spacing:-.03em;color:#a39e97;transition:color .3s}
+  .arrow{display:inline-block;width:0;overflow:hidden;opacity:0;font-size:15px;transition:width .4s cubic-bezier(.65,0,.2,1),opacity .3s}
+  .word{display:inline-flex;overflow:hidden;padding-bottom:2px}
+  .ch{display:inline-block;white-space:pre}
+  .rl,.ct{font-size:11px;color:#a39e97;text-align:right;transition:color .3s;white-space:nowrap}
+  .rl{text-align:left}
+  .list li.on .nm{color:#161514}
+  .list li.on .arrow{width:20px;opacity:1}
+  .list li.on .rl,.list li.on .ct,.list li.on .no{color:#161514}
+
+  /* 초상 */
+  .stage{position:relative;aspect-ratio:4/5;overflow:hidden;background:#e6e2db;border-radius:3px}
+  .layer{position:absolute;inset:0;overflow:hidden}
+  .layer .img{position:absolute;inset:0;will-change:transform}
+  .layer svg{display:block;width:100%;height:100%}
+  .cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;
+    padding:30px 14px 12px;font-size:10.5px;color:#fff;z-index:5;pointer-events:none;
+    background:linear-gradient(transparent,rgba(20,16,12,.32))}
+  .cap span{display:inline-flex;align-items:center;gap:5px}
+  .cap svg{width:11px;height:11px}
+  .meta{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11px;color:#8f8a83}
+  .meta b{color:#161514;font-weight:500}
+  .nav{display:flex;gap:4px}
+  .nav button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;transition:background .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+  .nav button:hover{background:#e6e2db}
+  .nav button:active{transform:scale(.88)}
+  .nav svg{width:14px;height:14px}
+
+  .hint{font-size:12px;color:#a39e97}
+
+  @media (max-width:820px){
+    .grid{grid-template-columns:1fr;gap:22px}
+    .side{order:-1;max-width:400px;width:100%;margin:0 auto}
+    h1{font-size:34px}
+  }
+  @media (max-width:520px){
+    .person{grid-template-columns:26px minmax(0,1fr) auto}
+    .ct{display:none}
+    .nm{font-size:19px}
+    .chip{padding:6px 9px;font-size:11.5px}
+    header{margin-bottom:18px;gap:14px}
+    .side{max-width:300px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>작업실 사람들<sup class="mono" id="total">(08)</sup></h1>
+    <div class="chipscroll"><nav class="chips" id="chips" aria-label="직군 고르기"></nav></div>
+  </header>
+  <div class="grid">
+    <ul class="list" id="list"></ul>
+    <div class="side">
+      <div class="stage" id="stage">
+        <div class="cap"><span id="capCity"></span><span class="mono" id="capNo"></span></div>
+      </div>
+      <div class="meta">
+        <span class="mono"><b id="pos">01</b> / <span id="cnt">08</span>&nbsp;&nbsp;<span id="metaRole" style="font-family:inherit"></span></span>
+        <div class="nav">
+          <button id="up" aria-label="이전 사람"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg></button>
+          <button id="down" aria-label="다음 사람"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="hint">이름 위에 마우스를 올리거나 눌러 보고, 위쪽 칩으로 직군을 골라 보세요</p>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 가상의 작업실 사람들
+  const ROLES = ['아트 디렉터', '모션 디자이너', '프로듀서', '일러스트레이터'];
+  const PEOPLE = [
+    { name:'윤서아', role:0, city:'서울', bg:'#e9e5df', top:'#2f55b8', shade:'#21408f', knit:'rib', skin:'#f1cdb4', hair:'#1e1715', hs:'bob', pose:'cross', eyes:'open' },
+    { name:'강태오', role:1, city:'부산', bg:'#ece7e0', top:'#d8433a', shade:'#b0302a', knit:'stripe', stripe:'#f4efe6', skin:'#e8b894', hair:'#3b261c', hs:'curly', pose:'wave', eyes:'smile' },
+    { name:'문하린', role:2, city:'제주', bg:'#e8e6e1', top:'#e9a92b', shade:'#c78a17', knit:'rib', skin:'#9c6748', hair:'#17110f', hs:'curly', pose:'mug', eyes:'smile', glasses:true },
+    { name:'오지훈', role:1, city:'대전', bg:'#e6e4df', top:'#8bbf3a', shade:'#6c9a25', knit:'rib', skin:'#e4b28e', hair:'#1b1513', hs:'short', pose:'plain', eyes:'open' },
+    { name:'백시온', role:3, city:'전주', bg:'#ebe7e2', top:'#b8a2e0', shade:'#9580c4', knit:'cable', skin:'#f5d3bd', hair:'#c0582c', hs:'curly', pose:'cheek', eyes:'open' },
+    { name:'임도하', role:2, city:'강릉', bg:'#e7e5e1', top:'#e0602e', shade:'#b94a20', knit:'rib', skin:'#d9a07c', hair:'#9a9590', hs:'short', pose:'cross', eyes:'smile', glasses:true },
+    { name:'송채원', role:0, city:'광주', bg:'#ece8e2', top:'#e693b4', shade:'#c97495', knit:'check', stripe:'#3f7a4e', skin:'#f0c6a8', hair:'#4a2b1d', hs:'long', pose:'plain', eyes:'smile' },
+    { name:'노유찬', role:3, city:'춘천', bg:'#e9e6e0', top:'#1f8a7a', shade:'#156a5d', knit:'rib', skin:'#f2cfb6', hair:'#e7d9b8', hs:'bob', pose:'brush', eyes:'open' }
+  ];
+
+  // ---------- 초상 그림 ----------
+  function hairBack(p) {
+    if (p.hs === 'bob') return `<path d="M110 196 C104 150 126 136 150 136 C176 136 198 152 190 200 C188 222 192 238 195 250 L105 250 C108 236 112 220 110 196Z" fill="${p.hair}"/>`;
+    if (p.hs === 'long') return `<path d="M108 190 C100 146 128 132 150 132 C174 132 202 148 194 196 C192 230 198 250 202 268 L98 268 C104 250 110 230 108 190Z" fill="${p.hair}"/>`;
+    if (p.hs === 'curly') {
+      let s = `<ellipse cx="150" cy="176" rx="44" ry="44" fill="${p.hair}"/>`;
+      for (let a = 150; a <= 390; a += 20) {
+        const r = a * Math.PI / 180;
+        s += `<circle cx="${(150 + Math.cos(r) * 41).toFixed(1)}" cy="${(178 + Math.sin(r) * 42 * (Math.sin(r) > 0 ? .5 : 1)).toFixed(1)}" r="${12 + (a / 20) % 3 * 1.5}" fill="${p.hair}"/>`;
+      }
+      return s;
+    }
+    return '';
+  }
+  function hairFront(p) {
+    const f = `fill="${p.hair}"`;
+    if (p.hs === 'bob') return `<path d="M114 190 C110 154 132 142 152 142 C176 142 192 160 186 192 C178 172 162 162 146 168 C132 172 120 180 114 190Z" ${f}/>`;
+    if (p.hs === 'short') return `<path d="M115 186 C111 152 134 141 152 142 C175 143 191 160 186 188 C182 170 170 161 152 161 C136 161 122 170 115 186Z" ${f}/><path d="M116 186 l2 12 l3 -12z M184 186 l-2 12 l-3 -12z" ${f}/>`;
+    if (p.hs === 'long') return `<path d="M114 194 C108 150 136 139 154 140 C178 141 194 162 186 198 C182 178 172 163 160 157 C148 172 130 180 114 194Z" ${f}/>` +
+      `<path d="M114 196 C108 236 114 262 104 292 C118 296 128 290 130 280 C124 258 122 232 121 204Z" ${f}/><path d="M186 196 C192 236 186 262 196 292 C182 296 172 290 170 280 C176 258 178 232 179 204Z" ${f}/>`;
+    if (p.hs === 'curly') {
+      let s = '';
+      for (let x = 120; x <= 180; x += 12) s += `<circle cx="${x}" cy="${155 + Math.abs(x - 150) * .22}" r="11" ${f}/>`;
+      return s;
+    }
+    return '';
+  }
+  function face(p) {
+    const eyes = p.eyes === 'smile'
+      ? `<path d="M130 194 Q136 188 142 194 M158 194 Q164 188 170 194" fill="none" stroke="#2a1d18" stroke-width="2.4" stroke-linecap="round"/>`
+      : `<ellipse cx="136" cy="193" rx="2.6" ry="3.2" fill="#2a1d18"/><ellipse cx="164" cy="193" rx="2.6" ry="3.2" fill="#2a1d18"/><circle cx="137" cy="192" r=".9" fill="#fff"/><circle cx="165" cy="192" r=".9" fill="#fff"/>`;
+    const mouth = p.eyes === 'smile'
+      ? `<path d="M139 211 Q150 224 161 211Z" fill="#8a3e34" stroke="#8a3e34" stroke-width="1.6" stroke-linejoin="round"/><path d="M142 212 h16 l-1 2.5 h-14z" fill="#fff" opacity=".9"/>`
+      : `<path d="M142 213 Q150 219 158 213" fill="none" stroke="#8a3e34" stroke-width="2.2" stroke-linecap="round"/>`;
+    return `<ellipse cx="117" cy="197" rx="5.5" ry="8" fill="${p.skin}"/><ellipse cx="183" cy="197" rx="5.5" ry="8" fill="${p.skin}"/>
+      <ellipse cx="150" cy="188" rx="33" ry="39" fill="${p.skin}"/>
+      ${hairFront(p)}
+      <path d="M129 180 q7 -4 14 -1 M157 179 q7 -3 14 1" fill="none" stroke="${p.hs === 'curly' && p.hair === '#c0582c' ? '#8a3a1a' : p.hair}" stroke-width="2.4" stroke-linecap="round"/>
+      ${eyes}
+      <path d="M150 196 q3 7 -2 10" fill="none" stroke="rgba(110,50,30,.4)" stroke-width="1.8" stroke-linecap="round"/>
+      ${mouth}
+      <ellipse cx="131" cy="206" rx="6.5" ry="3.6" fill="#ea8a7a" opacity=".3"/><ellipse cx="169" cy="206" rx="6.5" ry="3.6" fill="#ea8a7a" opacity=".3"/>
+      ${p.hair === '#c0582c' ? [126,131,169,174].map((x,k)=>`<circle cx="${x}" cy="${203 + k % 2 * 3}" r=".9" fill="#b0603a" opacity=".6"/>`).join('') : ''}
+      ${p.glasses ? `<g fill="rgba(255,255,255,.14)" stroke="#221b18" stroke-width="2.2"><circle cx="136" cy="193" r="10.5"/><circle cx="164" cy="193" r="10.5"/><path d="M146.5 192 q3.5 -3 7 0" fill="none"/></g>` : ''}`;
+  }
+  const HEAD = 'translate(-37 -107) scale(1.58)'; // 작은 좌표계 머리 → 큰 초상
+  const TORSO = 'M58 500 C58 376 112 292 200 284 C288 292 342 376 342 500Z';
+  function sleeve(x1, y1, x2, y2, c, w = 56) {
+    // 소매: 패턴이 아닐 때만 얇은 그림자 테두리를 둘러 몸통과 구분
+    const edge = c.startsWith('url') ? '' : `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="rgba(40,20,10,.22)" stroke-width="${w + 5}" stroke-linecap="round"/>`;
+    return edge + `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  function portrait(p, id) {
+    let pat = '';
+    if (p.knit === 'rib') pat = `<pattern id="${id}k" width="9" height="12" patternUnits="userSpaceOnUse"><path d="M4.5 0v12" stroke="rgba(0,0,0,.1)" stroke-width="2"/><path d="M2 3l2.5 3 2.5-3" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/></pattern>`;
+    if (p.knit === 'stripe') pat = `<pattern id="${id}k" width="20" height="40" patternUnits="userSpaceOnUse"><rect y="20" width="20" height="20" fill="${p.stripe}"/><path d="M10 0v40" stroke="rgba(0,0,0,.06)" stroke-width="2"/></pattern>`;
+    if (p.knit === 'cable') pat = `<pattern id="${id}k" width="26" height="24" patternUnits="userSpaceOnUse"><path d="M6 0 C6 8 20 8 20 12 S6 16 6 24 M20 0 C20 8 6 8 6 12" fill="none" stroke="rgba(0,0,0,.1)" stroke-width="3"/></pattern>`;
+    if (p.knit === 'check') pat = `<pattern id="${id}k" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="${p.stripe}"/><rect x="28" y="28" width="28" height="28" fill="${p.stripe}"/></pattern>`;
+    const knit = c => `fill="url(#${id}k)"`;
+    let behind = '', front = '', afterHead = '';
+    const T = p.top, S = p.shade, K = p.skin;
+    if (p.pose === 'cross') {
+      front = sleeve(92, 446, 278, 392, S, 60) + `<ellipse cx="288" cy="384" rx="20" ry="17" fill="${K}"/>` +
+        sleeve(308, 446, 122, 392, T, 60) + sleeve(308, 446, 122, 392, `url(#${id}k)`, 60) +
+        `<ellipse cx="112" cy="384" rx="20" ry="17" fill="${K}"/>`;
+    } else if (p.pose === 'wave') {
+      behind = sleeve(300, 352, 344, 206, T, 52) + sleeve(300, 352, 344, 206, `url(#${id}k)`, 52) +
+        `<ellipse cx="348" cy="168" rx="23" ry="29" fill="${K}"/><ellipse cx="326" cy="182" rx="7" ry="13" fill="${K}" transform="rotate(-30 326 182)"/>` +
+        `<path d="M340 146 v-12 M350 144 v-14 M360 148 v-10" stroke="${K}" stroke-width="9" stroke-linecap="round"/>`;
+    } else if (p.pose === 'mug') {
+      front = sleeve(96, 500, 168, 424, S, 58) + sleeve(304, 500, 232, 424, S, 58) +
+        `<rect x="172" y="376" width="58" height="66" rx="9" fill="#f5f1ea"/><rect x="172" y="376" width="58" height="10" rx="5" fill="#5a3324"/>` +
+        `<path d="M228 392 q20 0 20 16 q0 16 -20 16" fill="none" stroke="#f5f1ea" stroke-width="8"/>` +
+        `<ellipse cx="174" cy="414" rx="16" ry="20" fill="${K}"/><ellipse cx="228" cy="416" rx="15" ry="19" fill="${K}"/>`;
+    } else if (p.pose === 'cheek') {
+      afterHead = sleeve(100, 520, 136, 298, S, 58) + sleeve(300, 520, 264, 298, S, 58) +
+        sleeve(100, 520, 136, 298, `url(#${id}k)`, 58) + sleeve(300, 520, 264, 298, `url(#${id}k)`, 58) +
+        `<ellipse cx="146" cy="262" rx="24" ry="34" fill="${K}" transform="rotate(-14 146 262)"/><ellipse cx="254" cy="262" rx="24" ry="34" fill="${K}" transform="rotate(14 254 262)"/>`;
+    } else if (p.pose === 'brush') {
+      front = sleeve(110, 500, 150, 392, T, 54) + sleeve(110, 500, 150, 392, `url(#${id}k)`, 54) +
+        `<path d="M150 392 L176 252" stroke="#c7432f" stroke-width="7" stroke-linecap="round"/><path d="M176 252 l3 -18" stroke="#2a2420" stroke-width="8" stroke-linecap="round"/><path d="M177 244 l2 -10" stroke="#e9c14a" stroke-width="5" stroke-linecap="round"/>` +
+        `<ellipse cx="154" cy="370" rx="21" ry="24" fill="${K}"/><path d="M140 362 h24" stroke="${K}" stroke-width="10" stroke-linecap="round"/>`;
+    }
+    return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>${pat}
+        <radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4a3b2e" stop-opacity=".24"/><stop offset="1" stop-color="#4a3b2e" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}fl" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2c20" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="${id}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1a10" stop-opacity=".1"/></linearGradient>
+      </defs>
+      <rect width="400" height="500" fill="${p.bg}"/>
+      <rect width="400" height="500" fill="url(#${id}fl)"/>
+      <ellipse cx="236" cy="300" rx="190" ry="230" fill="url(#${id}sh)"/>
+      <g transform="translate(200 520) scale(1.16) translate(-200 -500)">
+      <g transform="${HEAD}">${hairBack(p)}</g>
+      <path d="M180 230 h40 v66 h-40z" fill="${K}"/>
+      <path d="M180 246 q20 16 40 0 v16 q-20 12 -40 0z" fill="rgba(80,30,10,.14)"/>
+      ${behind}
+      <path d="${TORSO}" fill="${T}"/>
+      ${p.knit ? `<path d="${TORSO}" fill="url(#${id}k)"/>` : ''}
+      <path d="M342 500 C342 396 310 322 254 298 C284 344 292 430 286 500Z" fill="${S}" opacity=".55"/>
+      <path d="M168 288 Q200 312 232 288" fill="none" stroke="${S}" stroke-width="10" stroke-linecap="round"/>
+      ${front}
+      <g transform="${HEAD}">${face(p)}</g>
+      ${afterHead}
+      </g>
+      <rect width="400" height="500" fill="url(#${id}lt)"/>
+    </svg>`;
+  }
+  const SVG = PEOPLE.map((p, i) => portrait(p, 'p' + i));
+
+  // ---------- 요소 ----------
+  const $ = id => document.getElementById(id);
+  const list = $('list'), stage = $('stage'), chipsEl = $('chips');
+  const pad = n => String(n).padStart(2, '0');
+  let filter = -1;      // -1 = 전체
+  let visible = PEOPLE.map((_, i) => i);
+  let current = -1;     // PEOPLE 인덱스
+  let busy = false;
+
+  // 칩 만들기 (아래 겹 + 어두운 위 겹)
+  const chipDefs = [{ label: '전체', role: -1 }].concat(ROLES.map((r, k) => ({ label: r, role: k })));
+  const chipHTML = chipDefs.map(c => {
+    const n = c.role < 0 ? PEOPLE.length : PEOPLE.filter(p => p.role === c.role).length;
+    return `<button class="chip" data-role="${c.role}">${c.label}<sup class="mono">${n}</sup></button>`;
+  }).join('');
+  chipsEl.innerHTML = `<div class="row">${chipHTML}</div><div class="ink" aria-hidden="true"><div class="row">${chipHTML}</div></div>`;
+  chipsEl.querySelectorAll('.ink button').forEach(b => { b.tabIndex = -1; });
+  const realChips = [...chipsEl.querySelectorAll(':scope > .row .chip')];
+  const ink = chipsEl.querySelector('.ink');
+  function placeInk() {
+    const b = realChips.find(c => +c.dataset.role === filter);
+    const W = chipsEl.clientWidth;
+    const l = b.offsetLeft, r = W - (b.offsetLeft + b.offsetWidth);
+    ink.style.clipPath = `inset(0 ${r}px 0 ${l}px round 999px)`;
+    realChips.forEach(c => c.setAttribute('aria-pressed', c === b));
+  }
+  realChips.forEach(c => c.addEventListener('click', () => setFilter(+c.dataset.role)));
+
+  // 명단 줄 만들기
+  function rowHTML(pi, k) {
+    const p = PEOPLE[pi];
+    const chars = [...p.name].map(ch => `<span class="ch">${ch}</span>`).join('');
+    return `<button class="person" data-i="${pi}">
+      <span class="no mono">${pad(k + 1)}</span>
+      <span class="nm"><span class="arrow">→</span><span class="word">${chars}</span></span>
+      <span class="rl">${ROLES[p.role]}</span>
+      <span class="ct">${p.city}</span>
+    </button>`;
+  }
+  function renderList(animateIn) {
+    list.innerHTML = visible.map((pi, k) => `<li>${rowHTML(pi, k)}</li>`).join('');
+    [...list.querySelectorAll('.person')].forEach(btn => {
+      const pi = +btn.dataset.i;
+      btn.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(pi); });
+      btn.addEventListener('focus', () => show(pi));
+      btn.addEventListener('click', () => show(pi));
+    });
+    if (animateIn && !reduce) {
+      [...list.children].forEach((li, k) => {
+        li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: k * 55, fill: 'backwards', easing: 'ease-out' });
+        li.querySelectorAll('.ch').forEach((ch, j) => ch.animate(
+          [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }],
+          { duration: 620, delay: k * 55 + j * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+        li.querySelectorAll('.no,.rl,.ct').forEach(el => el.animate(
+          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 420, delay: k * 55 + 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      });
+    }
+    markOn();
+  }
+  function markOn() {
+    list.querySelectorAll('li').forEach(li => li.classList.toggle('on', +li.firstElementChild.dataset.i === current));
+  }
+
+  // ---------- 초상 바꾸기: 아래(또는 위)에서 덮어 올라옴 ----------
+  function show(pi, forceDir) {
+    if (pi === current) return;
+    const oldPos = visible.indexOf(current);
+    const newPos = visible.indexOf(pi);
+    const dir = forceDir || (oldPos < 0 || newPos >= oldPos ? 1 : -1);
+    current = pi;
+    markOn();
+    const p = PEOPLE[pi];
+    $('capCity').innerHTML = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 11s4-3.6 4-6.4A4 4 0 0 0 2 4.6C2 7.4 6 11 6 11z"/><circle cx="6" cy="4.8" r="1.4"/></svg>${p.city}`;
+    $('capNo').textContent = 'No. ' + pad(pi + 1);
+    $('pos').textContent = pad(newPos + 1);
+    $('metaRole').textContent = ROLES[p.role];
+
+    const layer = document.createElement('div');
+    layer.className = 'layer';
+    layer.innerHTML = `<div class="img">${SVG[pi]}</div>`;
+    stage.insertBefore(layer, stage.querySelector('.cap'));
+    const layers = [...stage.querySelectorAll('.layer')];
+    // 너무 많이 쌓이면 아래 것부터 치움
+    while (layers.length > 4) layers.shift().remove();
+    if (reduce) {
+      layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }).onfinish = cleanup;
+      return;
+    }
+    const prevLayer = layers[layers.length - 2];
+    const from = dir > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)';
+    const ease = 'cubic-bezier(.7,0,.18,1)';
+    const a = layer.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 720, easing: ease });
+    layer.firstElementChild.animate(
+      [{ transform: `translateY(${dir * 14}%) scale(1.12)` }, { transform: 'translateY(0) scale(1)' }],
+      { duration: 900, easing: 'cubic-bezier(.5,0,.1,1)' });
+    if (prevLayer) prevLayer.firstElementChild.animate(
+      [{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 8}%)` }],
+      { duration: 720, easing: ease, fill: 'forwards' });
+    a.onfinish = () => { if ([...stage.querySelectorAll('.layer')].pop() === layer) cleanup(); };
+  }
+  function cleanup() {
+    const layers = [...stage.querySelectorAll('.layer')];
+    layers.slice(0, -1).forEach(l => l.remove());
+  }
+
+  // ---------- 걸러 보기 ----------
+  function setFilter(role) {
+    if (role === filter || busy) return;
+    filter = role;
+    placeInk();
+    const nextVisible = PEOPLE.map((_, i) => i).filter(i => role < 0 || PEOPLE[i].role === role);
+    $('total').textContent = `(${pad(nextVisible.length)})`;
+    $('cnt').textContent = pad(nextVisible.length);
+    const go = () => {
+      visible = nextVisible;
+      renderList(true);
+      busy = false;
+      const keep = visible.includes(current) ? current : visible[0];
+      if (keep === current) { $('pos').textContent = pad(visible.indexOf(current) + 1); markOn(); }
+      else show(keep, 1);
+    };
+    if (reduce) { go(); return; }
+    busy = true;
+    const lis = [...list.children];
+    let last;
+    lis.forEach((li, k) => {
+      last = li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }],
+        { duration: 240, delay: k * 28, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    });
+    if (last) last.onfinish = go; else go();
+  }
+
+  // 화살표: 지금 명단 안에서 오르내림
+  function step(d) {
+    const k = visible.indexOf(current);
+    const n = visible[(k + d + visible.length) % visible.length];
+    show(n, d);
+  }
+  $('up').addEventListener('click', () => step(-1));
+  $('down').addEventListener('click', () => step(1));
+  window.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('.chips')) return;
+    if (e.key === 'ArrowDown') { step(1); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { step(-1); e.preventDefault(); }
+  });
+
+  // 시작
+  renderList(true);
+  show(0);
+  requestAnimationFrame(placeInk);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInk);
+  addEventListener('resize', placeInk);
+})();
+</script>
+</body>
+</html>

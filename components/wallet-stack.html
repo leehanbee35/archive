@@ -1,0 +1,265 @@
+<!doctype html>
+<!-- meta: {"name":"티켓 지갑 Wallet Stack","cat":"갤러리","desc":"휴대폰 지갑처럼 겹쳐 쌓인 티켓을 누르면 위로 튀어 오르며 바코드까지 펼쳐지고, 나머지는 아래로 납작하게 모여요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>티켓 지갑 Wallet Stack</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    color:#f2f2f2;display:flex;align-items:center;justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  :root{
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Pretendard Variable",Pretendard,monospace;
+    --spring:cubic-bezier(.2,.9,.25,1.12);
+  }
+  /* 전체 묶음: 화면이 낮으면 JS로 줄여요 */
+  .wrap{width:330px;transform-origin:center center;transform:scale(var(--fit,1))}
+  .stage{
+    position:relative;width:330px;height:600px;overflow:hidden;
+    perspective:900px;perspective-origin:50% 100%;
+  }
+  /* 아래 가장자리 흐리게 */
+  .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;z-index:40;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0),#000)}
+  .card{
+    position:absolute;left:0;top:0;width:330px;
+    transform-origin:50% 0;will-change:transform;cursor:pointer;
+    transition:transform .62s var(--spring);
+    -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;
+  }
+  .stage:not(.ready) .card{transition:none}
+  .card:focus{outline:none}
+  .card:focus-visible .art{border-color:rgba(255,255,255,.55)}
+  /* 그림 패널 */
+  .art{
+    position:relative;height:210px;border-radius:14px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 -10px 24px rgba(0,0,0,.55),0 18px 40px rgba(0,0,0,.6);
+    background:#111;
+  }
+  .art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .art::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 48%,rgba(0,0,0,.7) 100%);
+  }
+  .head{
+    position:absolute;left:0;right:0;top:0;height:44px;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;padding:0 15px;
+  }
+  .head b{font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+  .head span{font-family:var(--mono);font-size:10.5px;opacity:.75;letter-spacing:.02em}
+  .title{position:absolute;left:16px;bottom:14px;right:16px;z-index:2}
+  .title h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:29px;line-height:1.05;letter-spacing:-.01em}
+  .title p{font-family:var(--mono);font-size:9.5px;opacity:.7;margin-top:6px;letter-spacing:.08em}
+  /* 어둡게 덮는 막 (더미 상태) */
+  .shade{
+    position:absolute;inset:0;border-radius:14px;background:#000;z-index:3;pointer-events:none;
+    opacity:var(--dim,0);transition:opacity .45s ease;
+  }
+  /* 아래쪽 정보 조각 */
+  .stub{
+    position:relative;margin-top:6px;border-radius:14px;padding:16px 16px 14px;
+    background:linear-gradient(180deg,#1b1b1d,#121214);
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 18px 40px rgba(0,0,0,.6);
+    opacity:0;transform:translateY(-24px) scale(.97);transform-origin:50% 0;
+    transition:opacity .25s ease,transform .5s var(--spring);pointer-events:none;
+  }
+  .stub::before{
+    content:"";position:absolute;left:14px;right:14px;top:-4px;border-top:1px dashed rgba(255,255,255,.18);
+  }
+  .card.open .stub{opacity:1;transform:none;transition-delay:.12s,.08s}
+  .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .fields dt{font-size:10px;color:#8b8b90;margin-bottom:5px}
+  .fields dd{font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:-.01em}
+  .bar{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+  .bar svg{display:block;width:100%;height:52px;border-radius:4px;background:#f3f1ec}
+  .bar p{font-family:var(--mono);font-size:9.5px;color:#7d7d83;text-align:center;margin-top:7px;letter-spacing:.22em}
+  .hint{text-align:center;font-size:12px;color:#6c6c72;margin-top:14px}
+  @media (prefers-reduced-motion:reduce){
+    .card,.stub,.shade{transition-duration:.01s!important;transition-delay:0s!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="stage" id="stage"></div>
+  <p class="hint">티켓을 눌러 펼쳐 보세요</p>
+</div>
+
+<script>
+// 티켓 내용
+const PASSES = [
+  {name:'밤배 승선권',tag:'No. 0418',title:'Night Ferry',sub:'PIER 3 → ISLE 7',f:['편도','12월 27일','21:10','2명'],art:'ferry'},
+  {name:'아치 갤러리',tag:'14:00',title:'The Red Arches',sub:'HALL B · ROOM 2',f:['상설 전시','12월 14일','14:00','1명'],art:'arch'},
+  {name:'암벽 센터',tag:'No. 0072',title:'Sunset Wall',sub:'BOULDER ZONE · LANE 4',f:['1일권','12월 19일','18:30','1명'],art:'climb'},
+  {name:'호수 보트',tag:'17:20',title:'Lake at Dusk',sub:'DOCK 2 · BOAT 11',f:['보트 대여','12월 21일','17:20','2명'],art:'lake'},
+  {name:'밤 열람실',tag:'No. 1203',title:'Quiet Hours',sub:'FLOOR 3 · SEAT 28',f:['야간 열람','12월 23일','20:00','1명'],art:'library'},
+  {name:'실내 수영장',tag:'19:40',title:'Evening Swim',sub:'POOL A · LOCKER 56',f:['자유 이용','12월 27일','19:40','2명'],art:'swim'}
+];
+const LABELS = ['종류','날짜','시간','인원'];
+
+// 간단한 시드 난수
+function rng(seed){return()=>((seed=Math.imul(seed^seed>>>15,seed|1)+0x6D2B79F5|0)>>>0)/4294967296}
+
+// 카드별 그림 (SVG)
+function art(kind,seed){
+  const r=rng(seed*977+13), S=(b)=>`<svg viewBox="0 0 330 210" preserveAspectRatio="xMidYMid slice">${b}</svg>`;
+  if(kind==='ferry'){
+    let st='';for(let i=0;i<40;i++)st+=`<circle cx="${r()*330}" cy="${r()*110}" r="${r()*.9+.3}" fill="#fff" opacity="${r()*.7+.2}"/>`;
+    let wv='';for(let i=0;i<14;i++){const y=138+i*5.5;wv+=`<rect x="${120+r()*40-i*3}" y="${y}" width="${30+r()*50}" height="1.2" fill="#ffd98a" opacity="${.5-i*.03}"/>`}
+    return S(`<defs><linearGradient id="fs${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1f"/><stop offset=".7" stop-color="#1b2a5a"/><stop offset="1" stop-color="#3d4f86"/></linearGradient></defs>
+      <rect width="330" height="210" fill="url(#fs${seed})"/>${st}
+      <circle cx="262" cy="58" r="17" fill="#f4ecd2"/><circle cx="262" cy="58" r="34" fill="#f4ecd2" opacity=".08"/>
+      <rect y="132" width="330" height="78" fill="#070d24"/>${wv}
+      <path d="M96 132 L104 118 L196 118 L206 132 Z" fill="#0b0f1e"/><rect x="122" y="106" width="52" height="13" rx="2" fill="#0b0f1e"/><rect x="150" y="94" width="7" height="13" fill="#0b0f1e"/>
+      ${[0,1,2,3,4,5,6].map(i=>`<rect x="${110+i*12}" y="123" width="5" height="3" fill="#ffd27a"/>`).join('')}
+      ${[0,1,2].map(i=>`<rect x="${128+i*14}" y="110" width="7" height="3" fill="#ffe3a6"/>`).join('')}`);
+  }
+  if(kind==='arch'){
+    let a='';for(let i=0;i<3;i++){const x=28+i*100;a+=`<path d="M${x} 210 V110 A37 37 0 0 1 ${x+74} 110 V210 Z" fill="#5a1f12"/><path d="M${x+8} 210 V112 A29 29 0 0 1 ${x+66} 112 V210 Z" fill="url(#ag${seed})"/>`}
+    return S(`<defs><linearGradient id="aw${seed}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c45a34"/><stop offset="1" stop-color="#8a3218"/></linearGradient>
+      <linearGradient id="ag${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5c08a"/><stop offset="1" stop-color="#e48a52"/></linearGradient></defs>
+      <rect width="330" height="210" fill="url(#aw${seed})"/>${a}
+      <rect y="186" width="330" height="24" fill="#3e140a" opacity=".6"/><circle cx="165" cy="76" r="6" fill="#f7d6a8" opacity=".8"/>`);
+  }
+  if(kind==='climb'){
+    let h='';const cols=['#ffcf4a','#ff5d7a','#4ad7ff','#b6ff5a','#ffffff'];
+    for(let i=0;i<34;i++){const x=60+r()*250,y=40+r()*170;h+=`<ellipse cx="${x}" cy="${y}" rx="${3+r()*4}" ry="${2+r()*3}" fill="${cols[i%5]}" opacity=".9" transform="rotate(${r()*90} ${x} ${y})"/>`}
+    return S(`<defs><linearGradient id="cs${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1645"/><stop offset=".55" stop-color="#d4486a"/><stop offset="1" stop-color="#ffb04a"/></linearGradient></defs>
+      <rect width="330" height="210" fill="url(#cs${seed})"/><circle cx="70" cy="150" r="30" fill="#ffd27a" opacity=".85"/>
+      <path d="M40 210 L120 20 L330 0 L330 210 Z" fill="#1c1226" opacity=".92"/>
+      <path d="M120 20 L330 0" stroke="#ff9a6a" stroke-width="1.4" opacity=".6"/>${h}`);
+  }
+  if(kind==='lake'){
+    return S(`<defs><linearGradient id="ls${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2350"/><stop offset=".55" stop-color="#b06a8c"/><stop offset="1" stop-color="#f3b38a"/></linearGradient>
+      <linearGradient id="lw${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e49d8a"/><stop offset="1" stop-color="#1e1a3a"/></linearGradient></defs>
+      <rect width="330" height="120" fill="url(#ls${seed})"/>
+      <path d="M0 120 L50 80 L95 104 L150 62 L210 106 L262 78 L330 112 L330 120 Z" fill="#3a2d58"/>
+      <path d="M0 120 L70 98 L130 114 L190 96 L250 116 L330 104 L330 120 Z" fill="#241c40"/>
+      <rect y="120" width="330" height="90" fill="url(#lw${seed})"/>
+      ${[0,1,2,3,4,5].map(i=>`<rect x="${120-i*6}" y="${128+i*9}" width="${90+i*12}" height="1.4" fill="#ffe1c2" opacity="${.55-i*.07}"/>`).join('')}
+      <circle cx="165" cy="114" r="10" fill="#ffd9b0" opacity=".9"/>`);
+  }
+  if(kind==='library'){
+    let b='';for(let row=0;row<4;row++){let x=10;while(x<320){const w=5+r()*8,hh=24+r()*10;b+=`<rect x="${x}" y="${row*46+40-hh}" width="${w}" height="${hh}" fill="hsl(${20+r()*30},${30+r()*30}%,${14+r()*14}%)"/>`;x+=w+1}b+=`<rect y="${row*46+40}" width="330" height="4" fill="#120c06"/>`}
+    return S(`<defs><radialGradient id="lg${seed}" cx=".5" cy=".62" r=".55"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".95"/><stop offset=".45" stop-color="#d98a2b" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+      <rect width="330" height="210" fill="#0f1a14"/>${b}
+      <rect width="330" height="210" fill="url(#lg${seed})"/>
+      <path d="M150 140 L180 140 L174 124 L156 124 Z" fill="#2c5a3a"/><rect x="164" y="140" width="2" height="30" fill="#1a120a"/>
+      <rect x="70" y="168" width="190" height="8" rx="2" fill="#2a1a0c"/>`);
+  }
+  // 물결 리본
+  return S(`<defs><linearGradient id="sw${seed}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#021a24"/><stop offset="1" stop-color="#05334a"/></linearGradient>
+    <linearGradient id="r1${seed}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ff6ff" stop-opacity="0"/><stop offset=".5" stop-color="#a8fff0"/><stop offset="1" stop-color="#2fb7ff" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="r2${seed}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1d8cff" stop-opacity=".1"/><stop offset=".6" stop-color="#5ff0d8" stop-opacity=".8"/><stop offset="1" stop-color="#e6fffb"/></linearGradient>
+    <filter id="bl${seed}"><feGaussianBlur stdDeviation="6"/></filter></defs>
+    <rect width="330" height="210" fill="url(#sw${seed})"/>
+    <path d="M-20 160 C60 40 140 220 220 90 S320 30 360 70" stroke="#3ce0ff" stroke-width="40" fill="none" opacity=".35" filter="url(#bl${seed})"/>
+    <path d="M-20 160 C60 40 140 220 220 90 S320 30 360 70 L360 100 C320 70 260 120 220 128 C140 240 70 80 -20 196 Z" fill="url(#r2${seed})" opacity=".85"/>
+    <path d="M-20 160 C60 40 140 220 220 90 S320 30 360 70" stroke="url(#r1${seed})" stroke-width="2.5" fill="none"/>
+    <path d="M-10 120 C80 70 150 170 240 60 S330 20 350 30" stroke="#d9fffb" stroke-width="1" fill="none" opacity=".5"/>
+    <ellipse cx="250" cy="70" rx="26" ry="9" fill="#fff" opacity=".22" filter="url(#bl${seed})"/>`);
+}
+
+// 바코드 막대
+function barcode(seed){
+  const r=rng(seed*31+7);let x=8,s='';
+  while(x<314){const w=r()<.3?3:(r()<.5?2:1);if(r()>.35)s+=`<rect x="${x}" y="8" width="${w}" height="36" fill="#141414"/>`;x+=w+1+(r()<.3?1:0)}
+  return `<svg viewBox="0 0 322 52" preserveAspectRatio="none">${s}</svg>`;
+}
+
+const stage=document.getElementById('stage');
+const N=PASSES.length, HEAD=44, LIST_TOP=80, OPEN_TOP=8, PILE=478;
+const cards=PASSES.map((p,i)=>{
+  const el=document.createElement('div');el.className='card';el.tabIndex=0;
+  el.setAttribute('role','button');el.setAttribute('aria-label',p.name+' 티켓');
+  el.innerHTML=`<div class="art">${art(p.art,i+1)}
+      <div class="head"><b>${p.name}</b><span>${p.tag}</span></div>
+      <div class="title"><h2>${p.title}</h2><p>${p.sub}</p></div>
+      <div class="shade"></div></div>
+    <div class="stub"><dl class="fields">${p.f.map((v,k)=>`<div><dt>${LABELS[k]}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <div class="bar">${barcode(i+3)}<p>${String(48210000+i*13577).replace(/(\d{4})(\d{4})/,'$1 $2')} ${String(i+1).padStart(2,'0')}</p></div></div>`;
+  stage.appendChild(el);return el;
+});
+
+let open=-1, hover=-1, dragY=0;
+
+// 상태마다 카드 위치 계산
+function layout(stagger){
+  let k=0;
+  cards.forEach((c,i)=>{
+    let y,s=1,rx=0,dim=0,z=i,delay=0;
+    if(open<0){
+      y=LIST_TOP+i*HEAD+(hover===i?-6:0);
+      delay=stagger?i*35:0;
+    }else if(i===open){
+      y=OPEN_TOP+dragY;z=20;
+    }else{
+      const h=(hover===i)?-14:0;
+      y=PILE+k*8+h;s=.9+k*.016;rx=7;dim=.42-k*.07;z=i;
+      delay=stagger?40+k*30:0;k++;
+    }
+    c.style.transitionDelay=delay+'ms';
+    c.style.transform=`translate3d(0,${y}px,0) scale(${s}) rotateX(${rx}deg)`;
+    c.style.zIndex=z;
+    c.querySelector('.shade').style.setProperty('--dim',dim);
+    c.classList.toggle('open',i===open);
+  });
+}
+
+function setOpen(i){open=i;hover=-1;dragY=0;layout(true)}
+
+// 끌어내려 닫기 + 클릭
+let start=null,moved=false;
+cards.forEach((c,i)=>{
+  c.addEventListener('pointerenter',()=>{if(start)return;hover=i;layout(false)});
+  c.addEventListener('pointerleave',()=>{if(hover===i){hover=-1;layout(false)}});
+  c.addEventListener('pointerdown',e=>{
+    moved=false;
+    if(i!==open)return;
+    start={y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove',e=>{
+    if(!start||i!==open)return;
+    const fit=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fit'))||1;
+    const d=(e.clientY-start.y)/fit;
+    if(Math.abs(d)>5)moved=true;
+    if(!moved)return;
+    dragY=d>0?d:d*.25;c.style.transition='none';layout(false);
+  });
+  const end=()=>{
+    if(!start)return;start=null;c.style.transition='';
+    if(moved&&dragY>80){setOpen(-1)}else{dragY=0;layout(false)}
+  };
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  c.addEventListener('click',()=>{
+    if(moved){moved=false;return}
+    if(open<0)setOpen(i);          // 목록에서 펼치기
+    else if(i===open)setOpen(-1);  // 펼친 티켓 다시 누르면 접기
+    else setOpen(i);               // 더미에서 다른 티켓으로 바꾸기
+  });
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click()}});
+});
+// 빈 곳 누르면 접기
+stage.addEventListener('click',e=>{if(e.target===stage&&open>=0)setOpen(-1)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&open>=0)setOpen(-1)});
+
+// 화면 높이에 맞춰 줄이기
+function fit(){
+  const f=Math.min(1,(innerHeight-16)/640,(innerWidth-16)/330);
+  document.documentElement.style.setProperty('--fit',f);
+  document.getElementById('wrap').style.transform=`scale(${f})`;
+}
+addEventListener('resize',fit);fit();
+layout(false);
+// 첫 배치는 애니메이션 없이
+requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.add('ready')));
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<!-- meta: {"name":"작약 꽃잎 Petal Dissolve","cat":"화면","desc":"버튼을 누르면 글자가 붉은 꽃잎과 흰 꽃잎으로 흩어져 바람에 떠다니고, 다시 누르면 꽃잎이 날아와 글자로 돌아가요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작약 꽃잎 Petal Dissolve</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{--bg:#0b0809;--ink:#e6ddd0;--mute:rgba(230,221,208,.42);--rose:#c42a3d}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);
+    background:radial-gradient(70% 55% at 50% 46%,#1a1013 0%,#0e0a0b 55%,#070506 100%)}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .stage{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .kicker{font-size:11px;letter-spacing:.24em;color:var(--mute);text-transform:uppercase;font-family:Georgia,"Times New Roman",serif}
+  .word{width:100%;height:var(--wh,160px)}
+  .btn{pointer-events:auto;margin-top:6px;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 15px 0 12px;border-radius:999px;
+    border:1px solid rgba(230,221,208,.18);background:rgba(255,255,255,.035);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;letter-spacing:-.005em;
+    cursor:pointer;transition:background .25s,border-color .25s,transform .2s}
+  .btn:hover{background:rgba(255,255,255,.07);border-color:rgba(230,221,208,.32)}
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:2px solid rgba(196,42,61,.7);outline-offset:3px}
+  .btn i{width:14px;height:14px;position:relative;flex:none}
+  .btn i::before,.btn i::after{content:"";position:absolute;left:3px;top:1px;width:8px;height:12px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background:var(--rose);transform:rotate(-24deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+  .btn i::after{background:#efe6da;transform:rotate(28deg) translate(3px,1px) scale(.8);opacity:.9}
+  .btn[aria-pressed="true"] i::before{transform:rotate(-60deg) translate(-3px,-2px)}
+  .btn[aria-pressed="true"] i::after{transform:rotate(70deg) translate(5px,-2px) scale(.8)}
+  .hint{position:fixed;left:0;right:0;bottom:clamp(16px,4vh,32px);text-align:center;font-size:12px;color:var(--mute);pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <main class="stage">
+    <p class="kicker">Garden notes · 05</p>
+    <div class="word" id="word" role="img" aria-label="Peony"></div>
+    <button class="btn" id="btn" type="button" aria-pressed="false"><i></i><span>꽃잎으로 흩날리기</span></button>
+  </main>
+  <p class="hint">버튼을 눌러 보세요 · 꽃잎이 떠 있을 때 커서를 움직이면 바람이 불어요</p>
+<script>
+(() => {
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const wordEl = document.getElementById('word'), btn = document.getElementById('btn'), label = btn.querySelector('span');
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = mq.matches; mq.addEventListener?.('change', e => reduce = e.matches);
+
+  const WORD = 'Peony';
+  const FONT = 'Georgia,"Times New Roman",serif';
+  // 꽃잎 색: 짙은 붉은색 셋 + 상아색 둘
+  const COLORS = ['#b81d33', '#8f1226', '#d6404f', '#efe6da', '#cbbfb0'];
+  // 꽃잎 모양 (위아래 길이 2인 물방울꼴)
+  const PETAL = new Path2D('M0 -1 C .72 -.62 .62 .58 0 1 C -.62 .58 -.72 -.62 0 -1 Z');
+
+  let W, H, dpr, txt, tctx, N = 0, cs = 6, cx = 0, cy = 0, tw = 0, th = 0, left = 0, top = 0;
+  let hx, hy, x, y, vx, vy, rot, spin, flip, fsp, sz, ax, ay, mode, delay, sx, sy, t0, away, col, order;
+  let scattered = false, tScatter = 0, tGather = 0, fade = 1;
+
+  function build() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    const fs = Math.min(W * 0.25, H * 0.26, 240);
+    wordEl.style.setProperty('--wh', Math.round(fs * 1.25) + 'px');
+    cv.width = W * dpr; cv.height = H * dpr;
+    const r = wordEl.getBoundingClientRect();
+    cx = W / 2; cy = r.top + r.height / 2;
+
+    // 글자를 따로 그려 두는 캔버스
+    txt = document.createElement('canvas'); txt.width = cv.width; txt.height = cv.height;
+    tctx = txt.getContext('2d');
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let size = fs;
+    tctx.font = `400 ${size}px ${FONT}`;
+    if ('letterSpacing' in tctx) tctx.letterSpacing = (size * 0.06) + 'px';
+    const mw = tctx.measureText(WORD).width;
+    if (mw > W * 0.84) { size *= W * 0.84 / mw; tctx.font = `400 ${size}px ${FONT}`; if ('letterSpacing' in tctx) tctx.letterSpacing = (size * 0.06) + 'px'; }
+    tctx.textAlign = 'center'; tctx.textBaseline = 'alphabetic';
+    const m = tctx.measureText(WORD);
+    tw = m.width; th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const base = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const g = tctx.createLinearGradient(0, base - th, 0, base);
+    g.addColorStop(0, '#f1e9dd'); g.addColorStop(1, '#c9bcab');
+    tctx.fillStyle = g; tctx.fillText(WORD, cx, base);
+    left = cx - tw / 2; top = base - m.actualBoundingBoxAscent;
+
+    // 글자를 칸으로 나눠 칸마다 꽃잎 하나 (화면 크기에 맞춰 개수 제한)
+    const data = tctx.getImageData(0, 0, txt.width, txt.height).data;
+    const cap = Math.max(500, Math.min(1700, Math.round(W * H / 700)));
+    cs = Math.max(3, Math.round(size / 40));
+    let cells;
+    for (;;) {
+      cells = [];
+      for (let yy = top - 2; yy < top + th + 2; yy += cs) for (let xx = left - 4; xx < left + tw + 4; xx += cs) {
+        // 칸 안에 글자 픽셀이 하나라도 있으면 꽃잎을 둬요 (가는 획도 남지 않게)
+        let hit = 0;
+        const x0 = Math.max(0, Math.floor(xx * dpr)), y0 = Math.max(0, Math.floor(yy * dpr));
+        const x1 = Math.min(txt.width, Math.ceil((xx + cs) * dpr)), y1 = Math.min(txt.height, Math.ceil((yy + cs) * dpr));
+        for (let qy = y0; qy < y1 && !hit; qy++) for (let qx = x0; qx < x1; qx++) if (data[(qy * txt.width + qx) * 4 + 3] > 8) { hit = 1; break; }
+        if (hit >= 1) cells.push(xx, yy);
+      }
+      if (cells.length / 2 <= cap) break;
+      cs++;
+    }
+    N = cells.length / 2;
+    const F = n => new Float32Array(n);
+    hx = F(N); hy = F(N); x = F(N); y = F(N); vx = F(N); vy = F(N); rot = F(N); spin = F(N); flip = F(N); fsp = F(N);
+    sz = F(N); ax = F(N); ay = F(N); delay = F(N); sx = F(N); sy = F(N); t0 = F(N); away = F(N);
+    mode = new Uint8Array(N); col = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      hx[i] = cells[i*2] + cs / 2; hy[i] = cells[i*2+1] + cs / 2;
+      x[i] = hx[i]; y[i] = hy[i];
+      rot[i] = (Math.random() - .5) * 1.2; spin[i] = (Math.random() - .5) * .08;
+      flip[i] = Math.random() * 6.28; fsp[i] = .03 + Math.random() * .07;
+      sz[i] = cs * (.75 + Math.random() * .55);
+      col[i] = Math.random() < .62 ? (Math.random() * 3) | 0 : 3 + ((Math.random() * 2) | 0);
+      // 떠다닐 때 머무는 띠 모양 자리
+      const gs = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+      ax[i] = cx + (Math.random() - .5) * Math.min(W * .94, tw * 1.55);
+      ay[i] = cy + gs * th * .95;
+    }
+    // 색별로 묶어 그리기 위한 순서
+    order = Array.from({length: N}, (_, i) => i).sort((a, b) => col[a] - col[b]);
+    if (scattered) for (let i = 0; i < N; i++) { mode[i] = 1; away[i] = 1; x[i] = ax[i]; y[i] = ay[i]; }
+  }
+
+  // 흩날리기: 글자 위쪽·왼쪽부터 차례로 떨어져 나가요
+  function scatter() {
+    scattered = true; tScatter = performance.now();
+    for (let i = 0; i < N; i++) {
+      delay[i] = ((hx[i] - left) / tw) * .55 + ((hy[i] - top) / th) * .35 + Math.random() * .3;
+      if (reduce) { mode[i] = 1; away[i] = 1; x[i] = ax[i]; y[i] = ay[i]; continue; }
+      mode[i] = 3; // 떨어지기 대기
+    }
+    fade = reduce ? 0 : 1;
+    setBtn();
+  }
+  // 다시 모으기: 오른쪽부터 날아와 제자리에 앉아요
+  function gather() {
+    scattered = false; tGather = performance.now();
+    for (let i = 0; i < N; i++) {
+      if (reduce) { mode[i] = 0; away[i] = 0; x[i] = hx[i]; y[i] = hy[i]; continue; }
+      sx[i] = x[i]; sy[i] = y[i];
+      delay[i] = (1 - (hx[i] - left) / tw) * .6 + Math.random() * .35;
+      if (mode[i] === 3) { mode[i] = 0; continue; }
+      mode[i] = 2; t0[i] = 0;
+    }
+    fade = reduce ? 0 : 1;
+    setBtn();
+  }
+  function setBtn() {
+    btn.setAttribute('aria-pressed', scattered);
+    label.textContent = scattered ? '글자로 다시 모으기' : '꽃잎으로 흩날리기';
+    wordEl.setAttribute('aria-label', scattered ? 'Peony, 꽃잎으로 흩어진 상태' : 'Peony');
+  }
+
+  // 자동 시연: 직접 누르기 전까지 흩어졌다 모이기를 반복해요
+  let auto = !reduce, autoAt = performance.now() + 1600;
+  btn.addEventListener('click', () => { auto = false; scattered ? gather() : scatter(); });
+
+  const ptr = {x: -1e4, y: -1e4, vx: 0, vy: 0};
+  addEventListener('pointermove', e => {
+    ptr.vx = e.clientX - ptr.x; ptr.vy = e.clientY - ptr.y;
+    if (Math.abs(ptr.vx) > 80) ptr.vx = 0; if (Math.abs(ptr.vy) > 80) ptr.vy = 0;
+    ptr.x = e.clientX; ptr.y = e.clientY;
+  });
+  addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(build, 140); });
+
+  const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(2.2, (now - prev) / 16.67); prev = now;
+    const t = now / 1000;
+    if (auto && now > autoAt) { scattered ? gather() : scatter(); autoAt = now + (scattered ? 4600 : 3400); }
+    if (reduce) fade = Math.min(1, fade + .06 * dt);
+
+    const es = (now - tScatter) / 1000, eg = (now - tGather) / 1000;
+    const damp = Math.pow(.972, dt);
+    for (let i = 0; i < N; i++) {
+      const md = mode[i];
+      if (md === 0) continue;
+      if (md === 3) { // 떨어지는 순간: 위로 살짝 튀며 출발
+        if (es < delay[i]) continue;
+        mode[i] = 1;
+        vx[i] = .6 + Math.random() * 1.8; vy[i] = -(1.2 + Math.random() * 2.4);
+        spin[i] = (Math.random() - .5) * .14;
+        continue;
+      }
+      if (md === 1) {
+        if (reduce) continue;
+        // 바람결: 천천히 흐르는 사인 흐름장 + 띠로 돌아가려는 힘
+        const fa = Math.sin(y[i] * .013 + t * .7) + Math.cos(x[i] * .009 - t * .5) * .8;
+        vx[i] += (Math.cos(fa) * .05 + (ax[i] - x[i]) * .0016) * dt;
+        vy[i] += (Math.sin(fa) * .04 + (ay[i] - y[i]) * .0026) * dt;
+        const dx = x[i] - ptr.x, dy = y[i] - ptr.y, d2 = dx * dx + dy * dy;
+        if (d2 < 14400) { const f = (1 - d2 / 14400) * .09; vx[i] += (ptr.vx * f + dx * .004) * dt; vy[i] += (ptr.vy * f + dy * .004) * dt; }
+        vx[i] *= damp; vy[i] *= damp;
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        rot[i] += (spin[i] + vx[i] * .006) * dt; flip[i] += fsp[i] * dt;
+        if (away[i] < 1) away[i] = Math.min(1, away[i] + .25 * dt);
+        // 화면 밖으로 너무 나가면 반대편에서 들어와요
+        if (x[i] < -30) x[i] = W + 20; else if (x[i] > W + 30) x[i] = -20;
+        continue;
+      }
+      if (md === 2) {
+        const u = Math.min(1, Math.max(0, (eg - delay[i]) / 1.15));
+        if (u <= 0) { // 출발 전엔 계속 떠다녀요
+          x[i] += vx[i] * dt; y[i] += vy[i] * dt; vx[i] *= damp; vy[i] *= damp;
+          rot[i] += spin[i] * dt; flip[i] += fsp[i] * dt; sx[i] = x[i]; sy[i] = y[i];
+          continue;
+        }
+        const e = ease(u), arc = Math.sin(u * Math.PI) * (40 + (i % 7) * 9);
+        x[i] = sx[i] + (hx[i] - sx[i]) * e;
+        y[i] = sy[i] + (hy[i] - sy[i]) * e - arc;
+        rot[i] *= Math.pow(.9, dt); flip[i] += fsp[i] * (1 - e) * dt;
+        if (u >= 1) { mode[i] = 0; away[i] = 0; x[i] = hx[i]; y[i] = hy[i]; vx[i] = vy[i] = 0; }
+        else if (u > .82) away[i] = (1 - u) / .18;
+      }
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    // 글자 그리고, 꽃잎이 떠난 칸만 지워요 (투명도 단계별)
+    ctx.globalAlpha = reduce ? (scattered ? 1 - fade : fade) : 1;
+    ctx.drawImage(txt, 0, 0);
+    ctx.globalAlpha = 1;
+    if (!reduce) {
+      ctx.globalCompositeOperation = 'destination-out';
+      // 둥근 구멍으로 지워서 가장자리가 덜 각져 보여요
+      const rr = cs * dpr * .78;
+      ctx.beginPath();
+      let any = false;
+      for (let i = 0; i < N; i++) if (away[i] > .5) { const ex = hx[i] * dpr, ey = hy[i] * dpr; ctx.moveTo(ex + rr, ey); ctx.arc(ex, ey, rr, 0, 6.2832); any = true; }
+      if (any) ctx.fill();
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+
+    // 꽃잎: 뒤집히는 느낌은 가로 폭을 cos로 줄였다 늘려서 내요
+    if (reduce) ctx.globalAlpha = scattered ? fade : 1 - fade;
+    let cur = -1;
+    for (let k = 0; k < N; k++) {
+      const i = order[k];
+      if (mode[i] === 0 || mode[i] === 3) continue;
+      if (reduce && ctx.globalAlpha <= 0) break;
+      if (col[i] !== cur) { cur = col[i]; ctx.fillStyle = COLORS[cur]; }
+      const s = sz[i] * dpr, fl = Math.cos(flip[i]) * .85, sxw = (Math.abs(fl) < .14 ? (fl < 0 ? -.14 : .14) : fl) * s * .72;
+      const c = Math.cos(rot[i]), sn = Math.sin(rot[i]);
+      ctx.setTransform(c * sxw, sn * sxw, -sn * s, c * s, x[i] * dpr, y[i] * dpr);
+      ctx.fill(PETAL);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  const start = () => { build(); setBtn(); requestAnimationFrame(frame); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start, start);
+})();
+</script>
+</body>
+</html>

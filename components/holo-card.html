@@ -1,0 +1,356 @@
+<!doctype html>
+<!-- meta: {"name":"반짝이 카드 Holo Card","cat":"갤러리","desc":"마우스를 올리면 수집 카드가 그쪽으로 기울고, 무지개빛 홀로 막이 손끝을 따라 번쩍여요","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반짝이 카드 Holo Card</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000;color:#e9e9ee;overflow-x:hidden}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:48px 16px 36px;font-size:12px;
+    background:radial-gradient(ellipse 70% 50% at 50% 45%,#0d0c14 0%,#000 70%);
+  }
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:100%}
+  .hint{margin-top:34px;color:#6c6c76;font-size:11.5px;letter-spacing:.02em}
+
+  /* 카드 바깥: 원근 */
+  .slot{width:260px;max-width:calc(100vw - 32px);perspective:900px}
+  .card{
+    --rx:0deg;--ry:0deg;--mx:50;--my:50;--o:.15;--g:0;
+    position:relative;aspect-ratio:.72;border-radius:14px;
+    transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;
+    touch-action:pan-y;cursor:pointer;will-change:transform;
+    box-shadow:0 22px 50px -18px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.04);
+  }
+  /* 금속 테두리 */
+  .frame{
+    position:absolute;inset:0;border-radius:14px;padding:1.5px;
+    background:linear-gradient(135deg,#8d8a95,#2c2b31 30%,#cfccd6 52%,#38363d 72%,#9c99a4);
+  }
+  .body{
+    position:relative;height:100%;border-radius:12.5px;overflow:hidden;
+    background:linear-gradient(170deg,#17161c 0%,#0c0b10 60%,#111016 100%);
+    display:flex;flex-direction:column;padding:10px 10px 11px;
+  }
+  .art{position:relative;flex:0 0 auto;height:158px;border-radius:10px;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .art svg{display:block;width:100%;height:100%}
+  .info{flex:1;display:flex;flex-direction:column;padding:11px 3px 0}
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .title{font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:#f4f3f7}
+  .mono{font-family:ui-monospace,"SF Mono",Consolas,"Pretendard Variable",Pretendard,monospace}
+  .serial{font-size:10px;color:#85838e;letter-spacing:.04em}
+  .cat{margin-top:3px;font-size:9.5px;font-weight:600;letter-spacing:.14em;color:#8e8b98;font-variant:small-caps}
+  .pips{display:flex;gap:4px;margin-top:8px}
+  .pips i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #57555f;border-radius:1px}
+  .pips i.on{background:var(--pip);border-color:var(--pip);box-shadow:0 0 6px var(--pip)}
+  .desc{margin-top:8px;font-size:11px;line-height:1.55;color:#a9a7b2;font-weight:400}
+  .stats{margin-top:auto;display:flex;justify-content:space-between;
+    border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
+  .stats div{display:flex;flex-direction:column;gap:2px}
+  .stats span{font-size:9px;color:#6f6d78;letter-spacing:.06em}
+  .stats b{font-size:12px;font-weight:600;color:#dedce5}
+
+  /* 홀로 막 */
+  .foil,.spark,.glare{position:absolute;inset:0;border-radius:14px;pointer-events:none}
+  .foil{
+    background-image:
+      repeating-linear-gradient(110deg,var(--f1) 0%,var(--f2) 7%,var(--f3) 14%,var(--f4) 21%,var(--f5) 28%,var(--f1) 35%),
+      radial-gradient(farthest-corner circle at calc(var(--mx)*1%) calc(var(--my)*1%),rgba(255,255,255,.35),rgba(0,0,0,.5) 80%);
+    background-size:400% 400%,100% 100%;
+    background-position:calc(var(--mx)*1%) calc(var(--my)*1%),center;
+    background-blend-mode:multiply;
+    mix-blend-mode:screen;opacity:calc(var(--o)*.62);
+    filter:saturate(1.4) brightness(.9);
+  }
+  .spark{
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 9 -6.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 1px,transparent 1px 5px);
+    background-position:calc(var(--mx)*.6px) calc(var(--my)*.6px),center;
+    mix-blend-mode:overlay;opacity:calc(var(--o)*1.1);
+  }
+  .glare{
+    background:radial-gradient(circle at calc(var(--mx)*1%) calc(var(--my)*1%),
+      rgba(255,255,255,.34) 0%,rgba(255,255,255,.1) 20%,rgba(255,255,255,0) 50%);
+    mix-blend-mode:screen;opacity:var(--g);
+  }
+
+  /* 카드별 홀로 색 */
+  .warm{--pip:#ff8a3d;--f1:#ff3b30;--f2:#ffb340;--f3:#fff0a0;--f4:#ff6aa0;--f5:#7ee0ff}
+  .cool{--pip:#4fb6ff;--f1:#1f6bff;--f2:#2fe6ff;--f3:#9dffd8;--f4:#b58bff;--f5:#ffe1a6}
+  .violet{--pip:#d066ff;--f1:#8b3dff;--f2:#ff4fd8;--f3:#ffb3f0;--f4:#58c8ff;--f5:#c6ff8a}
+
+  @media (prefers-reduced-motion:reduce){
+    .card{transform:none}
+  }
+</style>
+</head>
+<body>
+  <div class="row" id="row"></div>
+  <p class="hint">카드 위에서 마우스를 움직여 보세요</p>
+
+<script>
+(() => {
+  // 카드 데이터
+  const cards = [
+    { k:'book', tone:'warm', title:'불꽃 유리책', serial:'027/120', cat:'유리 · 불', pips:4,
+      desc:'얇은 유리 낱장이 불빛을 머금고 있어요. 한 장씩 넘길 때마다 붉은 빛이 번져요.',
+      stats:[['등급','86'],['광택','9.2'],['무게','412g']] },
+    { k:'lens', tone:'cool', title:'물결 렌즈', serial:'064/120', cat:'유리 · 물', pips:3,
+      desc:'깊은 바다색 원반이 겹겹이 쌓여 있어요. 들여다보면 물결이 천천히 흔들려요.',
+      stats:[['등급','78'],['광택','8.6'],['무게','290g']] },
+    { k:'bolt', tone:'violet', title:'번개 화살', serial:'003/120', cat:'금속 · 번개', pips:5,
+      desc:'크롬으로 빚은 번개가 화살처럼 꺾여요. 손에 쥐면 손끝이 살짝 찌릿해요.',
+      stats:[['등급','97'],['광택','9.8'],['무게','138g']] }
+  ];
+
+  // 배경 곡선 무늬
+  function lines(id, color, cx, cy, n, step){
+    let s = '';
+    for (let i = 0; i < n; i++){
+      const r = 18 + i*step;
+      s += `<ellipse cx="${cx}" cy="${cy}" rx="${r*1.5}" ry="${r}" fill="none" stroke="${color}" stroke-width=".5" opacity="${(0.55 - i/n*0.45).toFixed(2)}"/>`;
+    }
+    return s;
+  }
+  function wave(color, n){
+    let s = '';
+    for (let i = 0; i < n; i++){
+      const y = 6 + i*7;
+      s += `<path d="M-10 ${y} C 50 ${y-14}, 110 ${y+14}, 170 ${y} S 260 ${y-10}, 260 ${y}" fill="none" stroke="${color}" stroke-width=".5" opacity="${(0.15 + 0.35*Math.sin(i/n*Math.PI)).toFixed(2)}"/>`;
+    }
+    return s;
+  }
+
+  // 1) 불꽃 유리책
+  function artBook(id){
+    let leaves = '';
+    // 펼친 책: 낱장이 책등을 축으로 들려 올라가요
+    const angs = [[6,1],[6,-1],[22,1],[18,-1],[40,1],[34,-1],[60,1],[52,-1]];
+    angs.forEach(([deg, side], i) => {
+      const th = deg * Math.PI / 180;
+      const w = 64 * Math.cos(th), lift = 26 * Math.sin(th);
+      const ox = 120 - side * w;           // 바깥 모서리 x
+      const cx = 120 - side * w * .5;
+      const g = side > 0 ? `${id}pl` : `${id}pr`;
+      leaves += `<g>
+        <path d="M120 128 Q ${cx} ${120 - lift*1.2} ${ox} ${124 - lift} L ${ox} ${58 - lift} Q ${cx} ${50 - lift*1.2} 120 62 Z"
+          fill="url(#${g})" opacity="${(0.5 + deg/150).toFixed(2)}" stroke="url(#${id}edge)" stroke-width=".8"/>
+        <path d="M${ox + side*3} ${120 - lift} L ${ox + side*3} ${62 - lift}" stroke="#fff6e0" stroke-width=".6" opacity=".5"/>
+      </g>`;
+    });
+    return `<svg viewBox="0 0 240 158" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="${id}bg" cx="50%" cy="62%" r="70%">
+          <stop offset="0" stop-color="#3a0d08"/><stop offset=".45" stop-color="#14060a"/><stop offset="1" stop-color="#050307"/>
+        </radialGradient>
+        <linearGradient id="${id}pl" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#5a0614"/><stop offset=".35" stop-color="#d1261e"/>
+          <stop offset=".7" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ffe0a0"/>
+        </linearGradient>
+        <linearGradient id="${id}pr" x1="0" y1="1" x2=".4" y2="0">
+          <stop offset="0" stop-color="#3d0510"/><stop offset=".4" stop-color="#b3172a"/>
+          <stop offset=".8" stop-color="#ff6a2a"/><stop offset="1" stop-color="#ffcf8a"/>
+        </linearGradient>
+        <linearGradient id="${id}edge" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#ff4b2a" stop-opacity=".2"/><stop offset="1" stop-color="#fff3d6"/>
+        </linearGradient>
+        <radialGradient id="${id}glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ff7a2a" stop-opacity=".75"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="${id}blur"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <rect width="240" height="158" fill="url(#${id}bg)"/>
+      <g>${lines(id,'#ff8a4a',120,120,14,8)}</g>
+      <ellipse cx="120" cy="96" rx="70" ry="50" fill="url(#${id}glow)"/>
+      <ellipse cx="120" cy="138" rx="62" ry="6" fill="#ff5a2a" opacity=".35" filter="url(#${id}blur)"/>
+      <g filter="url(#${id}blur)" opacity=".5">${leaves}</g>
+      ${leaves}
+      <path d="M120 62 L120 128" stroke="#fff4dc" stroke-width="1.2" opacity=".85"/>
+      <ellipse cx="120" cy="129" rx="10" ry="2.4" fill="#ffd9a0" opacity=".8"/>
+      <circle cx="98" cy="40" r="1.6" fill="#fff"/><circle cx="146" cy="46" r="1.1" fill="#fff" opacity=".8"/>
+    </svg>`;
+  }
+
+  // 2) 물결 렌즈
+  function artLens(id){
+    const discs = [
+      {y:128, rx:74, c:'#0a1f5c'},{y:108, rx:66, c:'#0d2f86'},{y:88, rx:58, c:'#1246b5'},
+      {y:68, rx:50, c:'#1a64d8'},{y:50, rx:40, c:'#2a8af0'}
+    ];
+    let s = '';
+    discs.forEach((d, i) => {
+      const ry = d.rx*0.26, h = 9;
+      s += `<g>
+        <path d="M${120-d.rx} ${d.y} A ${d.rx} ${ry} 0 0 0 ${120+d.rx} ${d.y} L ${120+d.rx} ${d.y+h} A ${d.rx} ${ry} 0 0 1 ${120-d.rx} ${d.y+h} Z"
+          fill="url(#${id}side)" opacity=".95"/>
+        <ellipse cx="120" cy="${d.y}" rx="${d.rx}" ry="${ry}" fill="${d.c}" opacity=".78"/>
+        <ellipse cx="120" cy="${d.y}" rx="${d.rx}" ry="${ry}" fill="url(#${id}top)"/>
+        <ellipse cx="120" cy="${d.y}" rx="${d.rx-.5}" ry="${ry-.5}" fill="none" stroke="url(#${id}rim)" stroke-width="1"/>
+        <path d="M${120-d.rx*0.62} ${d.y-ry*0.5} Q 120 ${d.y-ry*1.05} ${120+d.rx*0.3} ${d.y-ry*0.75}" fill="none" stroke="#e6fbff" stroke-width="1.4" stroke-linecap="round" opacity="${0.5+i*0.08}"/>
+      </g>`;
+    });
+    return `<svg viewBox="0 0 240 158" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="${id}bg" cx="50%" cy="45%" r="75%">
+          <stop offset="0" stop-color="#06204a"/><stop offset=".5" stop-color="#040b1e"/><stop offset="1" stop-color="#020308"/>
+        </radialGradient>
+        <linearGradient id="${id}side" x1="0" x2="1">
+          <stop offset="0" stop-color="#020b2a"/><stop offset=".3" stop-color="#2a9cff"/>
+          <stop offset=".5" stop-color="#b8f2ff"/><stop offset=".7" stop-color="#1c5fd0"/><stop offset="1" stop-color="#020b2a"/>
+        </linearGradient>
+        <radialGradient id="${id}top" cx="38%" cy="30%" r="80%">
+          <stop offset="0" stop-color="#bff4ff" stop-opacity=".75"/><stop offset=".35" stop-color="#4fb8ff" stop-opacity=".25"/>
+          <stop offset="1" stop-color="#001040" stop-opacity=".4"/>
+        </radialGradient>
+        <linearGradient id="${id}rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e8fdff"/><stop offset=".5" stop-color="#3aa0ff" stop-opacity=".3"/><stop offset="1" stop-color="#9ee8ff"/>
+        </linearGradient>
+        <filter id="${id}blur"><feGaussianBlur stdDeviation="8"/></filter>
+      </defs>
+      <rect width="240" height="158" fill="url(#${id}bg)"/>
+      <g>${wave('#5ab8ff',22)}</g>
+      <ellipse cx="120" cy="92" rx="80" ry="44" fill="#1c6cff" opacity=".35" filter="url(#${id}blur)"/>
+      <ellipse cx="120" cy="146" rx="80" ry="7" fill="#2a8cff" opacity=".4" filter="url(#${id}blur)"/>
+      ${s}
+      <circle cx="96" cy="44" r="1.6" fill="#fff"/><circle cx="150" cy="70" r="1" fill="#fff" opacity=".8"/>
+    </svg>`;
+  }
+
+  // 3) 번개 화살
+  function artBolt(id){
+    const pts = '150,14 92,82 120,84 70,136 60,128 56,150 80,146 74,140 170,62 140,60 176,14';
+    return `<svg viewBox="0 0 240 158" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="${id}bg" cx="55%" cy="45%" r="75%">
+          <stop offset="0" stop-color="#2c0a40"/><stop offset=".5" stop-color="#11061c"/><stop offset="1" stop-color="#050208"/>
+        </radialGradient>
+        <linearGradient id="${id}chrome" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffe6ff"/><stop offset=".16" stop-color="#d04bff"/>
+          <stop offset=".3" stop-color="#3a0a6e"/><stop offset=".44" stop-color="#ff7ae6"/>
+          <stop offset=".52" stop-color="#ffffff"/><stop offset=".62" stop-color="#9a2cff"/>
+          <stop offset=".78" stop-color="#2a0650"/><stop offset=".9" stop-color="#ff4fc8"/><stop offset="1" stop-color="#ffd6f6"/>
+        </linearGradient>
+        <linearGradient id="${id}depth" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#4a1080"/><stop offset="1" stop-color="#14022a"/>
+        </linearGradient>
+        <linearGradient id="${id}shine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="${id}blur"><feGaussianBlur stdDeviation="7"/></filter>
+      </defs>
+      <rect width="240" height="158" fill="url(#${id}bg)"/>
+      <g>${lines(id,'#c77dff',150,70,13,9)}</g>
+      <polygon points="${pts}" fill="#c040ff" opacity=".7" filter="url(#${id}blur)"/>
+      <polygon points="${pts}" fill="url(#${id}depth)" transform="translate(5 6)"/>
+      <polygon points="${pts}" fill="url(#${id}depth)" transform="translate(2.5 3)"/>
+      <polygon points="${pts}" fill="url(#${id}chrome)"/>
+      <polygon points="${pts}" fill="url(#${id}shine)" opacity=".6"/>
+      <polygon points="${pts}" fill="none" stroke="#ffe8ff" stroke-width=".8" stroke-linejoin="round" opacity=".9"/>
+      <path d="M150 18 L98 80" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>
+      <path d="M163 66 L84 140" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".5"/>
+      <circle cx="152" cy="16" r="2" fill="#fff"/><circle cx="60" cy="146" r="1.4" fill="#fff" opacity=".9"/>
+    </svg>`;
+  }
+
+  const art = { book:artBook, lens:artLens, bolt:artBolt };
+  const row = document.getElementById('row');
+
+  // 카드 만들기
+  cards.forEach((c, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.innerHTML = `
+      <div class="card ${c.tone}" tabindex="0" aria-label="${c.title} 카드">
+        <div class="frame"><div class="body">
+          <div class="art">${art[c.k]('a' + i)}</div>
+          <div class="info">
+            <div class="top"><span class="title">${c.title}</span><span class="serial mono">${c.serial}</span></div>
+            <div class="cat">${c.cat}</div>
+            <div class="pips">${[0,1,2,3,4].map(n => `<i class="${n < c.pips ? 'on' : ''}"></i>`).join('')}</div>
+            <p class="desc">${c.desc}</p>
+            <div class="stats">${c.stats.map(s => `<div><span>${s[0]}</span><b class="mono">${s[1]}</b></div>`).join('')}</div>
+          </div>
+        </div></div>
+        <div class="foil"></div><div class="spark"></div><div class="glare"></div>
+      </div>`;
+    row.appendChild(slot);
+  });
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const MAX = 14;
+
+  // 카드마다 상태
+  const states = [...row.querySelectorAll('.card')].map((el, i) => ({
+    el, i, hover:false,
+    cur:{rx:0, ry:0, mx:50, my:50, o:.15, g:0},
+    vel:{rx:0, ry:0},
+    tgt:{rx:0, ry:0, mx:50, my:50, o:.15, g:0}
+  }));
+
+  states.forEach(s => {
+    const el = s.el;
+    const move = e => {
+      const r = el.getBoundingClientRect();
+      const px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      s.hover = true;
+      s.tgt.ry = (px - .5) * 2 * MAX;
+      s.tgt.rx = -(py - .5) * 2 * MAX;
+      s.tgt.mx = px * 100; s.tgt.my = py * 100;
+      s.tgt.o = .85; s.tgt.g = 1;
+    };
+    const leave = () => { s.hover = false; s.tgt.o = .15; s.tgt.g = 0; };
+    el.addEventListener('pointerenter', move);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointercancel', leave);
+    el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') leave(); });
+  });
+
+  // 스프링 루프
+  let last = performance.now();
+  function tick(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const t = now / 1000;
+    const still = reduce.matches;
+    states.forEach(s => {
+      const { cur, vel, tgt } = s;
+      if (!s.hover){
+        // 쉬는 동안 살짝 흔들림
+        const p = s.i * 2.1;
+        tgt.rx = still ? 0 : Math.sin(t*.7 + p) * 3.2;
+        tgt.ry = still ? 0 : Math.cos(t*.55 + p) * 4.5;
+        tgt.mx = 50 + Math.sin(t*.45 + p) * 30;
+        tgt.my = 50 + Math.cos(t*.38 + p) * 22;
+      }
+      if (still){ tgt.rx = tgt.ry = 0; }
+      // 기울기는 스프링, 빛은 부드럽게 따라가기
+      const k = 120, d = 14;
+      vel.rx += ((tgt.rx - cur.rx) * k - vel.rx * d) * dt;
+      vel.ry += ((tgt.ry - cur.ry) * k - vel.ry * d) * dt;
+      cur.rx += vel.rx * dt; cur.ry += vel.ry * dt;
+      const f = 1 - Math.pow(.0008, dt);
+      cur.mx += (tgt.mx - cur.mx) * f; cur.my += (tgt.my - cur.my) * f;
+      cur.o += (tgt.o - cur.o) * f * .8; cur.g += (tgt.g - cur.g) * f * .8;
+      const st = s.el.style;
+      st.setProperty('--rx', cur.rx.toFixed(2) + 'deg');
+      st.setProperty('--ry', cur.ry.toFixed(2) + 'deg');
+      st.setProperty('--mx', cur.mx.toFixed(2));
+      st.setProperty('--my', cur.my.toFixed(2));
+      st.setProperty('--o', (still ? Math.min(cur.o, .25) : cur.o).toFixed(3));
+      st.setProperty('--g', (cur.g * (still ? .4 : 1)).toFixed(3));
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

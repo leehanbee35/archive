@@ -1,0 +1,252 @@
+<!doctype html>
+<!-- meta: {"name":"초점 맞추기 Focus Reveal","cat":"화면","desc":"단어에 마우스를 올리면 카메라 초점 상자가 옮겨 가 그 단어만 또렷해지고, 멀리 있는 단어일수록 더 흐려져요.","added":"2026-12-08"} -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초점 맞추기 Focus Reveal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#121110; --ink:#f3efe6; --mute:#6f6a61; --af:#d9ec74; --line:rgba(243,239,230,.08);
+    --mono:ui-monospace,"SFMono-Regular",Consolas,"Pretendard Variable",Pretendard,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:radial-gradient(90% 70% at 50% 45%, #1b1917 0%, var(--bg) 70%);
+    color:var(--ink);overflow:hidden;display:grid;place-items:center;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+  }
+
+  /* 뷰파인더 틀 */
+  .vf{position:relative;width:min(920px,calc(100vw - 28px));height:min(560px,calc(100vh - 28px));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,4vh,40px)}
+  .vf .thirds{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(90deg,transparent calc(33.333% - .5px),var(--line) calc(33.333% - .5px),var(--line) calc(33.333% + .5px),transparent calc(33.333% + .5px),
+                            transparent calc(66.666% - .5px),var(--line) calc(66.666% - .5px),var(--line) calc(66.666% + .5px),transparent calc(66.666% + .5px)),
+      linear-gradient(0deg,transparent calc(33.333% - .5px),var(--line) calc(33.333% - .5px),var(--line) calc(33.333% + .5px),transparent calc(33.333% + .5px),
+                           transparent calc(66.666% - .5px),var(--line) calc(66.666% - .5px),var(--line) calc(66.666% + .5px),transparent calc(66.666% + .5px));}
+  .mark{position:absolute;width:22px;height:22px;border-color:rgba(243,239,230,.35);border-style:solid;border-width:0}
+  .mark.m1{left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}
+  .mark.m2{right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}
+  .mark.m3{left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}
+  .mark.m4{right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}
+
+  .hud{position:absolute;left:34px;right:34px;display:flex;justify-content:space-between;align-items:center;
+    font:500 11px/1 var(--mono);letter-spacing:.06em;color:#8d877c;pointer-events:none}
+  .hud.top{top:7px}
+  .hud .af{display:flex;align-items:center;gap:7px}
+  .hud .lamp{width:7px;height:7px;border-radius:50%;background:#3a3833;transition:background .15s, box-shadow .15s}
+  .locked .hud .lamp{background:var(--af);box-shadow:0 0 10px rgba(217,236,116,.7)}
+  .hud .rec{display:flex;align-items:center;gap:6px}
+  .hud .rec i{width:6px;height:6px;border-radius:50%;background:#e2553f;animation:rec 1.6s ease-in-out infinite}
+  @keyframes rec{50%{opacity:.25}}
+
+  /* 문장 */
+  .copy{position:relative;text-align:center;font-weight:640;letter-spacing:-.035em;line-height:1.28;
+    font-size:clamp(30px,6.4vw,64px);padding:0 10px;touch-action:manipulation}
+  .copy .row{display:block;white-space:nowrap}
+  .wd{display:inline-block;padding:.02em .1em;margin:0 .04em;color:#cfc9bd;cursor:crosshair;outline:none;will-change:filter,opacity;
+    transition:color .35s}
+  .wd.on{color:var(--ink)}
+  .wd.sub{font-weight:450}
+  .copy .small{display:block;margin-top:.55em;font-size:.36em;letter-spacing:-.01em;font-weight:500}
+  .copy .small .wd{margin:0 .02em;padding:.08em .16em}
+
+  /* 초점 괄호 4개 */
+  .br{position:absolute;left:0;top:0;width:16px;height:16px;pointer-events:none;border:0 solid var(--af);will-change:transform;
+    transition:border-color .2s}
+  .br.a{border-left-width:2px;border-top-width:2px}
+  .br.b{border-right-width:2px;border-top-width:2px}
+  .br.c{border-left-width:2px;border-bottom-width:2px}
+  .br.d{border-right-width:2px;border-bottom-width:2px}
+  .hunting .br{border-color:rgba(243,239,230,.85)}
+  .vf:not(.ready) .br{opacity:0}
+  .vf:not(.ready) .wd{filter:blur(6px);opacity:.5}
+
+  /* 아래: 거리 눈금 + 조리개 */
+  .foot{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(460px,100%);padding:0 14px}
+  .scale{position:relative;width:100%;height:30px;font:500 10px/1 var(--mono);color:#77716a}
+  .ticks{position:absolute;left:0;right:0;top:0;height:8px;
+    background:repeating-linear-gradient(90deg,rgba(243,239,230,.28) 0 1px,transparent 1px 10px)}
+  .scale span{position:absolute;top:14px;transform:translateX(-50%)}
+  .needle{position:absolute;left:0;top:-4px;width:2px;height:16px;background:var(--af);border-radius:1px;will-change:transform}
+  .ap{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(243,239,230,.05);border:1px solid rgba(243,239,230,.08)}
+  .ap button{font:500 11px/1 var(--mono);color:#9a9488;background:none;border:0;padding:7px 11px;border-radius:999px;cursor:pointer;letter-spacing:.02em;
+    transition:background .2s,color .2s}
+  .ap button:hover{color:var(--ink)}
+  .ap button[aria-pressed="true"]{background:var(--ink);color:#151413}
+  .ap button:focus-visible{outline:1.5px solid var(--af);outline-offset:2px}
+  .hint{font-size:11.5px;color:#625d55;letter-spacing:-.01em;text-align:center}
+
+  @media (max-width:520px){
+    .hud{font-size:10px}
+    .copy{font-size:clamp(28px,8.6vw,44px)}
+    .copy .small{font-size:.44em}
+  }
+  @media (max-height:520px){ .foot .scale{display:none} }
+</style>
+</head>
+<body>
+<div class="vf" id="vf">
+  <div class="thirds"></div>
+  <i class="mark m1"></i><i class="mark m2"></i><i class="mark m3"></i><i class="mark m4"></i>
+  <div class="hud top">
+    <div class="af"><span class="lamp"></span><span id="mode">AF-S</span><span id="pos">01/11</span></div>
+    <div class="rec"><i></i><span id="ap">f/2.0</span></div>
+  </div>
+
+  <div class="copy" id="copy" aria-label="흐릿했던 말들이 가까이 가면 하나씩 선명해져요">
+    <span class="row"><span class="wd">흐릿했던</span> <span class="wd">말들이</span></span>
+    <span class="row"><span class="wd">가까이</span> <span class="wd">가면</span></span>
+    <span class="row"><span class="wd">하나씩</span> <span class="wd">선명해져요</span></span>
+    <span class="small"><span class="wd sub">보고</span> <span class="wd sub">싶은</span> <span class="wd sub">곳에</span> <span class="wd sub">눈을</span> <span class="wd sub">두세요</span></span>
+    <i class="br a"></i><i class="br b"></i><i class="br c"></i><i class="br d"></i>
+  </div>
+
+  <div class="foot">
+    <div class="scale" aria-hidden="true">
+      <div class="ticks"></div>
+      <span style="left:0%">0.3m</span><span style="left:25%">0.5</span><span style="left:50%">1</span><span style="left:75%">3</span><span style="left:100%">∞</span>
+      <i class="needle" id="needle"></i>
+    </div>
+    <div class="ap" role="group" aria-label="조리개">
+      <button data-k="1.5" data-f="1.4">f/1.4</button>
+      <button data-k="0.9" data-f="2.0" aria-pressed="true">f/2.0</button>
+      <button data-k="0.45" data-f="5.6">f/5.6</button>
+      <button data-k="0.16" data-f="11">f/11</button>
+    </div>
+    <p class="hint">단어에 마우스를 올리면 초점이 옮겨 가요 · 조리개도 바꿔 보세요</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vf = document.getElementById('vf'), copy = document.getElementById('copy');
+  const words = [...copy.querySelectorAll('.wd')];
+  const brs = [...copy.querySelectorAll('.br')];
+  const needle = document.getElementById('needle'), posEl = document.getElementById('pos'), apEl = document.getElementById('ap');
+  const N = words.length;
+  words.forEach((w, i) => { w.tabIndex = 0; w.setAttribute('role', 'button'); });
+
+  // 단어마다 흐림 값(스프링)
+  const st = words.map(() => ({ b: 8, v: 0, t: 8, o: .5 }));
+  let K = .9;            // 조리개: 거리당 흐림
+  let cur = 0, huntT = -1e9, lastInput = -1e9;
+  // 괄호 상자(스프링): x1 y1 x2 y2
+  const box = { p: [0, 0, 0, 0], v: [0, 0, 0, 0], t: [0, 0, 0, 0] };
+  let rects = [];
+
+  const measure = () => {
+    const c = copy.getBoundingClientRect();
+    rects = words.map(w => { const r = w.getBoundingClientRect();
+      return { x1: r.left - c.left, y1: r.top - c.top, x2: r.right - c.left, y2: r.bottom - c.top, cx: (r.left + r.right) / 2 - c.left, cy: (r.top + r.bottom) / 2 - c.top }; });
+    setTargets(true);
+  };
+
+  // 초점 거리(바늘 위치)는 단어 순서로
+  const dist = ['0.3m', '0.4m', '0.5m', '0.7m', '1m', '1.4m', '2m', '3m', '5m', '8m', '∞'];
+
+  function setTargets(snapBox) {
+    const fs = parseFloat(getComputedStyle(copy).fontSize);
+    const f = rects[cur]; if (!f) return;
+    rects.forEach((r, i) => {
+      const d = Math.hypot(r.cx - f.cx, (r.cy - f.cy) * 1.4) / fs;     // 글자 크기 기준 거리
+      st[i].t = i === cur ? 0 : Math.min(14, 1.2 + d * K * 2.4);
+      st[i].o = i === cur ? 1 : Math.max(.28, 1 - d * .12 - K * .18);
+      words[i].classList.toggle('on', i === cur);
+    });
+    const pad = fs * .14;
+    box.t = [f.x1 - pad, f.y1 - pad * .6, f.x2 + pad, f.y2 + pad * .6];
+    if (snapBox || reduce) { box.p = box.t.slice(); box.v = [0, 0, 0, 0]; }
+    posEl.textContent = String(cur + 1).padStart(2, '0') + '/' + N + ' · ' + dist[Math.round(cur / (N - 1) * (dist.length - 1))];
+    needle.style.transform = `translateX(${(cur / (N - 1)) * needle.parentElement.clientWidth - 1}px)`;
+  }
+
+  function focusOn(i) {
+    if (i === cur) return;
+    cur = i; huntT = performance.now();
+    setTargets(false);
+    if (!reduce) vf.classList.add('hunting');
+    vf.classList.remove('locked');
+  }
+
+  // 마우스: 가장 가까운 단어로
+  copy.addEventListener('pointermove', e => {
+    lastInput = performance.now();
+    const c = copy.getBoundingClientRect(); const x = e.clientX - c.left, y = e.clientY - c.top;
+    let best = cur, bd = 1e9;
+    rects.forEach((r, i) => { const dx = Math.max(r.x1 - x, 0, x - r.x2), dy = Math.max(r.y1 - y, 0, y - r.y2); const d = dx * dx + dy * dy * 2;
+      if (d < bd) { bd = d; best = i; } });
+    focusOn(best);
+  });
+  words.forEach((w, i) => {
+    w.addEventListener('focus', () => { lastInput = performance.now(); focusOn(i); });
+    w.addEventListener('click', () => { lastInput = performance.now(); focusOn(i); });
+  });
+  copy.addEventListener('keydown', e => {
+    const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (k) { e.preventDefault(); words[(cur + k + N) % N].focus(); }
+  });
+
+  // 조리개 버튼
+  document.querySelectorAll('.ap button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.ap button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    K = +b.dataset.k; apEl.textContent = 'f/' + b.dataset.f; lastInput = performance.now();
+    setTargets(false);
+  }));
+
+  // rAF 하나: 흐림 스프링 + 괄호 스프링 + 초점 헌팅 + 자동 시연
+  let last = performance.now(), autoNext = 0;
+  const order = [2, 5, 1, 8, 3, 10, 6, 0, 9, 4, 7];
+  let oi = -1, over = false;
+  copy.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") over = true; });
+  copy.addEventListener("pointerleave", () => { over = false; lastInput = performance.now(); });
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+
+    // 한동안 손대지 않으면 스스로 초점을 옮겨요
+    if (!over && now - lastInput > 4000 && now > autoNext) {
+      autoNext = now + 1900; oi = (oi + 1) % order.length; focusOn(Math.min(N - 1, order[oi]));
+    }
+
+    const ht = (now - huntT) / 1000;
+    // 초점이 맞기 전 살짝 헤매는 움직임
+    const hunt = reduce ? 0 : Math.abs(Math.sin(ht * 17)) * 3.2 * Math.exp(-ht * 6.5);
+    if (ht > .42 && vf.classList.contains('hunting')) { vf.classList.remove('hunting'); vf.classList.add('locked'); }
+    if (reduce && !vf.classList.contains('locked')) vf.classList.add('locked');
+
+    st.forEach((s, i) => {
+      if (reduce) { s.b = s.t; } else {
+        const a = 120 * (s.t - s.b) - 16 * s.v; s.v += a * dt; s.b += s.v * dt;
+      }
+      let b = Math.max(0, s.b + (i === cur ? hunt : 0));
+      const key = b.toFixed(1) + '|' + s.o.toFixed(2);
+      if (words[i]._k !== key) { words[i]._k = key; words[i].style.filter = b < .05 ? 'none' : `blur(${b.toFixed(1)}px)`; words[i].style.opacity = s.o.toFixed(2); }
+    });
+
+    for (let j = 0; j < 4; j++) {
+      if (reduce) { box.p[j] = box.t[j]; continue; }
+      const a = 260 * (box.t[j] - box.p[j]) - 26 * box.v[j]; box.v[j] += a * dt; box.p[j] += box.v[j] * dt;
+    }
+    const [x1, y1, x2, y2] = box.p, s = 16;
+    // 헌팅 중엔 괄호가 살짝 숨쉬듯 벌어져요
+    const g = reduce ? 0 : 5 * Math.exp(-ht * 7) * Math.abs(Math.sin(ht * 17));
+    brs[0].style.transform = `translate(${x1 - g}px,${y1 - g}px)`;
+    brs[1].style.transform = `translate(${x2 - s + g}px,${y1 - g}px)`;
+    brs[2].style.transform = `translate(${x1 - g}px,${y2 - s + g}px)`;
+    brs[3].style.transform = `translate(${x2 - s + g}px,${y2 - s + g}px)`;
+    requestAnimationFrame(frame);
+  }
+
+  const start = () => { vf.classList.add("ready"); cur = 0; lastInput = performance.now() - 1800; measure(); st.forEach(s => { s.b = s.t + 4; }); requestAnimationFrame(t => { last = t; frame(t); }); };
+  addEventListener('resize', measure);
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+})();
+</script>
+</body>
+</html>
